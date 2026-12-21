@@ -1,0 +1,217 @@
+import type {
+  NativeStyleAdapter,
+  RNPrimitives,
+  RNStyle,
+  RNStyleProp,
+  UniwindResolveHook,
+} from './types.js';
+
+const RADIUS_MAP: Record<string, number> = {
+  'rounded-none': 0,
+  'rounded-sm': 2,
+  rounded: 4,
+  'rounded-md': 6,
+  'rounded-lg': 8,
+  'rounded-xl': 12,
+  'rounded-2xl': 16,
+  'rounded-3xl': 24,
+  'rounded-full': 9999,
+};
+
+const FONT_SIZE_MAP: Record<string, { fontSize: number; lineHeight: number }> = {
+  'text-xs': { fontSize: 12, lineHeight: 16 },
+  'text-sm': { fontSize: 14, lineHeight: 20 },
+  'text-base': { fontSize: 16, lineHeight: 24 },
+  'text-lg': { fontSize: 18, lineHeight: 28 },
+  'text-xl': { fontSize: 20, lineHeight: 28 },
+  'text-2xl': { fontSize: 24, lineHeight: 32 },
+  'text-3xl': { fontSize: 30, lineHeight: 36 },
+  'text-4xl': { fontSize: 36, lineHeight: 40 },
+};
+
+const LEADING_MAP: Record<string, number> = {
+  'leading-none': 1,
+  'leading-tight': 1.25,
+  'leading-snug': 1.375,
+  'leading-normal': 1.5,
+  'leading-relaxed': 1.625,
+  'leading-loose': 2,
+};
+
+const NAMED_BG_COLORS: Record<string, string> = {
+  'bg-transparent': 'transparent',
+  'bg-white': '#ffffff',
+  'bg-black': '#000000',
+};
+
+/**
+ * Zero-dependency fallback parser that extracts visual hints (`rounded-*`, `bg-*`,
+ * `border*`, `shadow*`, `w-*`, `h-*`, `text-*`, `leading-*`, `aspect-*`) from
+ * Uniwind/Tailwind class strings when Uniwind's runtime `useResolveClassNames` hook
+ * is not supplied.
+ *
+ * NOTE: This does NOT replace Yoga/Uniwind layout — original `className` is ALWAYS
+ * forwarded to container `View`s so responsive variants (`sm:`, `md:`, `dark:`) work natively.
+ */
+export function parseUniwindClassHints(className?: string): RNStyle {
+  if (!className) return {};
+  const result: RNStyle = {};
+  const tokens = className.trim().split(/\s+/);
+
+  for (const rawToken of tokens) {
+    // Strip responsive/state modifiers only when inspecting base chrome hints
+    const token = rawToken.includes(':') ? rawToken.split(':').pop() ?? rawToken : rawToken;
+
+    if (RADIUS_MAP[token] !== undefined) {
+      result.borderRadius = RADIUS_MAP[token];
+      continue;
+    }
+
+    const arbitraryRadius = token.match(/^rounded-\[(\d+(?:\.\d+)?)px\]$/);
+    if (arbitraryRadius && arbitraryRadius[1]) {
+      result.borderRadius = parseFloat(arbitraryRadius[1]);
+      continue;
+    }
+
+    const fontSizeEntry = FONT_SIZE_MAP[token];
+    if (fontSizeEntry) {
+      result.fontSize = fontSizeEntry.fontSize;
+      if (result.lineHeight === undefined) {
+        result.lineHeight = fontSizeEntry.lineHeight;
+      }
+      continue;
+    }
+
+    if (LEADING_MAP[token] !== undefined) {
+      const fs = typeof result.fontSize === 'number' ? result.fontSize : 14;
+      result.lineHeight = Math.round(fs * LEADING_MAP[token]);
+      continue;
+    }
+
+    const leadingPx = token.match(/^leading-(\d+)$/);
+    if (leadingPx && leadingPx[1]) {
+      result.lineHeight = parseInt(leadingPx[1], 10) * 4;
+      continue;
+    }
+
+    const widthScale = token.match(/^w-(\d+(?:\.\d+)?)$/);
+    if (widthScale && widthScale[1]) {
+      result.width = parseFloat(widthScale[1]) * 4;
+      continue;
+    }
+    if (token === 'w-full') {
+      result.width = '100%';
+      continue;
+    }
+    const widthArbitrary = token.match(/^w-\[(\d+(?:\.\d+)?)px\]$/);
+    if (widthArbitrary && widthArbitrary[1]) {
+      result.width = parseFloat(widthArbitrary[1]);
+      continue;
+    }
+
+    const heightScale = token.match(/^h-(\d+(?:\.\d+)?)$/);
+    if (heightScale && heightScale[1]) {
+      result.height = parseFloat(heightScale[1]) * 4;
+      continue;
+    }
+    const heightArbitrary = token.match(/^h-\[(\d+(?:\.\d+)?)px\]$/);
+    if (heightArbitrary && heightArbitrary[1]) {
+      result.height = parseFloat(heightArbitrary[1]);
+      continue;
+    }
+
+    if (token === 'aspect-square') {
+      result.aspectRatio = 1;
+      continue;
+    }
+    if (token === 'aspect-video') {
+      result.aspectRatio = 16 / 9;
+      continue;
+    }
+
+    if (NAMED_BG_COLORS[token]) {
+      result.backgroundColor = NAMED_BG_COLORS[token];
+      continue;
+    }
+    if (
+      token.startsWith('bg-') &&
+      !token.startsWith('bg-gradient') &&
+      !token.startsWith('bg-opacity')
+    ) {
+      // Treat Tailwind palette/arbitrary background utility as non-transparent surface
+      result.backgroundColor = '#f8fafc';
+      continue;
+    }
+
+    if (token === 'border') {
+      result.borderWidth = 1;
+      continue;
+    }
+    const borderWidthMatch = token.match(/^border-(\d+)$/);
+    if (borderWidthMatch && borderWidthMatch[1]) {
+      result.borderWidth = parseInt(borderWidthMatch[1], 10);
+      continue;
+    }
+    if (token.startsWith('border-') && token !== 'border-transparent') {
+      result.borderColor = '#e2e8f0';
+      continue;
+    }
+
+    if (token.startsWith('shadow') && token !== 'shadow-none') {
+      result.elevation = 2;
+      result.shadowOpacity = 0.08;
+      continue;
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Creates a Uniwind style adapter wrapping Uniwind's official `useResolveClassNames` hook.
+ *
+ * Usage in React Native with Uniwind:
+ * ```ts
+ * import { useResolveClassNames } from 'uniwind';
+ * const uniwindAdapter = createUniwindAdapter(useResolveClassNames);
+ * <AutoSkeleton loading={isLoading} resolveClassName={uniwindAdapter.resolveClassName}>
+ * ```
+ */
+export function createUniwindAdapter(
+  useResolveClassNames?: UniwindResolveHook,
+  flatten: RNPrimitives['StyleSheet']['flatten'] = defaultFlatten,
+): NativeStyleAdapter {
+  const resolveClassName = (className?: string): RNStyle => {
+    if (!className) return {};
+    if (useResolveClassNames) {
+      try {
+        const resolved = useResolveClassNames(className);
+        if (resolved && typeof resolved === 'object') {
+          return { ...parseUniwindClassHints(className), ...resolved };
+        }
+      } catch {
+        // Gracefully fall back to hint parser if invoked outside Uniwind context
+      }
+    }
+    return parseUniwindClassHints(className);
+  };
+
+  const mergeStyles = (className: string | undefined, style: RNStyleProp): RNStyle => {
+    const fromClass = resolveClassName(className);
+    const fromStyle = flatten(style);
+    return { ...fromClass, ...fromStyle };
+  };
+
+  return { resolveClassName, mergeStyles };
+}
+
+function defaultFlatten(style?: RNStyleProp): RNStyle {
+  if (!style) return {};
+  if (!Array.isArray(style)) return style;
+  return style.reduce<RNStyle>((acc, item) => {
+    if (item && typeof item === 'object') {
+      return { ...acc, ...item };
+    }
+    return acc;
+  }, {});
+}

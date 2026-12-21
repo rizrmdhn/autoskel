@@ -1,0 +1,22 @@
+{
+  "name": "autoskel-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "scripts": {
+    "typecheck": "pnpm --filter @autoskel/core typecheck && pnpm --filter @autoskel/web typecheck && pnpm --filter @autoskel/native typecheck && pnpm --filter web-demo typecheck",
+    "test": "vitest run",
+    "build": "pnpm --filter @autoskel/core build && pnpm --filter @autoskel/web build && pnpm --filter @autoskel/native build && pnpm --filter web-demo build",
+    "dev:web": "pnpm --filter web-demo dev"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "happy-dom": "^17.4.4",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.2"
+  }
+}

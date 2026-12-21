@@ -1,0 +1,239 @@
+/* Pure Vanilla CSS section — zero Tailwind utility classes used here */
+
+.vc-scope {
+  --vc-surface: #ffffff;
+  --vc-surface-muted: #f8fafc;
+  --vc-border: #e2e8f0;
+  --vc-text: #0f172a;
+  --vc-text-muted: #64748b;
+  --vc-accent: #2563eb;
+  --vc-accent-soft: #dbeafe;
+  --vc-accent-text: #1d4ed8;
+  --vc-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  container-type: inline-size;
+  container-name: vc;
+  width: 100%;
+  box-sizing: border-box;
+  color: var(--vc-text);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.vc-scope[data-theme="dark"] {
+  --vc-surface: #0f172a;
+  --vc-surface-muted: #1e293b;
+  --vc-border: #334155;
+  --vc-text: #f8fafc;
+  --vc-text-muted: #94a3b8;
+  --vc-accent: #3b82f6;
+  --vc-accent-soft: #1e3a8a;
+  --vc-accent-text: #bfdbfe;
+  --vc-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.vc-profile-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  background-color: var(--vc-surface);
+  border: 1px solid var(--vc-border);
+  border-radius: 16px;
+  box-shadow: var(--vc-shadow);
+  min-width: 0;
+}
+
+.vc-profile-card > .vc-btn {
+  width: 100%;
+}
+
+@container vc (min-width: 620px) {
+  .vc-profile-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .vc-profile-card > .vc-btn {
+    width: auto;
+  }
+}
+
+.vc-profile-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.vc-profile-main > div {
+  min-width: 0;
+  width: 100%;
+}
+
+@container vc (min-width: 460px) {
+  .vc-profile-main {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+  }
+}
+
+.vc-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.vc-profile-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.vc-profile-bio {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--vc-text-muted);
+  max-width: 460px;
+}
+
+.vc-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.vc-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 9999px;
+  background-color: var(--vc-accent-soft);
+  color: var(--vc-accent-text);
+}
+
+.vc-article-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@container vc (min-width: 580px) {
+  .vc-article-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.vc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background-color: var(--vc-surface);
+  border: 1px solid var(--vc-border);
+  border-radius: 14px;
+  box-shadow: var(--vc-shadow);
+  min-width: 0;
+}
+
+.vc-thumb {
+  width: 100%;
+  height: 140px;
+  border-radius: 10px;
+  object-fit: cover;
+  display: block;
+}
+
+.vc-card-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.vc-card-body {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--vc-text-muted);
+}
+
+.vc-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+}
+
+.vc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  border: none;
+  border-radius: 10px;
+  background-color: var(--vc-accent);
+  color: #ffffff;
+  cursor: pointer;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.vc-newsletter {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  background-color: var(--vc-surface);
+  border: 1px solid var(--vc-border);
+  border-radius: 16px;
+  min-width: 0;
+}
+
+.vc-form-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vc-form-row .vc-btn {
+  width: 100%;
+}
+
+@container vc (min-width: 520px) {
+  .vc-form-row {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .vc-form-row .vc-btn {
+    width: auto;
+  }
+}
+
+.vc-input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  font-size: 14px;
+  border: 1px solid var(--vc-border);
+  border-radius: 10px;
+  background-color: var(--vc-surface-muted);
+  color: var(--vc-text);
+}
