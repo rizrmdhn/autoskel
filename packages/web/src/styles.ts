@@ -1,12 +1,12 @@
-const STYLE_ATTR = 'data-autoskel-styles';
+export const STYLE_ATTR = 'data-autoskel-styles';
 
-const SKELETON_CSS = `
+export const SKELETON_CSS = `
 @keyframes autoskel-shimmer {
   0% {
-    background-position: 200% 0;
+    transform: translate3d(-100%, 0, 0);
   }
   100% {
-    background-position: -200% 0;
+    transform: translate3d(100%, 0, 0);
   }
 }
 
@@ -35,6 +35,7 @@ const SKELETON_CSS = `
   inset: 0;
   pointer-events: none;
   overflow: hidden;
+  contain: layout style paint;
 }
 
 .autoskel-card {
@@ -49,17 +50,26 @@ const SKELETON_CSS = `
   position: absolute;
   box-sizing: border-box;
   background-color: var(--autoskel-base);
+  contain: layout style paint;
 }
 
 .autoskel-shimmer {
+  overflow: hidden;
+}
+
+.autoskel-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   background-image: linear-gradient(
     90deg,
-    var(--autoskel-base) 25%,
+    transparent 0%,
     var(--autoskel-highlight) 50%,
-    var(--autoskel-base) 75%
+    transparent 100%
   );
-  background-size: 200% 100%;
+  transform: translate3d(-100%, 0, 0);
   animation: autoskel-shimmer var(--autoskel-duration, 1400ms) ease-in-out infinite;
+  will-change: transform;
 }
 
 .autoskel-pulse {
@@ -67,14 +77,17 @@ const SKELETON_CSS = `
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .autoskel-shimmer,
+  .autoskel-shimmer::after {
+    animation: none;
+    display: none;
+  }
   .autoskel-pulse {
     animation: none;
-    background-image: none;
-    background-color: var(--autoskel-base);
   }
 }
 `.trim();
+
+let cachedStyleEl: HTMLStyleElement | null = null;
 
 /**
  * Idempotently injects skeleton keyframes and utility classes into `document.head`.
@@ -82,10 +95,17 @@ const SKELETON_CSS = `
  */
 export function ensureSkeletonStyles(): void {
   if (typeof document === 'undefined') return;
-  if (document.head.querySelector(`style[${STYLE_ATTR}]`)) return;
+  if (cachedStyleEl?.isConnected) return;
+
+  const existing = document.head.querySelector<HTMLStyleElement>(`style[${STYLE_ATTR}]`);
+  if (existing) {
+    cachedStyleEl = existing;
+    return;
+  }
 
   const styleEl = document.createElement('style');
   styleEl.setAttribute(STYLE_ATTR, 'true');
   styleEl.textContent = SKELETON_CSS;
   document.head.appendChild(styleEl);
+  cachedStyleEl = styleEl;
 }

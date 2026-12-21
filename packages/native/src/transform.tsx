@@ -1,8 +1,12 @@
+'use client';
+
 import {
   Children,
   cloneElement,
   Fragment,
   isValidElement,
+  useCallback,
+  useMemo,
   useState,
   type ComponentType,
   type ReactElement,
@@ -16,9 +20,11 @@ import {
   useSkeleton,
 } from '@autoskel/core';
 import type { SkeletonBoneProps } from './bone.js';
+import { useNativeRuntime } from './runtimeContext.js';
 import {
   extractLayoutStyle,
   getComponentLabel,
+  INNER_HIDDEN_STYLE,
   toNumber,
   type RNLayoutEvent,
   type RNPrimitives,
@@ -26,11 +32,17 @@ import {
   type RNStyleProp,
   type ShimmerRenderer,
 } from './types.js';
-import { parseUniwindClassHints } from './uniwind.js';
+import { extractLayoutClassNames, parseUniwindClassHints } from './uniwind.js';
 
 export interface NativeTransformContext {
+  /** Pure non-hook resolver override (optional; prefer `styleAdapter` on `<AutoSkeleton>`) */
   resolveClassName?: (className?: string) => RNStyle;
   renderShimmer?: ShimmerRenderer;
+}
+
+export interface MeasuredComponents {
+  MeasuredTextBone: ComponentType<MeasuredTextProps>;
+  MeasuredControlBone: ComponentType<MeasuredControlProps>;
 }
 
 const VIEW_NAMES = new Set(['View', 'RCTView', 'SafeAreaView', 'ScrollView', 'RCTScrollView']);
@@ -91,7 +103,7 @@ export interface MeasuredControlProps {
 export function createMeasuredComponents(
   rn: RNPrimitives,
   SkeletonBone: ComponentType<SkeletonBoneProps>,
-) {
+): MeasuredComponents {
   function MeasuredTextBone({
     className,
     style,
@@ -101,6 +113,7 @@ export function createMeasuredComponents(
     renderShimmer,
   }: MeasuredTextProps) {
     const { defaultLines } = useSkeleton();
+    const runtime = useNativeRuntime();
     const [layout, setLayout] = useState<{ width: number; height: number } | null>(null);
 
     const fontSize = toNumber(resolvedStyle.fontSize, 14);
@@ -127,29 +140,55 @@ export function createMeasuredComponents(
         ? layout.height
         : computedLines * lineHeight;
 
-    const lines = synthesizeTextLines(
-      { x: 0, y: 0, width: boxWidth, height: boxHeight },
-      computedLines,
-      fontSize,
-      'rn-text',
+    const lines = useMemo(
+      () =>
+        synthesizeTextLines(
+          { x: 0, y: 0, width: boxWidth, height: boxHeight },
+          computedLines,
+          fontSize,
+          'rn-text',
+        ),
+      [boxWidth, boxHeight, computedLines, fontSize],
     );
 
-    const handleLayout = (event: RNLayoutEvent) => {
-      const next = event?.nativeEvent?.layout;
-      if (next && (next.width !== layout?.width || next.height !== layout?.height)) {
-        setLayout({ width: next.width, height: next.height });
-      }
-      if (typeof originalProps.onLayout === 'function') {
-        (originalProps.onLayout as (e: RNLayoutEvent) => void)(event);
-      }
-    };
+    const originalOnLayout =
+      typeof originalProps.onLayout === 'function'
+        ? (originalProps.onLayout as (e: RNLayoutEvent) => void)
+        : undefined;
 
-    const flatOriginal = rn.StyleSheet.flatten(style);
-    const containerLayout = extractLayoutStyle(flatOriginal);
+    const handleLayout = useCallback(
+      (event: RNLayoutEvent) => {
+        const next = event?.nativeEvent?.layout;
+        if (next) {
+          setLayout((prev) => {
+            if (
+              prev &&
+              Math.abs(prev.width - next.width) < 0.5 &&
+              Math.abs(prev.height - next.height) < 0.5
+            ) {
+              return prev;
+            }
+            return { width: next.width, height: next.height };
+          });
+        }
+        originalOnLayout?.(event);
+      },
+      [originalOnLayout],
+    );
+
+    const containerLayout = useMemo(
+      () => extractLayoutStyle(rn.StyleSheet.flatten(style)),
+      [style],
+    );
+    const wrapperClassName = useMemo(
+      () => extractLayoutClassNames(className),
+      [className],
+    );
+    const effectiveRenderShimmer = renderShimmer ?? runtime.renderShimmer;
 
     return (
       <rn.View
-        className={className}
+        className={wrapperClassName}
         style={{ ...containerLayout, position: 'relative' }}
         onLayout={handleLayout}
         pointerEvents="none"
@@ -161,7 +200,7 @@ export function createMeasuredComponents(
         <rn.Text
           {...originalProps}
           className={className}
-          style={[style, { opacity: 0 }]}
+          style={[style, INNER_HIDDEN_STYLE]}
           accessible={false}
         />
         <rn.View
@@ -181,7 +220,7 @@ export function createMeasuredComponents(
               width={layout ? line.width : computedLines === 1 ? '75%' : line.width}
               height={line.height}
               borderRadius={typeof line.borderRadius === 'number' ? line.borderRadius : 4}
-              renderShimmer={renderShimmer}
+              renderShimmer={effectiveRenderShimmer}
               style={{
                 position: 'absolute',
                 left: line.x,
@@ -205,14 +244,27 @@ export function createMeasuredComponents(
     renderShimmer,
   }: MeasuredControlProps) {
     const config = useSkeleton();
+    const runtime = useNativeRuntime();
     const { theme } = config;
     const borderRadius = toNumber(resolvedStyle.borderRadius, theme.borderRadius);
-    const flatOriginal = rn.StyleSheet.flatten(style);
-    const layoutStyle = extractLayoutStyle(flatOriginal);
+
+    const layoutStyle = useMemo(
+      () => extractLayoutStyle(rn.StyleSheet.flatten(style)),
+      [style],
+    );
+    const wrapperClassName = useMemo(
+      () => extractLayoutClassNames(className),
+      [className],
+    );
+    const suspendedConfig = useMemo(
+      () => ({ ...config, loading: false }),
+      [config],
+    );
+    const effectiveRenderShimmer = renderShimmer ?? runtime.renderShimmer;
 
     return (
       <rn.View
-        className={className}
+        className={wrapperClassName}
         style={{ ...layoutStyle, position: 'relative' }}
         pointerEvents="none"
         accessible={false}
@@ -220,11 +272,11 @@ export function createMeasuredComponents(
         data-skeleton-role="control-wrapper"
       >
         {/* Suspend SkeletonContext inside the hidden measuring control so nested Skel.Text doesn't spawn duplicate bones */}
-        <SkeletonProvider value={{ ...config, loading: false }}>
+        <SkeletonProvider value={suspendedConfig}>
           <ControlComponent
             {...originalProps}
             className={className}
-            style={[style, { opacity: 0 }]}
+            style={[style, INNER_HIDDEN_STYLE]}
             disabled={true}
             accessible={false}
           />
@@ -232,7 +284,7 @@ export function createMeasuredComponents(
         <SkeletonBone
           role="control"
           borderRadius={borderRadius}
-          renderShimmer={renderShimmer}
+          renderShimmer={effectiveRenderShimmer}
           style={{
             position: 'absolute',
             top: 0,
@@ -250,14 +302,243 @@ export function createMeasuredComponents(
   return { MeasuredTextBone, MeasuredControlBone };
 }
 
+interface ResolvedNodeCommonProps {
+  className?: string;
+  style?: RNStyleProp;
+  overrideResolveClassName?: (className?: string) => RNStyle;
+  overrideRenderShimmer?: ShimmerRenderer;
+}
+
 export function createTreeTransformer(
   rn: RNPrimitives,
   SkeletonBone: ComponentType<SkeletonBoneProps>,
+  measured?: MeasuredComponents,
 ) {
-  const { MeasuredTextBone, MeasuredControlBone } = createMeasuredComponents(
-    rn,
-    SkeletonBone,
-  );
+  const { MeasuredTextBone, MeasuredControlBone } =
+    measured ?? createMeasuredComponents(rn, SkeletonBone);
+
+  function resolvePureStyle(
+    className: string | undefined,
+    overrideResolver?: (className?: string) => RNStyle,
+    runtimeResolver?: (className?: string) => RNStyle,
+  ): RNStyle {
+    const resolver = overrideResolver ?? runtimeResolver;
+    return resolver ? resolver(className) : parseUniwindClassHints(className);
+  }
+
+  function mergeResolved(classStyle: RNStyle, style: RNStyleProp): RNStyle {
+    const flat = rn.StyleSheet.flatten(style);
+    return { ...classStyle, ...flat };
+  }
+
+  function ResolvedBlockBone({
+    role,
+    className,
+    style,
+    overrideResolveClassName,
+    overrideRenderShimmer,
+  }: ResolvedNodeCommonProps & { role: 'block' | 'circle' }) {
+    const runtime = useNativeRuntime();
+    const layoutStyle = useMemo(
+      () => extractLayoutStyle(rn.StyleSheet.flatten(style)),
+      [style],
+    );
+    const effectiveRenderShimmer = overrideRenderShimmer ?? runtime.renderShimmer;
+    const StyleResolver = runtime.StyleResolver;
+
+    const renderBone = (classStyle: RNStyle) => {
+      const merged = mergeResolved(classStyle, style);
+      const borderRadius =
+        role === 'circle' ? 9999 : toNumber(merged.borderRadius, 8);
+      return (
+        <SkeletonBone
+          role={role}
+          className={className}
+          style={layoutStyle}
+          borderRadius={borderRadius}
+          renderShimmer={effectiveRenderShimmer}
+        />
+      );
+    };
+
+    if (StyleResolver && !overrideResolveClassName) {
+      return <StyleResolver className={className}>{renderBone}</StyleResolver>;
+    }
+
+    return renderBone(
+      resolvePureStyle(className, overrideResolveClassName, runtime.resolveClassName),
+    );
+  }
+
+  function ResolvedMediaBone({
+    className,
+    style,
+    overrideResolveClassName,
+    overrideRenderShimmer,
+  }: ResolvedNodeCommonProps) {
+    const runtime = useNativeRuntime();
+    const layoutStyle = useMemo(
+      () => extractLayoutStyle(rn.StyleSheet.flatten(style)),
+      [style],
+    );
+    const effectiveRenderShimmer = overrideRenderShimmer ?? runtime.renderShimmer;
+    const StyleResolver = runtime.StyleResolver;
+
+    const renderBone = (classStyle: RNStyle) => {
+      const merged = mergeResolved(classStyle, style);
+      const width =
+        typeof merged.width === 'number' || typeof merged.width === 'string'
+          ? merged.width
+          : undefined;
+      const height =
+        typeof merged.height === 'number' || typeof merged.height === 'string'
+          ? merged.height
+          : undefined;
+      const borderRadius = toNumber(merged.borderRadius, 8);
+
+      return (
+        <SkeletonBone
+          role="media"
+          className={className}
+          style={layoutStyle}
+          width={width}
+          height={height}
+          borderRadius={borderRadius}
+          renderShimmer={effectiveRenderShimmer}
+        />
+      );
+    };
+
+    if (StyleResolver && !overrideResolveClassName) {
+      return <StyleResolver className={className}>{renderBone}</StyleResolver>;
+    }
+
+    return renderBone(
+      resolvePureStyle(className, overrideResolveClassName, runtime.resolveClassName),
+    );
+  }
+
+  function ResolvedTextBone({
+    className,
+    style,
+    skeletonLines,
+    originalProps,
+    overrideResolveClassName,
+    overrideRenderShimmer,
+  }: ResolvedNodeCommonProps & {
+    skeletonLines?: number;
+    originalProps: Record<string, unknown>;
+  }) {
+    const runtime = useNativeRuntime();
+    const effectiveRenderShimmer = overrideRenderShimmer ?? runtime.renderShimmer;
+    const StyleResolver = runtime.StyleResolver;
+
+    const renderText = (classStyle: RNStyle) => (
+      <MeasuredTextBone
+        className={className}
+        style={style}
+        resolvedStyle={mergeResolved(classStyle, style)}
+        skeletonLines={skeletonLines}
+        originalProps={originalProps}
+        renderShimmer={effectiveRenderShimmer}
+      />
+    );
+
+    if (StyleResolver && !overrideResolveClassName) {
+      return <StyleResolver className={className}>{renderText}</StyleResolver>;
+    }
+
+    return renderText(
+      resolvePureStyle(className, overrideResolveClassName, runtime.resolveClassName),
+    );
+  }
+
+  function ResolvedControlBone({
+    ControlComponent,
+    className,
+    style,
+    originalProps,
+    overrideResolveClassName,
+    overrideRenderShimmer,
+  }: ResolvedNodeCommonProps & {
+    ControlComponent: ComponentType<Record<string, unknown>>;
+    originalProps: Record<string, unknown>;
+  }) {
+    const runtime = useNativeRuntime();
+    const effectiveRenderShimmer = overrideRenderShimmer ?? runtime.renderShimmer;
+    const StyleResolver = runtime.StyleResolver;
+
+    const renderControl = (classStyle: RNStyle) => (
+      <MeasuredControlBone
+        ControlComponent={ControlComponent}
+        className={className}
+        style={style}
+        resolvedStyle={mergeResolved(classStyle, style)}
+        originalProps={originalProps}
+        renderShimmer={effectiveRenderShimmer}
+      />
+    );
+
+    if (StyleResolver && !overrideResolveClassName) {
+      return <StyleResolver className={className}>{renderControl}</StyleResolver>;
+    }
+
+    return renderControl(
+      resolvePureStyle(className, overrideResolveClassName, runtime.resolveClassName),
+    );
+  }
+
+  function ResolvedViewContainer({
+    element,
+    className,
+    style,
+    explicitCard,
+    transformedChildren,
+    overrideResolveClassName,
+  }: ResolvedNodeCommonProps & {
+    element: ReactElement<Record<string, unknown>>;
+    explicitCard: boolean;
+    transformedChildren: ReactNode;
+  }) {
+    const runtime = useNativeRuntime();
+    const StyleResolver = runtime.StyleResolver;
+
+    const renderView = (classStyle: RNStyle) => {
+      const merged = mergeResolved(classStyle, style);
+      const isCard = explicitCard || hasCardChrome(getStyleChrome(merged));
+      const { skeletonRole: _r, skeletonLines: _l, ...rest } = element.props;
+      const extraProps: Record<string, unknown> = {
+        ...rest,
+        pointerEvents: 'none',
+        ...(isCard ? { 'data-skeleton-role': 'card' } : null),
+      };
+      return cloneElement(element, extraProps, transformedChildren);
+    };
+
+    if (explicitCard) {
+      const { skeletonRole: _r, skeletonLines: _l, ...rest } = element.props;
+      const extraProps: Record<string, unknown> = {
+        ...rest,
+        pointerEvents: 'none',
+        'data-skeleton-role': 'card',
+      };
+      return cloneElement(element, extraProps, transformedChildren);
+    }
+
+    if (StyleResolver && !overrideResolveClassName) {
+      return <StyleResolver className={className}>{renderView}</StyleResolver>;
+    }
+
+    return renderView(
+      resolvePureStyle(className, overrideResolveClassName, runtime.resolveClassName),
+    );
+  }
+
+  ResolvedBlockBone.displayName = 'ResolvedBlockBone';
+  ResolvedMediaBone.displayName = 'ResolvedMediaBone';
+  ResolvedTextBone.displayName = 'ResolvedTextBone';
+  ResolvedControlBone.displayName = 'ResolvedControlBone';
+  ResolvedViewContainer.displayName = 'ResolvedViewContainer';
 
   function classifyType(type: unknown): 'view' | 'text' | 'image' | 'control' | 'other' {
     if (type === rn.View || type === rn.ScrollView) return 'view';
@@ -277,18 +558,6 @@ export function createTreeTransformer(
     if (IMAGE_NAMES.has(label)) return 'image';
     if (CONTROL_NAMES.has(label)) return 'control';
     return 'other';
-  }
-
-  function resolveStyle(
-    className: string | undefined,
-    style: RNStyleProp,
-    ctx: NativeTransformContext,
-  ): RNStyle {
-    const classResolved = ctx.resolveClassName
-      ? ctx.resolveClassName(className)
-      : parseUniwindClassHints(className);
-    const flat = rn.StyleSheet.flatten(style);
-    return { ...classResolved, ...flat };
   }
 
   function transformNativeTree(
@@ -314,13 +583,11 @@ export function createTreeTransformer(
 
     const element = node as ReactElement<Record<string, unknown>>;
 
-    // Unwrap Fragment children recursively
+    // Unwrap Fragment children recursively (avoid `Children.map` so React 19 doesn't mark keys `validated: 2`)
     if (element.type === Fragment) {
       return (
-        <Fragment key={element.key}>
-          {Children.map(element.props.children as ReactNode, (child) =>
-            transformNativeTree(child, ctx),
-          )}
+        <Fragment key={element.key ?? undefined}>
+          {transformNativeTree(element.props.children as ReactNode, ctx)}
         </Fragment>
       );
     }
@@ -340,128 +607,103 @@ export function createTreeTransformer(
 
     const className = typeof props.className === 'string' ? props.className : undefined;
     const style = props.style as RNStyleProp;
-    const resolvedStyle = resolveStyle(className, style, ctx);
     const skeletonLines =
       typeof props.skeletonLines === 'number' ? props.skeletonLines : undefined;
 
     if (explicitRole === 'block' || explicitRole === 'circle') {
-      const flat = rn.StyleSheet.flatten(style);
-      const layoutStyle = extractLayoutStyle(flat);
-      const borderRadius =
-        explicitRole === 'circle'
-          ? 9999
-          : toNumber(resolvedStyle.borderRadius, 8);
       return (
-        <SkeletonBone
-          key={element.key}
+        <ResolvedBlockBone
+          key={element.key ?? undefined}
           role={explicitRole}
           className={className}
-          style={layoutStyle}
-          borderRadius={borderRadius}
-          renderShimmer={ctx.renderShimmer}
+          style={style}
+          overrideResolveClassName={ctx.resolveClassName}
+          overrideRenderShimmer={ctx.renderShimmer}
         />
       );
     }
 
     const kind = classifyType(element.type);
 
-    // 1. Image -> Skeleton media bone (preserves Uniwind className and manual StyleSheet dimensions)
+    // 1. Image -> Skeleton media bone
     if (kind === 'image' || explicitRole === 'media') {
-      const flat = rn.StyleSheet.flatten(style);
-      const layoutStyle = extractLayoutStyle(flat);
-      const width =
-        typeof resolvedStyle.width === 'number' || typeof resolvedStyle.width === 'string'
-          ? resolvedStyle.width
-          : undefined;
-      const height =
-        typeof resolvedStyle.height === 'number' || typeof resolvedStyle.height === 'string'
-          ? resolvedStyle.height
-          : undefined;
-      const borderRadius = toNumber(resolvedStyle.borderRadius, 8);
-
       return (
-        <SkeletonBone
-          key={element.key}
-          role="media"
+        <ResolvedMediaBone
+          key={element.key ?? undefined}
           className={className}
-          style={layoutStyle}
-          width={width}
-          height={height}
-          borderRadius={borderRadius}
-          renderShimmer={ctx.renderShimmer}
+          style={style}
+          overrideResolveClassName={ctx.resolveClassName}
+          overrideRenderShimmer={ctx.renderShimmer}
         />
       );
     }
 
-    // 2. Text -> MeasuredTextBone (keeps Yoga/Uniwind typography wrapping exact)
+    // 2. Text -> MeasuredTextBone
     if (kind === 'text' || explicitRole === 'text') {
       const { skeletonRole: _r, skeletonLines: _l, ...rest } = props;
       return (
-        <MeasuredTextBone
-          key={element.key}
+        <ResolvedTextBone
+          key={element.key ?? undefined}
           className={className}
           style={style}
-          resolvedStyle={resolvedStyle}
           skeletonLines={skeletonLines}
           originalProps={rest}
-          renderShimmer={ctx.renderShimmer}
+          overrideResolveClassName={ctx.resolveClassName}
+          overrideRenderShimmer={ctx.renderShimmer}
         />
       );
     }
 
-    // 3. Control (Pressable / TouchableOpacity / TextInput / Button) -> MeasuredControlBone
+    // 3. Control -> MeasuredControlBone
     if (kind === 'control' || explicitRole === 'control') {
       const { skeletonRole: _r, skeletonLines: _l, ...rest } = props;
       return (
-        <MeasuredControlBone
-          key={element.key}
+        <ResolvedControlBone
+          key={element.key ?? undefined}
           ControlComponent={element.type as ComponentType<Record<string, unknown>>}
           className={className}
           style={style}
-          resolvedStyle={resolvedStyle}
           originalProps={rest}
-          renderShimmer={ctx.renderShimmer}
+          overrideResolveClassName={ctx.resolveClassName}
+          overrideRenderShimmer={ctx.renderShimmer}
         />
       );
     }
 
-    // 4. View / ScrollView container: preserve className & style for responsive layout!
+    // 4. View / ScrollView container
     if (kind === 'view' || explicitRole === 'card') {
       const children = props.children as ReactNode;
       const childCount = Children.count(children);
-      const isCard = explicitRole === 'card' || hasCardChrome(getStyleChrome(resolvedStyle));
 
       if (childCount === 0) {
-        const flat = rn.StyleSheet.flatten(style);
-        const layoutStyle = extractLayoutStyle(flat);
-        const borderRadius = toNumber(resolvedStyle.borderRadius, 8);
         return (
-          <SkeletonBone
-            key={element.key}
+          <ResolvedBlockBone
+            key={element.key ?? undefined}
             role="block"
             className={className}
-            style={layoutStyle}
-            borderRadius={borderRadius}
-            renderShimmer={ctx.renderShimmer}
+            style={style}
+            overrideResolveClassName={ctx.resolveClassName}
+            overrideRenderShimmer={ctx.renderShimmer}
           />
         );
       }
 
-      const nextChildren = Children.map(children, (child) =>
-        transformNativeTree(child, ctx),
+      const nextChildren = transformNativeTree(children, ctx);
+      return (
+        <ResolvedViewContainer
+          key={element.key ?? undefined}
+          element={element}
+          className={className}
+          style={style}
+          explicitCard={explicitRole === 'card'}
+          transformedChildren={nextChildren}
+          overrideResolveClassName={ctx.resolveClassName}
+        />
       );
-      const { skeletonRole: _r, skeletonLines: _l, ...rest } = props;
-      const extraProps: Record<string, unknown> = {
-        ...rest,
-        pointerEvents: 'none',
-        ...(isCard ? { 'data-skeleton-role': 'card' } : null),
-      };
-
-      return cloneElement(element, extraProps, nextChildren);
     }
 
     // 5. Custom React components (black box at React element level):
-    // leave untouched so SkeletonContext flows down to `Skel.*` primitives / `useSkeleton()`.
+    // leave untouched so SkeletonContext & NativeRuntimeContext flow down to `Skel.*`.
     return element;
   }
 

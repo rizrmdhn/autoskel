@@ -1,5 +1,8 @@
+import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { AutoSkeleton, SkeletonRepeat, type SkeletonRect } from './index.js';
 
 function makeRect(left: number, top: number, width: number, height: number): DOMRect {
@@ -333,6 +336,244 @@ describe('@autoskel/web AutoSkeleton & DOM scanner', () => {
       unmount();
       expect(disconnectSpy).toHaveBeenCalled();
     } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('deduplicates unchanged scans in StrictMode, ignores inline theme identity changes, and resets on loading=false', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.getAttribute('data-testid') === 'dedupe-card') {
+        return makeRect(0, 0, 300, 100);
+      }
+      return makeRect(0, 0, 300, 100);
+    });
+
+    const onScan = vi.fn();
+    const { rerender } = render(
+      <StrictMode>
+        <AutoSkeleton loading={false} onScan={onScan}>
+          <article data-testid="dedupe-card" style={{ backgroundColor: 'rgb(255, 255, 255)' }}>
+            <p>Idle</p>
+          </article>
+        </AutoSkeleton>
+      </StrictMode>,
+    );
+
+    // Mounting with loading={false} must trigger zero scans.
+    expect(onScan).not.toHaveBeenCalled();
+
+    rerender(
+      <StrictMode>
+        <AutoSkeleton loading={true} theme={{ borderRadius: 12 }} onScan={onScan}>
+          <article data-testid="dedupe-card" style={{ backgroundColor: 'rgb(255, 255, 255)' }}>
+            <p>Loading</p>
+          </article>
+        </AutoSkeleton>
+      </StrictMode>,
+    );
+
+    expect(onScan).toHaveBeenCalledTimes(1);
+
+    // Re-rendering with a new inline theme object carrying identical primitive values must NOT trigger another scan.
+    rerender(
+      <StrictMode>
+        <AutoSkeleton loading={true} theme={{ borderRadius: 12 }} onScan={onScan}>
+          <article data-testid="dedupe-card" style={{ backgroundColor: 'rgb(255, 255, 255)' }}>
+            <p>Loading</p>
+          </article>
+        </AutoSkeleton>
+      </StrictMode>,
+    );
+
+    expect(onScan).toHaveBeenCalledTimes(1);
+
+    // Transitioning loading -> false clears rects and notifies once with [].
+    rerender(
+      <StrictMode>
+        <AutoSkeleton loading={false} theme={{ borderRadius: 12 }} onScan={onScan}>
+          <article data-testid="dedupe-card" style={{ backgroundColor: 'rgb(255, 255, 255)' }}>
+            <p>Loaded</p>
+          </article>
+        </AutoSkeleton>
+      </StrictMode>,
+    );
+
+    expect(onScan).toHaveBeenCalledTimes(2);
+    expect(onScan).toHaveBeenLastCalledWith([]);
+  });
+
+  it('hydrates cleanly from SSR HTML without errors or warnings and scans overlay bones', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.getAttribute('data-testid') === 'ssr-card') {
+        return makeRect(0, 0, 280, 120);
+      }
+      return makeRect(0, 0, 280, 120);
+    });
+
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const element = (
+      <AutoSkeleton loading={true}>
+        <article data-testid="ssr-card" style={{ backgroundColor: 'rgb(255, 255, 255)' }}>
+          <p>SSR Title</p>
+        </article>
+      </AutoSkeleton>
+    );
+
+    const html = renderToString(element);
+    const host = document.createElement('div');
+    host.innerHTML = html;
+    document.body.appendChild(host);
+
+    let root: ReturnType<typeof hydrateRoot> | null = null;
+    try {
+      await act(async () => {
+        root = hydrateRoot(host, element);
+      });
+
+      expect(errorSpy).not.toHaveBeenCalled();
+      expect(warnSpy).not.toHaveBeenCalled();
+      expect(host.querySelector('.autoskel-overlay')).not.toBeNull();
+      expect(host.querySelector('[data-skeleton-role="card"]')).not.toBeNull();
+    } finally {
+      await act(async () => {
+        root?.unmount();
+      });
+      host.remove();
+    }
+  });
+
+  it('recursively collects text nodes inside deeply nested elements with data-skeleton="text"', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.tagName === 'I') {
+        return makeRect(10, 20, 200, 24);
+      }
+      return makeRect(0, 0, 240, 60);
+    });
+
+    let scanned: SkeletonRect[] = [];
+    render(
+      <AutoSkeleton loading={true} onScan={(rects) => { scanned = rects; }}>
+        <div data-skeleton="text">
+          <span>
+            <b>
+              <i>Deep Nested Text</i>
+            </b>
+          </span>
+        </div>
+      </AutoSkeleton>,
+    );
+
+    const textBones = scanned.filter((r) => r.role === 'text');
+    expect(textBones).toHaveLength(1);
+    expect(textBones[0]).toMatchObject({ x: 10, width: 200 });
+  });
+
+  it('rescans when root theme class toggles between light, dark, and warm mid-loading', async () => {
+    const observedCalls: Array<{ target: Node; options?: MutationObserverInit }> = [];
+    let mutationCallback: MutationCallback | null = null;
+    const disconnectSpy = vi.fn();
+
+    class MockMutationObserver {
+      constructor(cb: MutationCallback) {
+        mutationCallback = cb;
+      }
+      observe(target: Node, options?: MutationObserverInit) {
+        observedCalls.push({ target, options });
+      }
+      disconnect = disconnectSpy;
+      takeRecords = () => [];
+    }
+
+    vi.stubGlobal('MutationObserver', MockMutationObserver);
+
+    const rafQueue: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      rafQueue.push(cb);
+      return rafQueue.length;
+    });
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.getAttribute('data-testid') === 'theme-card') {
+        return makeRect(0, 0, 300, 120);
+      }
+      return makeRect(0, 0, 300, 120);
+    });
+
+    const origClassName = document.documentElement.className;
+    const origGetComputedStyle = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el: Element) => {
+      const style = origGetComputedStyle(el);
+      if (el.getAttribute('data-testid') === 'theme-card') {
+        const radius = document.documentElement.classList.contains('warm')
+          ? '10px'
+          : '7.2px';
+        return new Proxy(style, {
+          get(target, prop) {
+            if (prop === 'borderTopLeftRadius' || prop === 'borderRadius') return radius;
+            const value = Reflect.get(target, prop);
+            return typeof value === 'function' ? value.bind(target) : value;
+          },
+        });
+      }
+      return style;
+    });
+
+    const onScan = vi.fn();
+    try {
+      document.documentElement.className = 'light';
+      const { unmount } = render(
+        <AutoSkeleton loading={true} onScan={onScan}>
+          <article
+            data-testid="theme-card"
+            style={{ backgroundColor: 'rgb(255, 255, 255)', borderRadius: '7.2px' }}
+          >
+            <p>Theme Card</p>
+          </article>
+        </AutoSkeleton>,
+      );
+
+      expect(
+        observedCalls.some(
+          (call) =>
+            call.target === document.documentElement &&
+            call.options?.attributes === true &&
+            call.options?.attributeFilter?.includes('class') &&
+            call.options?.attributeFilter?.includes('data-theme') &&
+            call.options?.attributeFilter?.includes('style'),
+        ),
+      ).toBe(true);
+      expect(onScan).toHaveBeenCalledTimes(1);
+      expect(onScan.mock.lastCall?.[0].find((r: SkeletonRect) => r.role === 'card')?.borderRadius).toBe(7.2);
+
+      // Switching light -> dark (same radius) must not emit a redundant state update
+      document.documentElement.className = 'dark';
+      mutationCallback!([], {} as MutationObserver);
+      const flushDark = rafQueue.splice(0);
+      expect(flushDark.length).toBe(1);
+      act(() => {
+        flushDark.forEach((cb) => cb(16));
+      });
+      expect(onScan).toHaveBeenCalledTimes(1);
+
+      // Switching dark -> warm (radius changes 7.2px -> 10px) must update the card bone radius
+      document.documentElement.className = 'warm';
+      mutationCallback!([], {} as MutationObserver);
+      const flushWarm = rafQueue.splice(0);
+      expect(flushWarm.length).toBe(1);
+      act(() => {
+        flushWarm.forEach((cb) => cb(32));
+      });
+
+      expect(onScan).toHaveBeenCalledTimes(2);
+      expect(onScan.mock.lastCall?.[0].find((r: SkeletonRect) => r.role === 'card')?.borderRadius).toBe(10);
+
+      unmount();
+      expect(disconnectSpy).toHaveBeenCalled();
+    } finally {
+      document.documentElement.className = origClassName;
       vi.unstubAllGlobals();
     }
   });

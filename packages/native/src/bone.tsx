@@ -1,6 +1,15 @@
-import { useEffect, useRef } from 'react';
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
 import { useSkeleton, type SkeletonRole } from '@autoskel/core';
-import type { RNPrimitives, RNStyle, RNStyleProp, ShimmerRenderer } from './types.js';
+import { useNativeRuntime } from './runtimeContext.js';
+import type {
+  RNAnimatedValue,
+  RNPrimitives,
+  RNStyle,
+  RNStyleProp,
+  ShimmerRenderer,
+} from './types.js';
 
 export interface SkeletonBoneProps {
   role?: Exclude<SkeletonRole, 'ignore'>;
@@ -12,7 +21,110 @@ export interface SkeletonBoneProps {
   renderShimmer?: ShimmerRenderer;
 }
 
+interface BoneSurfaceProps {
+  role: Exclude<SkeletonRole, 'ignore'>;
+  width?: number | string;
+  height?: number | string;
+  borderRadius: number;
+  baseColor: string;
+  opacity: number | RNAnimatedValue;
+  className?: string;
+  style?: RNStyleProp;
+}
+
 export function createSkeletonBone(rn: RNPrimitives) {
+  function BoneSurface({
+    role,
+    width,
+    height,
+    borderRadius,
+    baseColor,
+    opacity,
+    className,
+    style,
+  }: BoneSurfaceProps) {
+    const mergedStyle = useMemo<RNStyle>(() => {
+      const flat = rn.StyleSheet.flatten(style);
+      return {
+        ...flat,
+        backgroundColor: baseColor,
+        borderRadius,
+        overflow: 'hidden',
+        ...(width !== undefined ? { width } : null),
+        ...(height !== undefined ? { height } : null),
+        opacity,
+      };
+    }, [style, baseColor, borderRadius, width, height, opacity]);
+
+    return (
+      <rn.Animated.View
+        className={className}
+        style={mergedStyle}
+        accessible={false}
+        importantForAccessibility="no"
+        pointerEvents="none"
+        data-skeleton-role={role}
+      />
+    );
+  }
+
+  BoneSurface.displayName = 'BoneSurface';
+
+  function StandaloneAnimatedBone({
+    role,
+    width,
+    height,
+    borderRadius,
+    baseColor,
+    animationDurationMs,
+    className,
+    style,
+  }: Omit<BoneSurfaceProps, 'opacity'> & { animationDurationMs: number }) {
+    const [localOpacity] = useState(() => new rn.Animated.Value(1));
+
+    useEffect(() => {
+      const halfDuration = Math.round(animationDurationMs / 2);
+      const loop = rn.Animated.loop(
+        rn.Animated.sequence([
+          rn.Animated.timing(localOpacity, {
+            toValue: 0.45,
+            duration: halfDuration,
+            useNativeDriver: true,
+          }),
+          rn.Animated.timing(localOpacity, {
+            toValue: 1,
+            duration: halfDuration,
+            useNativeDriver: true,
+          }),
+        ]),
+      );
+      loop.start();
+      return () => {
+        loop.stop();
+        rn.Animated.timing(localOpacity, {
+          toValue: 1,
+          duration: 0,
+          useNativeDriver: true,
+        }).start();
+      };
+    }, [localOpacity, animationDurationMs]);
+
+    return (
+      <BoneSurface
+        role={role}
+        width={width}
+        height={height}
+        borderRadius={borderRadius}
+        baseColor={baseColor}
+        opacity={localOpacity}
+        className={className}
+        style={style}
+      />
+    );
+  }
+
+  StandaloneAnimatedBone.displayName = 'StandaloneAnimatedBone';
+
   function SkeletonBone({
     role = 'block',
     width,
@@ -23,30 +135,7 @@ export function createSkeletonBone(rn: RNPrimitives) {
     renderShimmer,
   }: SkeletonBoneProps) {
     const { animation, theme } = useSkeleton();
-    const opacityRef = useRef(new rn.Animated.Value(1));
-
-    useEffect(() => {
-      if (animation === 'none') return;
-      const value = opacityRef.current;
-      const loop = rn.Animated.loop(
-        rn.Animated.sequence([
-          rn.Animated.timing(value, {
-            toValue: 0.45,
-            duration: Math.round(theme.animationDurationMs / 2),
-            useNativeDriver: true,
-          }),
-          rn.Animated.timing(value, {
-            toValue: 1,
-            duration: Math.round(theme.animationDurationMs / 2),
-            useNativeDriver: true,
-          }),
-        ]),
-      );
-      loop.start();
-      return () => {
-        loop.stop();
-      };
-    }, [animation, theme.animationDurationMs]);
+    const runtime = useNativeRuntime();
 
     const resolvedRadius =
       borderRadius !== undefined
@@ -55,10 +144,11 @@ export function createSkeletonBone(rn: RNPrimitives) {
           ? 9999
           : theme.borderRadius;
 
-    if (renderShimmer) {
+    const effectiveRenderShimmer = renderShimmer ?? runtime.renderShimmer;
+    if (effectiveRenderShimmer) {
       return (
         <>
-          {renderShimmer({
+          {effectiveRenderShimmer({
             role,
             width,
             height,
@@ -72,29 +162,46 @@ export function createSkeletonBone(rn: RNPrimitives) {
       );
     }
 
-    const baseStyle: RNStyle = {
-      backgroundColor: theme.baseColor,
-      borderRadius: resolvedRadius,
-      overflow: 'hidden',
-      ...(width !== undefined ? { width } : null),
-      ...(height !== undefined ? { height } : null),
-    };
+    if (animation === 'none') {
+      return (
+        <BoneSurface
+          role={role}
+          width={width}
+          height={height}
+          borderRadius={resolvedRadius}
+          baseColor={theme.baseColor}
+          opacity={1}
+          className={className}
+          style={style}
+        />
+      );
+    }
 
-    const flat = rn.StyleSheet.flatten(style);
-    const mergedStyle: RNStyle = {
-      ...flat,
-      ...baseStyle,
-      opacity: animation === 'none' ? 1 : opacityRef.current,
-    };
+    if (runtime.sharedOpacity !== null) {
+      return (
+        <BoneSurface
+          role={role}
+          width={width}
+          height={height}
+          borderRadius={resolvedRadius}
+          baseColor={theme.baseColor}
+          opacity={runtime.sharedOpacity}
+          className={className}
+          style={style}
+        />
+      );
+    }
 
     return (
-      <rn.Animated.View
+      <StandaloneAnimatedBone
+        role={role}
+        width={width}
+        height={height}
+        borderRadius={resolvedRadius}
+        baseColor={theme.baseColor}
+        animationDurationMs={theme.animationDurationMs}
         className={className}
-        style={mergedStyle}
-        accessible={false}
-        importantForAccessibility="no"
-        pointerEvents="none"
-        data-skeleton-role={role}
+        style={style}
       />
     );
   }

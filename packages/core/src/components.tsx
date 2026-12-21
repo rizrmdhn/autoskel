@@ -1,9 +1,11 @@
+'use client';
+
 import { cloneElement, Fragment, isValidElement, type ReactNode } from 'react';
-import { useSkeleton } from './context.js';
+import { useSkeletonLoading } from './context.js';
 
 export interface SkeletonRepeatProps {
   count: number;
-  fallback?: ReactNode;
+  fallback?: ReactNode | (() => ReactNode);
   children: ReactNode | ((index: number) => ReactNode);
 }
 
@@ -12,16 +14,16 @@ export interface SkeletonRepeatProps {
  * and renders `fallback` (or `children`) once loading finishes.
  */
 export function SkeletonRepeat({ count, fallback, children }: SkeletonRepeatProps) {
-  const { loading } = useSkeleton();
+  const loading = useSkeletonLoading();
 
   if (!loading) {
     if (fallback !== undefined) {
-      return <>{fallback}</>;
+      return <>{typeof fallback === 'function' ? fallback() : fallback}</>;
     }
     return typeof children === 'function' ? null : <>{children}</>;
   }
 
-  const safeCount = Math.max(0, Math.floor(count));
+  const safeCount = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
   const items: ReactNode[] = [];
 
   for (let i = 0; i < safeCount; i += 1) {
@@ -46,6 +48,6 @@ export interface SkeletonPlaceholderProps {
  * Swaps `children` for a placeholder template while `loading` is true.
  */
 export function SkeletonPlaceholder({ placeholder, children }: SkeletonPlaceholderProps) {
-  const { loading } = useSkeleton();
+  const loading = useSkeletonLoading();
   return <>{loading ? placeholder : children}</>;
 }

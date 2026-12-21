@@ -1,4 +1,7 @@
+'use client';
+
 import {
+  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -9,6 +12,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  areSkeletonRectsEqual,
   resolveTheme,
   SkeletonProvider,
   type SkeletonAnimation,
@@ -20,6 +24,69 @@ import {
 import { scanDomForSkeleton } from './scanner.js';
 import { ensureSkeletonStyles } from './styles.js';
 
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+const HIDDEN_CONTENT_STYLE: CSSProperties = {
+  opacity: 0,
+  pointerEvents: 'none',
+  userSelect: 'none',
+  WebkitUserSelect: 'none',
+};
+
+const EMPTY_RECTS: SkeletonRect[] = [];
+
+interface SkeletonOverlayProps {
+  rects: SkeletonRect[];
+  animClass: string;
+}
+
+const SkeletonOverlay = memo(function SkeletonOverlay({
+  rects,
+  animClass,
+}: SkeletonOverlayProps) {
+  return (
+    <div className="autoskel-overlay" aria-hidden="true">
+      {rects.map((rect) => {
+        if (rect.role === 'card') {
+          return (
+            <div
+              key={rect.id}
+              className="autoskel-card"
+              data-skeleton-role="card"
+              style={{
+                left: rect.x,
+                top: rect.y,
+                width: rect.width,
+                height: rect.height,
+                borderRadius: rect.borderRadius,
+                borderWidth: rect.borderWidth ?? 0,
+                zIndex: rect.zIndex,
+              }}
+            />
+          );
+        }
+
+        return (
+          <div
+            key={rect.id}
+            className={animClass ? `autoskel-bone ${animClass}` : 'autoskel-bone'}
+            data-skeleton-role={rect.role}
+            style={{
+              left: rect.x,
+              top: rect.y,
+              width: rect.width,
+              height: rect.height,
+              borderRadius: rect.borderRadius,
+              zIndex: rect.zIndex,
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+});
+
 export interface AutoSkeletonProps {
   loading: boolean;
   animation?: SkeletonAnimation;
@@ -29,7 +96,7 @@ export interface AutoSkeletonProps {
   className?: string;
   style?: CSSProperties;
   ariaLabel?: string;
-  /** Callback fired after every DOM scan (useful for tests and layout inspectors) */
+  /** Callback fired after every DOM scan whose result changed (useful for tests and layout inspectors) */
   onScan?: (rects: SkeletonRect[]) => void;
   children: ReactNode;
 }
@@ -48,14 +115,40 @@ export function AutoSkeleton({
 }: AutoSkeletonProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
-  const [rects, setRects] = useState<SkeletonRect[]>([]);
+  const lastRectsRef = useRef<SkeletonRect[]>(EMPTY_RECTS);
   const onScanRef = useRef(onScan);
-  onScanRef.current = onScan;
+  const [rects, setRects] = useState<SkeletonRect[]>(EMPTY_RECTS);
 
-  const resolvedTheme = useMemo(
-    () => resolveTheme(colorScheme, themeOverrides),
-    [colorScheme, themeOverrides],
-  );
+  // Keep latest onScan callback without mutating refs during render (React Compiler safe).
+  useIsomorphicLayoutEffect(() => {
+    onScanRef.current = onScan;
+  });
+
+  const baseColor = themeOverrides?.baseColor;
+  const highlightColor = themeOverrides?.highlightColor;
+  const cardBackgroundColor = themeOverrides?.cardBackgroundColor;
+  const cardBorderColor = themeOverrides?.cardBorderColor;
+  const borderRadius = themeOverrides?.borderRadius;
+  const animationDurationMs = themeOverrides?.animationDurationMs;
+
+  const resolvedTheme = useMemo(() => {
+    const overrides: Partial<SkeletonTheme> = {};
+    if (baseColor !== undefined) overrides.baseColor = baseColor;
+    if (highlightColor !== undefined) overrides.highlightColor = highlightColor;
+    if (cardBackgroundColor !== undefined) overrides.cardBackgroundColor = cardBackgroundColor;
+    if (cardBorderColor !== undefined) overrides.cardBorderColor = cardBorderColor;
+    if (borderRadius !== undefined) overrides.borderRadius = borderRadius;
+    if (animationDurationMs !== undefined) overrides.animationDurationMs = animationDurationMs;
+    return resolveTheme(colorScheme, overrides);
+  }, [
+    colorScheme,
+    baseColor,
+    highlightColor,
+    cardBackgroundColor,
+    cardBorderColor,
+    borderRadius,
+    animationDurationMs,
+  ]);
 
   const config = useMemo<SkeletonConfig>(
     () => ({
@@ -75,39 +168,37 @@ export function AutoSkeleton({
       defaultLines,
       defaultRadius: resolvedTheme.borderRadius,
     });
+    if (areSkeletonRectsEqual(lastRectsRef.current, scanned)) {
+      return;
+    }
+    lastRectsRef.current = scanned;
     setRects(scanned);
     onScanRef.current?.(scanned);
   }, [defaultLines, resolvedTheme.borderRadius]);
 
-  // Inject keyframes & classes once on client
-  useEffect(() => {
-    if (loading) {
-      ensureSkeletonStyles();
+  // Synchronous layout scan, `inert` attribute management, style injection, and observers.
+  useIsomorphicLayoutEffect(() => {
+    const contentEl = contentRef.current;
+    if (contentEl) {
+      if (loading) {
+        contentEl.setAttribute('inert', '');
+      } else {
+        contentEl.removeAttribute('inert');
+      }
     }
-  }, [loading]);
 
-  // Set DOM `inert` property safely across React 18/19 type versions
-  useEffect(() => {
-    const el = contentRef.current;
-    if (!el) return;
-    if (loading) {
-      el.setAttribute('inert', '');
-    } else {
-      el.removeAttribute('inert');
-    }
-  }, [loading]);
-
-  // Initial synchronous layout scan + observers for responsive resizing / DOM changes / fonts
-  useLayoutEffect(() => {
     if (!loading) {
-      setRects([]);
+      if (lastRectsRef.current.length > 0) {
+        lastRectsRef.current = EMPTY_RECTS;
+        setRects((prev) => (prev.length === 0 ? prev : EMPTY_RECTS));
+        onScanRef.current?.(EMPTY_RECTS);
+      }
       return;
     }
 
     ensureSkeletonStyles();
     runScan();
 
-    const contentEl = contentRef.current;
     if (!contentEl || typeof window === 'undefined') return;
 
     let rafId: number | null = null;
@@ -119,12 +210,43 @@ export function AutoSkeleton({
       });
     };
 
+    const rootEl = rootRef.current;
+    const lastObservedSizes = new WeakMap<Element, { w: number; h: number }>();
+    const contentRect = contentEl.getBoundingClientRect();
+    lastObservedSizes.set(contentEl, { w: contentRect.width, h: contentRect.height });
+    if (rootEl) {
+      const rootRect = rootEl.getBoundingClientRect();
+      lastObservedSizes.set(rootEl, { w: rootRect.width, h: rootRect.height });
+    }
+
     const resizeObserver =
       typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver(scheduleScan)
+        ? new ResizeObserver((entries) => {
+            if (entries.length === 0) {
+              scheduleScan();
+              return;
+            }
+            let changed = false;
+            for (const entry of entries) {
+              const target = entry.target;
+              const nextW = entry.contentRect.width;
+              const nextH = entry.contentRect.height;
+              const prev = lastObservedSizes.get(target);
+              if (
+                !prev ||
+                Math.abs(prev.w - nextW) >= 0.5 ||
+                Math.abs(prev.h - nextH) >= 0.5
+              ) {
+                lastObservedSizes.set(target, { w: nextW, h: nextH });
+                changed = true;
+              }
+            }
+            if (changed) {
+              scheduleScan();
+            }
+          })
         : null;
     resizeObserver?.observe(contentEl);
-    const rootEl = rootRef.current;
     if (rootEl) {
       resizeObserver?.observe(rootEl);
     }
@@ -139,16 +261,24 @@ export function AutoSkeleton({
       attributes: true,
       attributeFilter: ['class', 'style', 'data-skeleton', 'data-skeleton-lines'],
     });
+    // Watch root theme attribute changes (e.g. `.light` / `.dark` / `.warm` or `data-theme`)
+    // so mid-loading `--radius` and chrome changes trigger a diffed rescan.
+    if (document.documentElement && document.documentElement !== contentEl) {
+      mutationObserver?.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'data-theme', 'style'],
+      });
+    }
 
     let disposed = false;
     const fonts = document.fonts;
-    if (fonts?.ready) {
+    if (fonts?.ready && fonts.status !== 'loaded') {
       fonts.ready.then(() => {
         if (!disposed) scheduleScan();
       });
     }
 
-    rootEl?.addEventListener('transitionend', scheduleScan);
+    contentEl.addEventListener('transitionend', scheduleScan);
     contentEl.addEventListener('load', scheduleScan, true);
     window.addEventListener('resize', scheduleScan);
 
@@ -159,7 +289,7 @@ export function AutoSkeleton({
       }
       resizeObserver?.disconnect();
       mutationObserver?.disconnect();
-      rootEl?.removeEventListener('transitionend', scheduleScan);
+      contentEl.removeEventListener('transitionend', scheduleScan);
       contentEl.removeEventListener('load', scheduleScan, true);
       window.removeEventListener('resize', scheduleScan);
     };
@@ -168,6 +298,7 @@ export function AutoSkeleton({
   const themeVars = useMemo(
     () =>
       ({
+        position: 'relative',
         '--autoskel-base': resolvedTheme.baseColor,
         '--autoskel-highlight': resolvedTheme.highlightColor,
         '--autoskel-card-bg': resolvedTheme.cardBackgroundColor,
@@ -177,6 +308,11 @@ export function AutoSkeleton({
     [resolvedTheme],
   );
 
+  const mergedRootStyle = useMemo(
+    () => (style ? { ...themeVars, ...style } : themeVars),
+    [themeVars, style],
+  );
+
   const animClass =
     animation === 'shimmer'
       ? 'autoskel-shimmer'
@@ -184,14 +320,14 @@ export function AutoSkeleton({
         ? 'autoskel-pulse'
         : '';
 
-  const rootClassName = ['autoskel-root', className].filter(Boolean).join(' ');
+  const rootClassName = className ? `autoskel-root ${className}` : 'autoskel-root';
 
   return (
     <SkeletonProvider value={config}>
       <div
         ref={rootRef}
         className={rootClassName}
-        style={{ ...themeVars, ...style }}
+        style={mergedRootStyle}
         data-autoskel-loading={loading ? 'true' : 'false'}
         aria-busy={loading ? 'true' : undefined}
         role={loading ? 'status' : undefined}
@@ -200,51 +336,13 @@ export function AutoSkeleton({
         <div
           ref={contentRef}
           className={loading ? 'autoskel-content-hidden' : undefined}
+          style={loading ? HIDDEN_CONTENT_STYLE : undefined}
           aria-hidden={loading ? 'true' : undefined}
         >
           {children}
         </div>
 
-        {loading && (
-          <div className="autoskel-overlay" aria-hidden="true">
-            {rects.map((rect) => {
-              if (rect.role === 'card') {
-                return (
-                  <div
-                    key={rect.id}
-                    className="autoskel-card"
-                    data-skeleton-role="card"
-                    style={{
-                      left: rect.x,
-                      top: rect.y,
-                      width: rect.width,
-                      height: rect.height,
-                      borderRadius: rect.borderRadius,
-                      borderWidth: rect.borderWidth ?? 0,
-                      zIndex: rect.zIndex,
-                    }}
-                  />
-                );
-              }
-
-              return (
-                <div
-                  key={rect.id}
-                  className={['autoskel-bone', animClass].filter(Boolean).join(' ')}
-                  data-skeleton-role={rect.role}
-                  style={{
-                    left: rect.x,
-                    top: rect.y,
-                    width: rect.width,
-                    height: rect.height,
-                    borderRadius: rect.borderRadius,
-                    zIndex: rect.zIndex,
-                  }}
-                />
-              );
-            })}
-          </div>
-        )}
+        {loading && <SkeletonOverlay rects={rects} animClass={animClass} />}
       </div>
     </SkeletonProvider>
   );

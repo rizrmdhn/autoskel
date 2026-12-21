@@ -1,8 +1,21 @@
+import { createContext, StrictMode, useContext, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/react';
-import { createNativeAutoSkeleton, createUniwindAdapter, type RNPrimitives, type RNStyle } from './index.js';
+import {
+  createNativeAutoSkeleton,
+  createUniwindAdapter,
+  type RNPrimitives,
+  type RNStyle,
+} from './index.js';
 
-function createMockRN(): RNPrimitives {
+const UniwindMockContext = createContext({ dark: false });
+
+function createMockRN() {
+  const loopStop = vi.fn();
+  const loopStart = vi.fn();
+  const loopSpy = vi.fn(() => ({ start: loopStart, stop: loopStop }));
+  const timingStart = vi.fn();
+  const timingSpy = vi.fn(() => ({ start: timingStart, stop: vi.fn() }));
   const View = ({ children, style, className, onLayout, pointerEvents, ...rest }: Record<string, unknown>) => (
     <div
       data-rn="View"
@@ -71,7 +84,7 @@ function createMockRN(): RNPrimitives {
     }
   }
 
-  return {
+  const rn: RNPrimitives = {
     View,
     Text,
     Image,
@@ -86,20 +99,23 @@ function createMockRN(): RNPrimitives {
     Animated: {
       View: AnimatedView,
       Value: MockValue,
-      loop: () => ({ start: vi.fn(), stop: vi.fn() }),
+      loop: loopSpy,
       sequence: () => ({ start: vi.fn(), stop: vi.fn() }),
-      timing: () => ({ start: vi.fn(), stop: vi.fn() }),
+      timing: timingSpy,
     },
   };
+
+  return { rn, loopSpy, loopStart, loopStop, timingSpy };
 }
 
 describe('@autoskel/native (StyleSheet, Uniwind & Skel.* primitives)', () => {
   afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
   });
 
   it('preserves manual StyleSheet layout chrome on View while converting Image, Text, and Pressable to bones', () => {
-    const rn = createMockRN();
+    const { rn } = createMockRN();
     const { AutoSkeleton } = createNativeAutoSkeleton(rn);
 
     const cardStyle = {
@@ -150,21 +166,32 @@ describe('@autoskel/native (StyleSheet, Uniwind & Skel.* primitives)', () => {
     expect(container.textContent).not.toContain('Skip me');
   });
 
-  it('preserves Uniwind className on responsive containers and resolves styles via adapter', () => {
-    const rn = createMockRN();
+  it('preserves Uniwind className on responsive containers and resolves styles via hook-safe styleAdapter using real React hooks', () => {
+    const { rn } = createMockRN();
     const { AutoSkeleton } = createNativeAutoSkeleton(rn);
 
-    const mockUseResolveClassNames = vi.fn((cls: string): RNStyle => {
-      if (cls.includes('rounded-full')) return { width: 64, height: 64, borderRadius: 9999 };
-      if (cls.includes('bg-white')) return { backgroundColor: '#ffffff', borderRadius: 16 };
-      if (cls.includes('text-lg')) return { fontSize: 18, lineHeight: 28 };
+    const resolveSpy = vi.fn();
+    function useRealUniwindHook(cls: string): RNStyle {
+      // Real React Hooks! Would immediately crash if called in a loop, condition, or after early return.
+      const { dark } = useContext(UniwindMockContext);
+      const [offset] = useState(0);
+      resolveSpy(cls, dark);
+      if (cls.includes('rounded-full')) {
+        return { width: 64 + offset, height: 64 + offset, borderRadius: 9999 };
+      }
+      if (cls.includes('bg-white')) {
+        return { backgroundColor: dark ? '#0f172a' : '#ffffff', borderRadius: 16 };
+      }
+      if (cls.includes('text-lg')) {
+        return { fontSize: 18, lineHeight: 28 };
+      }
       return {};
-    });
+    }
 
-    const adapter = createUniwindAdapter(mockUseResolveClassNames);
+    const adapter = createUniwindAdapter(useRealUniwindHook);
 
     const { container } = render(
-      <AutoSkeleton loading={true} resolveClassName={adapter.resolveClassName}>
+      <AutoSkeleton loading={true} styleAdapter={adapter}>
         <rn.View className="flex-col md:flex-row gap-4 p-4 rounded-2xl bg-white">
           <rn.Image className="w-16 h-16 rounded-full" />
           <rn.Text className="text-lg font-bold">Uniwind Heading</rn.Text>
@@ -172,7 +199,7 @@ describe('@autoskel/native (StyleSheet, Uniwind & Skel.* primitives)', () => {
       </AutoSkeleton>,
     );
 
-    expect(mockUseResolveClassNames).toHaveBeenCalled();
+    expect(resolveSpy).toHaveBeenCalled();
 
     // Container keeps exact responsive Uniwind className intact!
     const cardEl = container.querySelector('[data-rn="View"][data-skeleton-role="card"]');
@@ -188,8 +215,97 @@ describe('@autoskel/native (StyleSheet, Uniwind & Skel.* primitives)', () => {
     expect(avatarStyle.borderRadius).toBe(9999);
   });
 
+  it('survives StrictMode with real React hook across dynamic arrays, loading toggles, undefined classNames, and flows styleAdapter/renderShimmer into Skel.*', () => {
+    const { rn } = createMockRN();
+    const { AutoSkeleton, Skel } = createNativeAutoSkeleton(rn);
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const hookCalls = vi.fn();
+    function useRealUniwindHook(cls: string): RNStyle {
+      const { dark } = useContext(UniwindMockContext);
+      const [base] = useState(8);
+      hookCalls(cls, dark);
+      if (cls.includes('bg-white')) return { backgroundColor: dark ? '#000' : '#fff', borderRadius: base + 4 };
+      if (cls.includes('rounded-lg')) return { borderRadius: base };
+      return {};
+    }
+
+    const adapter = createUniwindAdapter(useRealUniwindHook);
+    const renderShimmer = vi.fn(({ role }: { role: string }) => (
+      <div data-custom-shimmer={role} />
+    ));
+
+    function DeepCard({ count }: { count: number }) {
+      const items = Array.from({ length: count }, (_, i) => (
+        <rn.Text key={i} className={i % 2 === 0 ? 'text-sm' : undefined}>
+          Item {i}
+        </rn.Text>
+      ));
+      return (
+        <Skel.View className="rounded-xl bg-white p-4">
+          <Skel.Image className="w-12 h-12 rounded-lg" />
+          <Skel.Text skeletonLines={2}>Deep Product Title</Skel.Text>
+          {items}
+        </Skel.View>
+      );
+    }
+
+    const { container, rerender } = render(
+      <StrictMode>
+        <AutoSkeleton loading={true} styleAdapter={adapter} renderShimmer={renderShimmer}>
+          <DeepCard count={1} />
+          {/* Intentionally unkeyed array to confirm transformNativeTree doesn't emit "null" duplicate key or missing-key warnings */}
+          <rn.View className="bg-white">
+            {[
+              <rn.Text>Dynamic A</rn.Text>,
+              <rn.Text>Dynamic B</rn.Text>,
+              <rn.Text>Dynamic C</rn.Text>,
+            ]}
+          </rn.View>
+        </AutoSkeleton>
+      </StrictMode>,
+    );
+
+    expect(hookCalls).toHaveBeenCalled();
+    expect(renderShimmer).toHaveBeenCalled();
+    expect(container.querySelector('[data-custom-shimmer="media"]')).not.toBeNull();
+    expect(errorSpy).not.toHaveBeenCalled();
+    expect(warnSpy).not.toHaveBeenCalled();
+
+    // Toggle loading false -> true and vary item counts across renders
+    for (const [loading, itemCount] of [
+      [false, 3],
+      [true, 0],
+      [true, 2],
+      [false, 1],
+      [true, 3],
+    ] as const) {
+      const dynamicItems = Array.from({ length: itemCount }, (_, i) =>
+        loading ? (
+          <rn.Text className={i === 0 ? undefined : 'text-lg'}>Row {i}</rn.Text>
+        ) : (
+          <rn.Text key={i} className={i === 0 ? undefined : 'text-lg'}>
+            Row {i}
+          </rn.Text>
+        ),
+      );
+      rerender(
+        <StrictMode>
+          <AutoSkeleton loading={loading} styleAdapter={adapter} renderShimmer={renderShimmer}>
+            <DeepCard count={itemCount} />
+            <rn.View className="bg-white">{dynamicItems}</rn.View>
+          </AutoSkeleton>
+        </StrictMode>,
+      );
+    }
+
+    expect(errorSpy).not.toHaveBeenCalled();
+    expect(warnSpy).not.toHaveBeenCalled();
+  });
+
   it('penetrates deep custom RN components using Skel.* context primitives', () => {
-    const rn = createMockRN();
+    const { rn } = createMockRN();
     const { AutoSkeleton, Skel } = createNativeAutoSkeleton(rn);
 
     function NativeProductCard() {
@@ -225,5 +341,62 @@ describe('@autoskel/native (StyleSheet, Uniwind & Skel.* primitives)', () => {
     expect(container.querySelector('[data-rn="AnimatedView"]')).toBeNull();
     expect(container.querySelector('[data-rn="Image"]')).not.toBeNull();
     expect(container.textContent).toContain('Deep Product Title');
+  });
+
+  it('drives all bones with a single shared Animated.loop and stops cleanly on loading=false / unmount', () => {
+    const { rn, loopSpy, loopStart, loopStop } = createMockRN();
+    const { AutoSkeleton } = createNativeAutoSkeleton(rn);
+
+    const { container, rerender, unmount } = render(
+      <AutoSkeleton loading={true} animation="pulse">
+        <rn.View className="bg-white">
+          <rn.Image className="w-12 h-12 rounded-lg" />
+          <rn.Text skeletonLines={3}>Lines</rn.Text>
+          <rn.Pressable className="rounded-lg bg-blue-600">
+            <rn.Text>Btn</rn.Text>
+          </rn.Pressable>
+        </rn.View>
+      </AutoSkeleton>,
+    );
+
+    const bones = container.querySelectorAll('[data-rn="AnimatedView"]');
+    expect(bones.length).toBeGreaterThanOrEqual(5);
+    expect(loopSpy).toHaveBeenCalledTimes(1);
+    expect(loopStart).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <AutoSkeleton loading={false} animation="pulse">
+        <rn.View className="bg-white">
+          <rn.Text>Loaded</rn.Text>
+        </rn.View>
+      </AutoSkeleton>,
+    );
+
+    expect(loopStop).toHaveBeenCalledTimes(1);
+    unmount();
+  });
+
+  it('applies only layout classes to MeasuredTextBone and MeasuredControlBone outer wrappers', () => {
+    const { rn } = createMockRN();
+    const { AutoSkeleton } = createNativeAutoSkeleton(rn);
+
+    const { container } = render(
+      <AutoSkeleton loading={true}>
+        <rn.View className="bg-white">
+          <rn.Text className="mt-4 md:flex-1 px-4 text-lg font-bold text-slate-900">
+            Wrapped Heading
+          </rn.Text>
+          <rn.Pressable className="mt-2 self-start bg-blue-600 px-4 py-2 rounded-lg border border-blue-700">
+            <rn.Text>Click</rn.Text>
+          </rn.Pressable>
+        </rn.View>
+      </AutoSkeleton>,
+    );
+
+    const textWrapper = container.querySelector('[data-rn="View"][data-skeleton-role="text-wrapper"]');
+    expect(textWrapper?.getAttribute('data-classname')).toBe('mt-4 md:flex-1');
+
+    const controlWrapper = container.querySelector('[data-rn="View"][data-skeleton-role="control-wrapper"]');
+    expect(controlWrapper?.getAttribute('data-classname')).toBe('mt-2 self-start');
   });
 });

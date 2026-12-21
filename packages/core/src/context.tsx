@@ -1,3 +1,5 @@
+'use client';
+
 import { createContext, useContext, type ReactNode } from 'react';
 import { DEFAULT_LIGHT_THEME } from './classify.js';
 import type { SkeletonConfig } from './types.js';
@@ -10,6 +12,7 @@ export const DEFAULT_SKELETON_CONFIG: SkeletonConfig = {
   defaultLines: 1,
 };
 
+export const SkeletonLoadingContext = createContext<boolean>(false);
 export const SkeletonContext = createContext<SkeletonConfig>(DEFAULT_SKELETON_CONFIG);
 
 export interface SkeletonProviderProps {
@@ -19,12 +22,18 @@ export interface SkeletonProviderProps {
 
 export function SkeletonProvider({ value, children }: SkeletonProviderProps) {
   return (
-    <SkeletonContext.Provider value={value}>
-      {children}
-    </SkeletonContext.Provider>
+    <SkeletonLoadingContext.Provider value={value.loading}>
+      <SkeletonContext.Provider value={value}>
+        {children}
+      </SkeletonContext.Provider>
+    </SkeletonLoadingContext.Provider>
   );
 }
 
 export function useSkeleton(): SkeletonConfig {
   return useContext(SkeletonContext);
+}
+
+export function useSkeletonLoading(): boolean {
+  return useContext(SkeletonLoadingContext);
 }

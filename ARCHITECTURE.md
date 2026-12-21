@@ -44,27 +44,32 @@ flowchart TD
 
 Workspace layout in this monorepo:
 
-- `packages/core` (`@autoskel/core`): platform-agnostic logic — transparent color & card chrome detection, block-scoped inline text rect merging (`mergeInlineTextRects`), empty text line synthesis (`synthesizeTextLines`), light/dark/shadcn themes, `SkeletonProvider`, `SkeletonRepeat`, and `SkeletonPlaceholder`.
-- `packages/web` (`@autoskel/web`): `<AutoSkeleton>` for React Web with automatic DOM scanning, zero CLS, and CSS shimmer/pulse (`prefers-reduced-motion` aware).
-- `packages/native` (`@autoskel/native`): `createNativeAutoSkeleton` (plus `./react-native` entry), `createUniwindAdapter`, lightweight fallback hint parser `parseUniwindClassHints`, `MeasuredTextBone`, `MeasuredControlBone`, and drop-in primitives `Skel.View`, `Skel.Text`, `Skel.Image`, `Skel.Pressable`.
+- `packages/core` (`@autoskel/core`): platform-agnostic logic — transparent color & card chrome detection, strict two-phase inline text rect merging (`mergeInlineTextRects`), rect diffing (`areSkeletonRectsEqual`), empty text line synthesis (`synthesizeTextLines`), light/dark/shadcn themes, split `SkeletonLoadingContext` / `SkeletonContext`, `SkeletonProvider`, `SkeletonRepeat` (supports lazy `fallback`), and `SkeletonPlaceholder`.
+- `packages/web` (`@autoskel/web`): `<AutoSkeleton>` for React Web with automatic DOM scanning, zero CLS, GPU compositor-only `transform: translate3d(...)` CSS shimmer/pulse (`prefers-reduced-motion` aware), and SSR / Next.js App Router support (`SKELETON_CSS`, `STYLE_ATTR`, `useIsomorphicLayoutEffect`).
+- `packages/native` (`@autoskel/native`): `createNativeAutoSkeleton` (cached per `rn` module via `WeakMap`, plus `./react-native` entry), hook-safe `createUniwindAdapter` (`styleAdapter`), cached & frozen fallback hint parser `parseUniwindClassHints`, `extractLayoutClassNames`, single shared `Animated.Value` driver (`NativeRuntimeProvider`), `MeasuredTextBone`, `MeasuredControlBone`, and drop-in primitives `Skel.View`, `Skel.Text`, `Skel.Image`, `Skel.Pressable`.
 - `apps/web-demo`: interactive Vite + React + Tailwind CSS v4 + pure Vanilla CSS demo with a Live DOM Scanner Inspector, container-query width slider, and React Native + Uniwind usage preview.
 
 ---
 
 ## 3. Web Pipeline (`@autoskel/web`)
 
-1. While `loading={true}`, `children` remain mounted inside `.autoskel-content-hidden` (`opacity: 0; pointer-events: none; user-select: none; aria-hidden="true"; inert`).
+1. While `loading={true}`, `children` remain mounted inside `.autoskel-content-hidden` (with critical inline styles `opacity: 0; pointer-events: none; user-select: none` for zero-FOUC SSR, plus `aria-hidden="true"` and `inert`).
    - The browser layout engine natively resolves **Tailwind CSS, Vanilla CSS, CSS Modules, inline styles, and all media/container queries**.
    - Any custom React component (`<MetricCard />`, `<ProductCard />`) is already expanded into real DOM elements — **zero config**.
-2. `scanDomForSkeleton()` runs synchronously inside `useLayoutEffect`:
+2. `scanDomForSkeleton()` runs synchronously inside `useIsomorphicLayoutEffect` (and skips redundant updates via `areSkeletonRectsEqual`):
    - **Card Containers**: container elements (`div`, `article`, `section`, `li`, etc.) with a non-transparent background, border width > 0, or `box-shadow` are emitted as `role: 'card'` (`zIndex: 1`), and their children are still scanned.
    - **Media**: `img`, `svg`, `video`, `canvas`, `picture`, `role="img"` become `role: 'media'` matching computed `width`, `height`, and `borderRadius`.
    - **Controls & Badges**: `button`, `input`, `textarea`, `select`, button-like links, and pill/badge leaf elements become `role: 'control'`.
-   - **Text Lines**: `document.createRange()` + `range.getClientRects()` measures bounding boxes **per rendered text line**, then `mergeInlineTextRects()` merges adjacent inline spans (`<span>Hello <b>World</b></span>`) within the same block `groupKey` so separate grid columns never merge.
+   - **Text Lines**: reuses a single `Range` (`range.getClientRects()`) to measure bounding boxes **per rendered text line**, propagates block `groupKey` top-down (no upward ancestor walks), then `mergeInlineTextRects()` merges adjacent inline spans (`<span>Hello <b>World</b></span>`) within the same block group using strict two-phase line banding.
 3. Active observers during loading:
-   - `ResizeObserver` re-scans automatically via frame-throttled `requestAnimationFrame` whenever container width changes (text wrapping from 1 line to 2 lines updates immediately).
-   - `MutationObserver`, `transitionend`, capture-phase `load`, and `document.fonts.ready` keep overlay positions in sync with style changes, image loads, and webfont swaps.
-4. SSR Safety: all `window` / `document` access is guarded for frameworks like Next.js and Remix.
+   - `ResizeObserver` tracks element dimensions and re-scans via frame-throttled `requestAnimationFrame` only when width/height actually changes by `>= 0.5px`.
+   - `MutationObserver`, `transitionend` (on `contentEl`), capture-phase `load`, and `document.fonts.ready` (only when `fonts.status !== 'loaded'`) keep overlay positions in sync with style changes, image loads, and webfont swaps.
+4. Shimmer Rendering:
+   - `.autoskel-shimmer::after` animates `transform: translate3d(-100%, 0, 0)` → `translate3d(100%, 0, 0)` (compositor-only, zero CPU repaint) with `contain: layout style paint` on overlay & bones.
+5. SSR, Hydration, Next.js App Router & React Compiler:
+   - All React component/hook/context modules carry `'use client';` at line 1 so Server Components can import `<AutoSkeleton>`, `<SkeletonRepeat>`, and `<SkeletonPlaceholder>` directly (Next.js still SSRs `'use client'` components!).
+   - Pure utility/constant modules (`classify.ts`, `styles.ts`, `types.ts`, `scanner.ts`, and barrel `index.ts`) intentionally omit `'use client'` so Server Components (e.g. `app/layout.tsx`) can import `SKELETON_CSS`, `STYLE_ATTR`, and `SHADCN_THEME` directly.
+   - Zero `ref.current` reads/writes during render, primitive-field memoization for `theme` overrides, memoized `SkeletonOverlay`, and byte-identical SSR/hydration markup.
 
 ---
 
@@ -74,16 +79,17 @@ React Native has no DOM or `getComputedStyle()`, so `@autoskel/native` combines 
 
 1. **Preserve Native Layout Containers**:
    - For `View` / `ScrollView` containers with children, `transformNativeTree` **forwards `className` (Uniwind) and `style` (`StyleSheet` / inline) untouched** while disabling interaction (`pointerEvents="none"`). Yoga and Uniwind continue handling `flex-col md:flex-row`, `gap-*`, `p-*`, and `dark:` natively.
-2. **Uniwind Adapter (`createUniwindAdapter`)**:
-   - Wraps Uniwind's official `useResolveClassNames` hook to read exact `borderRadius`, `backgroundColor`, `width`, `height`, `fontSize`, and `lineHeight`.
-   - Resolved class styles are merged with `StyleSheet.flatten(props.style)`.
-   - When the Uniwind hook is not provided, `parseUniwindClassHints()` provides a lightweight fallback so demos, Storybook, and unit tests run safely without crashing.
-3. **Text Measurement via `onLayout` (`MeasuredTextBone`)**:
-   - The original `Text` remains mounted with `opacity: 0` so Yoga computes responsive wrapping.
-   - On `onLayout`, line count is derived from `layout.height / lineHeight` (respecting `numberOfLines` or explicit `skeletonLines`).
-4. **Penetrating Custom Components (`Skel.*` + `SkeletonContext`)**:
-   - Because custom components like `<ProductCard />` are black boxes at the React element level in RN, drop-in `Skel.View`, `Skel.Text`, `Skel.Image`, and `Skel.Pressable` primitives consume `useSkeleton()` from the ancestor `<AutoSkeleton>`.
-   - Default animation uses built-in RN `Animated` (zero extra deps), with an optional `renderShimmer` prop for `react-native-reanimated` + `LinearGradient`.
+2. **Hook-Safe Uniwind Adapter (`createUniwindAdapter`)**:
+   - Returns `{ StyleResolver }`, a React component that calls Uniwind's official `useResolveClassNames(className ?? '')` **unconditionally at top level** (100% Rules of Hooks & React Compiler compliant — never called inside loops, conditionals, or `try/catch`).
+   - Pass `styleAdapter={uniwind}` to `<AutoSkeleton>` so it flows automatically through `NativeRuntimeProvider` to both transformed trees and `Skel.*` primitives.
+   - When the Uniwind hook is not provided, `parseUniwindClassHints()` provides a cached (bounded Map) and frozen fallback so demos, Storybook, and unit tests run safely without crashing.
+3. **Text & Control Measurement (`MeasuredTextBone`, `MeasuredControlBone`)**:
+   - Outer wrappers receive only layout props (`extractLayoutStyle` + `extractLayoutClassNames`) while inner hidden elements receive `className` and `INNER_HIDDEN_STYLE` (`opacity: 0` + zeroed margins) so background/padding/margins never double up.
+   - On `onLayout` (stabilized via functional `setLayout` with `< 0.5px` tolerance), line count is derived from `layout.height / lineHeight` (respecting `numberOfLines` or explicit `skeletonLines`).
+4. **Shared Animation Driver & `Skel.*` Primitives**:
+   - `<AutoSkeleton>` owns a single shared `Animated.Value` + `Animated.loop` (dispatched via `NativeRuntimeProvider`) so dozens of bones animate synchronously with minimal bridge overhead, resetting cleanly to `opacity: 1` when stopped.
+   - Drop-in `Skel.View`, `Skel.Text`, `Skel.Image`, and `Skel.Pressable` primitives split a lightweight outer shell (`useSkeletonLoading()`) from loading-only inner components (`useNativeRuntime()`), keeping idle renders fast.
+   - Optional `renderShimmer` prop flows through context for `react-native-reanimated` + `LinearGradient`.
 
 ---
 
@@ -108,8 +114,8 @@ React Native has no DOM or `getComputedStyle()`, so `@autoskel/native` combines 
   - `data-slot="separator"` (or `role="separator"`) → skipped so 1px hairline dividers don't turn into thick shimmer blocks.
   - `data-slot="skeleton"` → emitted as a single `role: 'block'` bone.
 - **Theme & Dark Mode Sync (`SHADCN_THEME`) + Tailwind v4 `oklch()`:**
-  - Pass `theme={SHADCN_THEME}` to bind directly to shadcn CSS variables (`--muted`, `--accent`, `--card`, `--border`) across light and dark modes.
-  - `isTransparentColor()` supports CSS Color 4 syntax (`oklch(...)`, `oklab(...)`, `lch(...)`, `lab(...)`, `color(...)`) with `/ <alpha>`.
+  - Pass `theme={SHADCN_THEME}` to bind directly to shadcn CSS variables (`--muted`, `--foreground`, `--card`, `--border`) using `color-mix(in oklab, var(--muted, #e2e8f0) 86%, var(--foreground, #0f172a))` so shimmer contrast stays visible across `:root`, `.dark`, and custom variants (such as `.warm`) even when `--muted === --accent`.
+  - `isTransparentColor()` supports CSS Color 4 syntax (`oklch(...)`, `oklab(...)`, `lch(...)`, `lab(...)`, `color(...)`) with numeric, percentage, and `none` alpha (`/ <alpha>`).
 - **Radix Portal Caveat (`Dialog`, `Sheet`, `Popover`, `DropdownMenu`):**
   - Portals mount directly into `document.body`, outside any ancestor `<AutoSkeleton>`. Place `<AutoSkeleton>` **inside** `<DialogContent>` or `<SheetContent>` for modal/drawer content.
 - **React Native (`react-native-reusables` / shadcn RN):**

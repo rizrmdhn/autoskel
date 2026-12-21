@@ -1,4 +1,6 @@
-import { useMemo, type ReactNode } from 'react';
+'use client';
+
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   resolveTheme,
   SkeletonProvider,
@@ -9,8 +11,14 @@ import {
 } from '@autoskel/core';
 import { createSkeletonBone } from './bone.js';
 import { createSkelPrimitives } from './primitives.js';
-import { createTreeTransformer } from './transform.js';
-import type { RNPrimitives, RNStyle, ShimmerRenderer } from './types.js';
+import { NativeRuntimeProvider, type NativeRuntimeValue } from './runtimeContext.js';
+import { createMeasuredComponents, createTreeTransformer } from './transform.js';
+import type {
+  NativeStyleAdapter,
+  RNPrimitives,
+  RNStyle,
+  ShimmerRenderer,
+} from './types.js';
 
 export interface NativeAutoSkeletonProps {
   loading: boolean;
@@ -18,21 +26,44 @@ export interface NativeAutoSkeletonProps {
   colorScheme?: SkeletonColorScheme;
   theme?: Partial<SkeletonTheme>;
   defaultLines?: number;
-  /** Pass `createUniwindAdapter(useResolveClassNames).resolveClassName` for exact Uniwind resolution */
+  /**
+   * Hook-safe Uniwind adapter created at module scope via `createUniwindAdapter(useResolveClassNames)`.
+   * Flows automatically through context to both transformed trees and `Skel.*` primitives.
+   */
+  styleAdapter?: NativeStyleAdapter;
+  /**
+   * Pure non-hook `className` resolver (do NOT pass a React Hook such as `useResolveClassNames`).
+   * Prefer `styleAdapter` for Uniwind.
+   */
   resolveClassName?: (className?: string) => RNStyle;
   /** Optional custom shimmer renderer (e.g. Reanimated + LinearGradient) */
   renderShimmer?: ShimmerRenderer;
   children: ReactNode;
 }
 
+interface NativeAutoSkeletonBindings {
+  AutoSkeleton: (props: NativeAutoSkeletonProps) => ReactNode;
+  Skel: ReturnType<typeof createSkelPrimitives>;
+  SkeletonBone: ReturnType<typeof createSkeletonBone>;
+  transformNativeTree: ReturnType<typeof createTreeTransformer>['transformNativeTree'];
+}
+
+const bindingsCache = new WeakMap<RNPrimitives, NativeAutoSkeletonBindings>();
+
 /**
  * Factory binding `@autoskel/native` to a concrete React Native module (`react-native`
  * in apps, or a lightweight mock module in Node/Vitest tests).
+ *
+ * Results are cached per `rn` module reference so component identities stay stable.
  */
-export function createNativeAutoSkeleton(rn: RNPrimitives) {
+export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBindings {
+  const cached = bindingsCache.get(rn);
+  if (cached) return cached;
+
   const SkeletonBone = createSkeletonBone(rn);
-  const { transformNativeTree } = createTreeTransformer(rn, SkeletonBone);
-  const Skel = createSkelPrimitives(rn, SkeletonBone);
+  const measured = createMeasuredComponents(rn, SkeletonBone);
+  const { transformNativeTree } = createTreeTransformer(rn, SkeletonBone, measured);
+  const Skel = createSkelPrimitives(rn, SkeletonBone, measured);
 
   function AutoSkeleton({
     loading,
@@ -40,14 +71,36 @@ export function createNativeAutoSkeleton(rn: RNPrimitives) {
     colorScheme = 'light',
     theme: themeOverrides,
     defaultLines = 1,
+    styleAdapter,
     resolveClassName,
     renderShimmer,
     children,
   }: NativeAutoSkeletonProps) {
-    const resolvedTheme = useMemo(
-      () => resolveTheme(colorScheme, themeOverrides),
-      [colorScheme, themeOverrides],
-    );
+    const baseColor = themeOverrides?.baseColor;
+    const highlightColor = themeOverrides?.highlightColor;
+    const cardBackgroundColor = themeOverrides?.cardBackgroundColor;
+    const cardBorderColor = themeOverrides?.cardBorderColor;
+    const borderRadius = themeOverrides?.borderRadius;
+    const animationDurationMs = themeOverrides?.animationDurationMs;
+
+    const resolvedTheme = useMemo(() => {
+      const overrides: Partial<SkeletonTheme> = {};
+      if (baseColor !== undefined) overrides.baseColor = baseColor;
+      if (highlightColor !== undefined) overrides.highlightColor = highlightColor;
+      if (cardBackgroundColor !== undefined) overrides.cardBackgroundColor = cardBackgroundColor;
+      if (cardBorderColor !== undefined) overrides.cardBorderColor = cardBorderColor;
+      if (borderRadius !== undefined) overrides.borderRadius = borderRadius;
+      if (animationDurationMs !== undefined) overrides.animationDurationMs = animationDurationMs;
+      return resolveTheme(colorScheme, overrides);
+    }, [
+      colorScheme,
+      baseColor,
+      highlightColor,
+      cardBackgroundColor,
+      cardBorderColor,
+      borderRadius,
+      animationDurationMs,
+    ]);
 
     const config = useMemo<SkeletonConfig>(
       () => ({
@@ -60,19 +113,71 @@ export function createNativeAutoSkeleton(rn: RNPrimitives) {
       [loading, animation, resolvedTheme, defaultLines],
     );
 
-    const content = loading
-      ? transformNativeTree(children, { resolveClassName, renderShimmer })
-      : children;
+    // Single shared Animated.Value + loop for all descendant bones (zero per-bone loop overhead).
+    const [sharedOpacity] = useState(() => new rn.Animated.Value(1));
+    const shouldAnimate = loading && animation !== 'none' && !renderShimmer;
 
-    return <SkeletonProvider value={config}>{content}</SkeletonProvider>;
+    useEffect(() => {
+      if (!shouldAnimate) return;
+      const halfDuration = Math.round(resolvedTheme.animationDurationMs / 2);
+      const loop = rn.Animated.loop(
+        rn.Animated.sequence([
+          rn.Animated.timing(sharedOpacity, {
+            toValue: 0.45,
+            duration: halfDuration,
+            useNativeDriver: true,
+          }),
+          rn.Animated.timing(sharedOpacity, {
+            toValue: 1,
+            duration: halfDuration,
+            useNativeDriver: true,
+          }),
+        ]),
+      );
+      loop.start();
+      return () => {
+        loop.stop();
+        rn.Animated.timing(sharedOpacity, {
+          toValue: 1,
+          duration: 0,
+          useNativeDriver: true,
+        }).start();
+      };
+    }, [shouldAnimate, sharedOpacity, resolvedTheme.animationDurationMs]);
+
+    const StyleResolver = styleAdapter?.StyleResolver;
+    const runtimeValue = useMemo<NativeRuntimeValue>(
+      () => ({
+        StyleResolver,
+        resolveClassName,
+        renderShimmer,
+        sharedOpacity,
+      }),
+      [StyleResolver, resolveClassName, renderShimmer, sharedOpacity],
+    );
+
+    const content = useMemo(
+      () => (loading ? transformNativeTree(children) : children),
+      [loading, children],
+    );
+
+    return (
+      <SkeletonProvider value={config}>
+        <NativeRuntimeProvider value={runtimeValue}>
+          {content}
+        </NativeRuntimeProvider>
+      </SkeletonProvider>
+    );
   }
 
   AutoSkeleton.displayName = 'NativeAutoSkeleton';
 
-  return {
+  const bindings: NativeAutoSkeletonBindings = {
     AutoSkeleton,
     Skel,
     SkeletonBone,
     transformNativeTree,
   };
+  bindingsCache.set(rn, bindings);
+  return bindings;
 }

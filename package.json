@@ -6,13 +6,17 @@
   "scripts": {
     "typecheck": "pnpm --filter @autoskel/core typecheck && pnpm --filter @autoskel/web typecheck && pnpm --filter @autoskel/native typecheck && pnpm --filter web-demo typecheck",
     "test": "vitest run",
+    "test:compiler": "vitest run tests/react-compiler.test.ts",
     "build": "pnpm --filter @autoskel/core build && pnpm --filter @autoskel/web build && pnpm --filter @autoskel/native build && pnpm --filter web-demo build",
     "dev:web": "pnpm --filter web-demo dev"
   },
   "devDependencies": {
+    "@babel/core": "^7.29.21",
+    "@babel/plugin-syntax-typescript": "^7.29.17",
     "@testing-library/react": "^16.3.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
+    "babel-plugin-react-compiler": "^1.0.0",
     "happy-dom": "^17.4.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

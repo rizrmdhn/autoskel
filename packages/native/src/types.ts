@@ -56,11 +56,17 @@ export interface RNPrimitives {
 
 export type UniwindResolveHook = (className: string) => RNStyle;
 
+export interface ClassNameResolverRenderProps {
+  className?: string;
+  children: (resolvedClassStyle: RNStyle) => ReactNode;
+}
+
 export interface NativeStyleAdapter {
-  /** Resolves a Uniwind/Tailwind `className` string to a flat style object */
-  resolveClassName: (className?: string) => RNStyle;
-  /** Merges resolved className styles with manual StyleSheet/inline style */
-  mergeStyles: (className: string | undefined, style: RNStyleProp) => RNStyle;
+  /**
+   * Hook-safe React component that calls Uniwind's `useResolveClassNames` unconditionally
+   * at top-level (100% Rules of Hooks & React Compiler compliant).
+   */
+  StyleResolver: ComponentType<ClassNameResolverRenderProps>;
 }
 
 export interface SkeletonMetaProps {
@@ -83,37 +89,48 @@ export interface ShimmerRenderContext {
 
 export type ShimmerRenderer = (ctx: ShimmerRenderContext) => ReactNode;
 
-export function extractLayoutStyle(flatStyle: RNStyle): RNStyle {
-  const layoutKeys = [
-    'flex',
-    'flexGrow',
-    'flexShrink',
-    'flexBasis',
-    'width',
-    'height',
-    'minWidth',
-    'minHeight',
-    'maxWidth',
-    'maxHeight',
-    'aspectRatio',
-    'alignSelf',
-    'margin',
-    'marginTop',
-    'marginRight',
-    'marginBottom',
-    'marginLeft',
-    'marginHorizontal',
-    'marginVertical',
-    'position',
-    'top',
-    'right',
-    'bottom',
-    'left',
-    'zIndex',
-  ];
+export const INNER_HIDDEN_STYLE: RNStyle = Object.freeze({
+  opacity: 0,
+  margin: 0,
+  marginTop: 0,
+  marginRight: 0,
+  marginBottom: 0,
+  marginLeft: 0,
+  marginHorizontal: 0,
+  marginVertical: 0,
+});
 
+const LAYOUT_KEYS = [
+  'flex',
+  'flexGrow',
+  'flexShrink',
+  'flexBasis',
+  'width',
+  'height',
+  'minWidth',
+  'minHeight',
+  'maxWidth',
+  'maxHeight',
+  'aspectRatio',
+  'alignSelf',
+  'margin',
+  'marginTop',
+  'marginRight',
+  'marginBottom',
+  'marginLeft',
+  'marginHorizontal',
+  'marginVertical',
+  'position',
+  'top',
+  'right',
+  'bottom',
+  'left',
+  'zIndex',
+] as const;
+
+export function extractLayoutStyle(flatStyle: RNStyle): RNStyle {
   const out: RNStyle = {};
-  for (const key of layoutKeys) {
+  for (const key of LAYOUT_KEYS) {
     if (flatStyle[key] !== undefined) {
       out[key] = flatStyle[key];
     }

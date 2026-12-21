@@ -15,6 +15,7 @@ export {
   DEFAULT_DARK_THEME,
   DEFAULT_LIGHT_THEME,
   SHADCN_THEME,
+  areSkeletonRectsEqual,
   hasCardChrome,
   isTransparentColor,
   mergeInlineTextRects,
@@ -26,8 +27,10 @@ export {
 export {
   DEFAULT_SKELETON_CONFIG,
   SkeletonContext,
+  SkeletonLoadingContext,
   SkeletonProvider,
   useSkeleton,
+  useSkeletonLoading,
   type SkeletonProviderProps,
 } from './context.js';
 

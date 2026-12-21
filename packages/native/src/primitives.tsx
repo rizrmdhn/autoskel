@@ -1,10 +1,14 @@
-import type { ComponentType, ReactNode } from 'react';
-import { hasCardChrome, useSkeleton } from '@autoskel/core';
+'use client';
+
+import { useMemo, type ComponentType, type ReactNode } from 'react';
+import { hasCardChrome, useSkeletonLoading } from '@autoskel/core';
 import type { SkeletonBoneProps } from './bone.js';
-import { createMeasuredComponents } from './transform.js';
+import { useNativeRuntime } from './runtimeContext.js';
+import { createMeasuredComponents, type MeasuredComponents } from './transform.js';
 import {
   extractLayoutStyle,
   toNumber,
+  type NativeStyleAdapter,
   type RNPrimitives,
   type RNStyle,
   type ShimmerRenderer,
@@ -14,6 +18,9 @@ import { parseUniwindClassHints } from './uniwind.js';
 
 export interface SkelPrimitiveExtraProps extends SkeletonMetaProps {
   children?: ReactNode;
+  /** Optional hook-safe adapter override (prefer passing `styleAdapter` on `<AutoSkeleton>`) */
+  styleAdapter?: NativeStyleAdapter;
+  /** Optional pure non-hook className resolver override */
   resolveClassName?: (className?: string) => RNStyle;
   renderShimmer?: ShimmerRenderer;
   [key: string]: unknown;
@@ -22,13 +29,12 @@ export interface SkelPrimitiveExtraProps extends SkeletonMetaProps {
 export function createSkelPrimitives(
   rn: RNPrimitives,
   SkeletonBone: ComponentType<SkeletonBoneProps>,
+  measured?: MeasuredComponents,
 ) {
-  const { MeasuredTextBone, MeasuredControlBone } = createMeasuredComponents(
-    rn,
-    SkeletonBone,
-  );
+  const { MeasuredTextBone, MeasuredControlBone } =
+    measured ?? createMeasuredComponents(rn, SkeletonBone);
 
-  function resolveMerged(
+  function resolvePureMerged(
     className: string | undefined,
     style: SkelPrimitiveExtraProps['style'],
     resolver?: (cls?: string) => RNStyle,
@@ -38,9 +44,10 @@ export function createSkelPrimitives(
     return { ...classStyle, ...flat };
   }
 
-  function SkelView({
+  function SkelViewLoading({
     skeletonRole,
     skeletonLines: _l,
+    styleAdapter,
     resolveClassName,
     renderShimmer,
     className,
@@ -48,8 +55,84 @@ export function createSkelPrimitives(
     children,
     ...rest
   }: SkelPrimitiveExtraProps) {
-    const { loading } = useSkeleton();
+    const runtime = useNativeRuntime();
+    const layoutStyle = useMemo(
+      () => extractLayoutStyle(rn.StyleSheet.flatten(style)),
+      [style],
+    );
+    const effectiveRenderShimmer = renderShimmer ?? runtime.renderShimmer;
+    const StyleResolver = styleAdapter?.StyleResolver ?? runtime.StyleResolver;
+    const pureResolver = resolveClassName ?? runtime.resolveClassName;
+
+    const renderContent = (classStyle: RNStyle) => {
+      const flat = rn.StyleSheet.flatten(style);
+      const resolved: RNStyle = { ...classStyle, ...flat };
+
+      if (skeletonRole === 'block' || skeletonRole === 'circle' || children === undefined) {
+        return (
+          <SkeletonBone
+            role={skeletonRole === 'circle' ? 'circle' : 'block'}
+            className={className}
+            style={layoutStyle}
+            borderRadius={
+              skeletonRole === 'circle' ? 9999 : toNumber(resolved.borderRadius, 8)
+            }
+            renderShimmer={effectiveRenderShimmer}
+          />
+        );
+      }
+
+      const isCard =
+        skeletonRole === 'card' ||
+        hasCardChrome({
+          backgroundColor:
+            typeof resolved.backgroundColor === 'string'
+              ? resolved.backgroundColor
+              : undefined,
+          borderWidth: toNumber(resolved.borderWidth, 0),
+          borderColor:
+            typeof resolved.borderColor === 'string' ? resolved.borderColor : undefined,
+          hasShadow:
+            toNumber(resolved.elevation, 0) > 0 ||
+            toNumber(resolved.shadowOpacity, 0) > 0,
+        });
+
+      return (
+        <rn.View
+          {...rest}
+          className={className}
+          style={style}
+          pointerEvents="none"
+          data-skeleton-role={isCard ? 'card' : undefined}
+        >
+          {children}
+        </rn.View>
+      );
+    };
+
+    if (StyleResolver && !resolveClassName) {
+      return <StyleResolver className={className}>{renderContent}</StyleResolver>;
+    }
+
+    return renderContent(
+      pureResolver ? pureResolver(className) : parseUniwindClassHints(className),
+    );
+  }
+
+  function SkelView(props: SkelPrimitiveExtraProps) {
+    const loading = useSkeletonLoading();
     if (!loading) {
+      const {
+        skeletonRole: _r,
+        skeletonLines: _l,
+        styleAdapter: _sa,
+        resolveClassName: _rc,
+        renderShimmer: _rs,
+        className,
+        style,
+        children,
+        ...rest
+      } = props;
       return (
         <rn.View {...rest} className={className} style={style}>
           {children}
@@ -57,55 +140,14 @@ export function createSkelPrimitives(
       );
     }
 
-    if (skeletonRole === 'ignore') return null;
-
-    const resolved = resolveMerged(className, style, resolveClassName);
-    if (skeletonRole === 'block' || skeletonRole === 'circle' || children === undefined) {
-      const flat = rn.StyleSheet.flatten(style);
-      return (
-        <SkeletonBone
-          role={skeletonRole === 'circle' ? 'circle' : 'block'}
-          className={className}
-          style={extractLayoutStyle(flat)}
-          borderRadius={
-            skeletonRole === 'circle' ? 9999 : toNumber(resolved.borderRadius, 8)
-          }
-          renderShimmer={renderShimmer}
-        />
-      );
-    }
-
-    const isCard =
-      skeletonRole === 'card' ||
-      hasCardChrome({
-        backgroundColor:
-          typeof resolved.backgroundColor === 'string'
-            ? resolved.backgroundColor
-            : undefined,
-        borderWidth: toNumber(resolved.borderWidth, 0),
-        borderColor:
-          typeof resolved.borderColor === 'string' ? resolved.borderColor : undefined,
-        hasShadow:
-          toNumber(resolved.elevation, 0) > 0 ||
-          toNumber(resolved.shadowOpacity, 0) > 0,
-      });
-
-    return (
-      <rn.View
-        {...rest}
-        className={className}
-        style={style}
-        pointerEvents="none"
-        data-skeleton-role={isCard ? 'card' : undefined}
-      >
-        {children}
-      </rn.View>
-    );
+    if (props.skeletonRole === 'ignore') return null;
+    return <SkelViewLoading {...props} />;
   }
 
-  function SkelText({
-    skeletonRole,
+  function SkelTextLoading({
+    skeletonRole: _r,
     skeletonLines,
+    styleAdapter,
     resolveClassName,
     renderShimmer,
     className,
@@ -113,8 +155,46 @@ export function createSkelPrimitives(
     children,
     ...rest
   }: SkelPrimitiveExtraProps) {
-    const { loading } = useSkeleton();
+    const runtime = useNativeRuntime();
+    const effectiveRenderShimmer = renderShimmer ?? runtime.renderShimmer;
+    const StyleResolver = styleAdapter?.StyleResolver ?? runtime.StyleResolver;
+    const pureResolver = resolveClassName ?? runtime.resolveClassName;
+
+    const renderText = (classStyle: RNStyle) => {
+      const flat = rn.StyleSheet.flatten(style);
+      return (
+        <MeasuredTextBone
+          className={className}
+          style={style}
+          resolvedStyle={{ ...classStyle, ...flat }}
+          skeletonLines={skeletonLines}
+          originalProps={{ ...rest, children }}
+          renderShimmer={effectiveRenderShimmer}
+        />
+      );
+    };
+
+    if (StyleResolver && !resolveClassName) {
+      return <StyleResolver className={className}>{renderText}</StyleResolver>;
+    }
+
+    return renderText(resolvePureMerged(className, undefined, pureResolver));
+  }
+
+  function SkelText(props: SkelPrimitiveExtraProps) {
+    const loading = useSkeletonLoading();
     if (!loading) {
+      const {
+        skeletonRole: _r,
+        skeletonLines: _l,
+        styleAdapter: _sa,
+        resolveClassName: _rc,
+        renderShimmer: _rs,
+        className,
+        style,
+        children,
+        ...rest
+      } = props;
       return (
         <rn.Text {...rest} className={className} style={style}>
           {children}
@@ -122,65 +202,87 @@ export function createSkelPrimitives(
       );
     }
 
-    if (skeletonRole === 'ignore') return null;
-
-    const resolved = resolveMerged(className, style, resolveClassName);
-    return (
-      <MeasuredTextBone
-        className={className}
-        style={style}
-        resolvedStyle={resolved}
-        skeletonLines={skeletonLines}
-        originalProps={{ ...rest, children }}
-        renderShimmer={renderShimmer}
-      />
-    );
+    if (props.skeletonRole === 'ignore') return null;
+    return <SkelTextLoading {...props} />;
   }
 
-  function SkelImage({
+  function SkelImageLoading({
     skeletonRole,
     skeletonLines: _l,
+    styleAdapter,
     resolveClassName,
     renderShimmer,
     className,
     style,
-    ...rest
   }: SkelPrimitiveExtraProps) {
-    const { loading } = useSkeleton();
-    if (!loading) {
-      return <rn.Image {...rest} className={className} style={style} />;
+    const runtime = useNativeRuntime();
+    const layoutStyle = useMemo(
+      () => extractLayoutStyle(rn.StyleSheet.flatten(style)),
+      [style],
+    );
+    const effectiveRenderShimmer = renderShimmer ?? runtime.renderShimmer;
+    const StyleResolver = styleAdapter?.StyleResolver ?? runtime.StyleResolver;
+    const pureResolver = resolveClassName ?? runtime.resolveClassName;
+
+    const renderImage = (classStyle: RNStyle) => {
+      const flat = rn.StyleSheet.flatten(style);
+      const resolved: RNStyle = { ...classStyle, ...flat };
+      return (
+        <SkeletonBone
+          role={skeletonRole === 'circle' ? 'circle' : 'media'}
+          className={className}
+          style={layoutStyle}
+          width={
+            typeof resolved.width === 'number' || typeof resolved.width === 'string'
+              ? resolved.width
+              : undefined
+          }
+          height={
+            typeof resolved.height === 'number' || typeof resolved.height === 'string'
+              ? resolved.height
+              : undefined
+          }
+          borderRadius={
+            skeletonRole === 'circle' ? 9999 : toNumber(resolved.borderRadius, 8)
+          }
+          renderShimmer={effectiveRenderShimmer}
+        />
+      );
+    };
+
+    if (StyleResolver && !resolveClassName) {
+      return <StyleResolver className={className}>{renderImage}</StyleResolver>;
     }
 
-    if (skeletonRole === 'ignore') return null;
-
-    const resolved = resolveMerged(className, style, resolveClassName);
-    const flat = rn.StyleSheet.flatten(style);
-    return (
-      <SkeletonBone
-        role={skeletonRole === 'circle' ? 'circle' : 'media'}
-        className={className}
-        style={extractLayoutStyle(flat)}
-        width={
-          typeof resolved.width === 'number' || typeof resolved.width === 'string'
-            ? resolved.width
-            : undefined
-        }
-        height={
-          typeof resolved.height === 'number' || typeof resolved.height === 'string'
-            ? resolved.height
-            : undefined
-        }
-        borderRadius={
-          skeletonRole === 'circle' ? 9999 : toNumber(resolved.borderRadius, 8)
-        }
-        renderShimmer={renderShimmer}
-      />
+    return renderImage(
+      pureResolver ? pureResolver(className) : parseUniwindClassHints(className),
     );
   }
 
-  function SkelPressable({
-    skeletonRole,
+  function SkelImage(props: SkelPrimitiveExtraProps) {
+    const loading = useSkeletonLoading();
+    if (!loading) {
+      const {
+        skeletonRole: _r,
+        skeletonLines: _l,
+        styleAdapter: _sa,
+        resolveClassName: _rc,
+        renderShimmer: _rs,
+        className,
+        style,
+        ...rest
+      } = props;
+      return <rn.Image {...rest} className={className} style={style} />;
+    }
+
+    if (props.skeletonRole === 'ignore') return null;
+    return <SkelImageLoading {...props} />;
+  }
+
+  function SkelPressableLoading({
+    skeletonRole: _r,
     skeletonLines: _l,
+    styleAdapter,
     resolveClassName,
     renderShimmer,
     className,
@@ -189,8 +291,47 @@ export function createSkelPrimitives(
     ...rest
   }: SkelPrimitiveExtraProps) {
     const PressableComp = rn.Pressable ?? rn.TouchableOpacity ?? rn.View;
-    const { loading } = useSkeleton();
+    const runtime = useNativeRuntime();
+    const effectiveRenderShimmer = renderShimmer ?? runtime.renderShimmer;
+    const StyleResolver = styleAdapter?.StyleResolver ?? runtime.StyleResolver;
+    const pureResolver = resolveClassName ?? runtime.resolveClassName;
+
+    const renderPressable = (classStyle: RNStyle) => {
+      const flat = rn.StyleSheet.flatten(style);
+      return (
+        <MeasuredControlBone
+          ControlComponent={PressableComp}
+          className={className}
+          style={style}
+          resolvedStyle={{ ...classStyle, ...flat }}
+          originalProps={{ ...rest, children }}
+          renderShimmer={effectiveRenderShimmer}
+        />
+      );
+    };
+
+    if (StyleResolver && !resolveClassName) {
+      return <StyleResolver className={className}>{renderPressable}</StyleResolver>;
+    }
+
+    return renderPressable(resolvePureMerged(className, undefined, pureResolver));
+  }
+
+  function SkelPressable(props: SkelPrimitiveExtraProps) {
+    const PressableComp = rn.Pressable ?? rn.TouchableOpacity ?? rn.View;
+    const loading = useSkeletonLoading();
     if (!loading) {
+      const {
+        skeletonRole: _r,
+        skeletonLines: _l,
+        styleAdapter: _sa,
+        resolveClassName: _rc,
+        renderShimmer: _rs,
+        className,
+        style,
+        children,
+        ...rest
+      } = props;
       return (
         <PressableComp {...rest} className={className} style={style}>
           {children}
@@ -198,21 +339,14 @@ export function createSkelPrimitives(
       );
     }
 
-    if (skeletonRole === 'ignore') return null;
-
-    const resolved = resolveMerged(className, style, resolveClassName);
-    return (
-      <MeasuredControlBone
-        ControlComponent={PressableComp}
-        className={className}
-        style={style}
-        resolvedStyle={resolved}
-        originalProps={{ ...rest, children }}
-        renderShimmer={renderShimmer}
-      />
-    );
+    if (props.skeletonRole === 'ignore') return null;
+    return <SkelPressableLoading {...props} />;
   }
 
+  SkelViewLoading.displayName = 'Skel.ViewLoading';
+  SkelTextLoading.displayName = 'Skel.TextLoading';
+  SkelImageLoading.displayName = 'Skel.ImageLoading';
+  SkelPressableLoading.displayName = 'Skel.PressableLoading';
   SkelView.displayName = 'Skel.View';
   SkelText.displayName = 'Skel.Text';
   SkelImage.displayName = 'Skel.Image';

@@ -1,10 +1,17 @@
+'use client';
+
+import { useMemo } from 'react';
 import type {
+  ClassNameResolverRenderProps,
   NativeStyleAdapter,
-  RNPrimitives,
   RNStyle,
-  RNStyleProp,
   UniwindResolveHook,
 } from './types.js';
+
+const MAX_CACHE_SIZE = 500;
+const EMPTY_STYLE: RNStyle = Object.freeze({});
+const classHintCache = new Map<string, RNStyle>();
+const layoutClassCache = new Map<string, string | undefined>();
 
 const RADIUS_MAP: Record<string, number> = {
   'rounded-none': 0,
@@ -44,22 +51,142 @@ const NAMED_BG_COLORS: Record<string, string> = {
   'bg-black': '#000000',
 };
 
+const LAYOUT_EXACT_TOKENS = new Set([
+  'flex',
+  'inline-flex',
+  'flex-1',
+  'flex-auto',
+  'flex-initial',
+  'flex-none',
+  'grow',
+  'grow-0',
+  'flex-grow',
+  'flex-grow-0',
+  'shrink',
+  'shrink-0',
+  'flex-shrink',
+  'flex-shrink-0',
+  'static',
+  'fixed',
+  'absolute',
+  'relative',
+  'sticky',
+]);
+
+const LAYOUT_PREFIXES = [
+  'self-',
+  'basis-',
+  'grow-',
+  'shrink-',
+  'order-',
+  'm-',
+  '-m-',
+  'mx-',
+  '-mx-',
+  'my-',
+  '-my-',
+  'mt-',
+  '-mt-',
+  'mr-',
+  '-mr-',
+  'mb-',
+  '-mb-',
+  'ml-',
+  '-ml-',
+  'ms-',
+  '-ms-',
+  'me-',
+  '-me-',
+  'w-',
+  'h-',
+  'size-',
+  'min-w-',
+  'max-w-',
+  'min-h-',
+  'max-h-',
+  'aspect-',
+  'inset-',
+  '-inset-',
+  'top-',
+  '-top-',
+  'right-',
+  '-right-',
+  'bottom-',
+  '-bottom-',
+  'left-',
+  '-left-',
+  'start-',
+  '-start-',
+  'end-',
+  '-end-',
+  'z-',
+  '-z-',
+  'col-',
+  'row-',
+];
+
+function isLayoutToken(rawToken: string): boolean {
+  const token = rawToken.includes(':') ? rawToken.split(':').pop() ?? rawToken : rawToken;
+  if (!token) return false;
+  if (LAYOUT_EXACT_TOKENS.has(token)) return true;
+  for (const prefix of LAYOUT_PREFIXES) {
+    if (token.startsWith(prefix)) return true;
+  }
+  return false;
+}
+
+function setBoundedCache<V>(cache: Map<string, V>, key: string, value: V): void {
+  if (cache.size >= MAX_CACHE_SIZE) {
+    const firstKey = cache.keys().next().value;
+    if (firstKey !== undefined) {
+      cache.delete(firstKey);
+    }
+  }
+  cache.set(key, value);
+}
+
+/**
+ * Extracts only outer layout/positioning utility classes (`flex-1`, `md:flex-1`,
+ * `mt-4`, `w-*`, `h-*`, `self-*`, `absolute`, `z-*`, etc.) so measured skeleton
+ * wrappers never duplicate visual classes like `bg-*`, `px-*`, `border*`, or `text-*`.
+ */
+export function extractLayoutClassNames(className?: string): string | undefined {
+  if (!className) return undefined;
+  const cached = layoutClassCache.get(className);
+  if (cached !== undefined || layoutClassCache.has(className)) {
+    return cached;
+  }
+
+  const tokens = className.trim().split(/\s+/);
+  const kept: string[] = [];
+  for (const token of tokens) {
+    if (isLayoutToken(token)) {
+      kept.push(token);
+    }
+  }
+
+  const result = kept.length > 0 ? kept.join(' ') : undefined;
+  setBoundedCache(layoutClassCache, className, result);
+  return result;
+}
+
 /**
  * Zero-dependency fallback parser that extracts visual hints (`rounded-*`, `bg-*`,
  * `border*`, `shadow*`, `w-*`, `h-*`, `text-*`, `leading-*`, `aspect-*`) from
  * Uniwind/Tailwind class strings when Uniwind's runtime `useResolveClassNames` hook
  * is not supplied.
  *
- * NOTE: This does NOT replace Yoga/Uniwind layout — original `className` is ALWAYS
- * forwarded to container `View`s so responsive variants (`sm:`, `md:`, `dark:`) work natively.
+ * Results are cached (bounded LRU-like Map) and frozen so callers never mutate cache entries.
  */
 export function parseUniwindClassHints(className?: string): RNStyle {
-  if (!className) return {};
+  if (!className) return EMPTY_STYLE;
+  const cached = classHintCache.get(className);
+  if (cached) return cached;
+
   const result: RNStyle = {};
   const tokens = className.trim().split(/\s+/);
 
   for (const rawToken of tokens) {
-    // Strip responsive/state modifiers only when inspecting base chrome hints
     const token = rawToken.includes(':') ? rawToken.split(':').pop() ?? rawToken : rawToken;
 
     if (RADIUS_MAP[token] !== undefined) {
@@ -138,7 +265,6 @@ export function parseUniwindClassHints(className?: string): RNStyle {
       !token.startsWith('bg-gradient') &&
       !token.startsWith('bg-opacity')
     ) {
-      // Treat Tailwind palette/arbitrary background utility as non-transparent surface
       result.backgroundColor = '#f8fafc';
       continue;
     }
@@ -164,54 +290,52 @@ export function parseUniwindClassHints(className?: string): RNStyle {
     }
   }
 
-  return result;
+  const frozen = Object.freeze(result);
+  setBoundedCache(classHintCache, className, frozen);
+  return frozen;
 }
 
+function FallbackStyleResolver({ className, children }: ClassNameResolverRenderProps) {
+  const hints = useMemo(() => parseUniwindClassHints(className), [className]);
+  return <>{children(hints)}</>;
+}
+
+FallbackStyleResolver.displayName = 'FallbackStyleResolver';
+
 /**
- * Creates a Uniwind style adapter wrapping Uniwind's official `useResolveClassNames` hook.
+ * Creates a hook-safe Uniwind style adapter wrapping Uniwind's official
+ * `useResolveClassNames` hook inside a dedicated React component so Rules of Hooks
+ * and React Compiler invariants are always respected.
  *
- * Usage in React Native with Uniwind:
+ * Call this at module scope (NOT inside a component render):
  * ```ts
  * import { useResolveClassNames } from 'uniwind';
- * const uniwindAdapter = createUniwindAdapter(useResolveClassNames);
- * <AutoSkeleton loading={isLoading} resolveClassName={uniwindAdapter.resolveClassName}>
+ * const uniwind = createUniwindAdapter(useResolveClassNames);
+ * <AutoSkeleton loading={isLoading} styleAdapter={uniwind}>
  * ```
  */
 export function createUniwindAdapter(
   useResolveClassNames?: UniwindResolveHook,
-  flatten: RNPrimitives['StyleSheet']['flatten'] = defaultFlatten,
 ): NativeStyleAdapter {
-  const resolveClassName = (className?: string): RNStyle => {
-    if (!className) return {};
-    if (useResolveClassNames) {
-      try {
-        const resolved = useResolveClassNames(className);
-        if (resolved && typeof resolved === 'object') {
-          return { ...parseUniwindClassHints(className), ...resolved };
-        }
-      } catch {
-        // Gracefully fall back to hint parser if invoked outside Uniwind context
+  if (!useResolveClassNames) {
+    return { StyleResolver: FallbackStyleResolver };
+  }
+
+  const useResolvedClassNames: UniwindResolveHook = useResolveClassNames;
+
+  function UniwindStyleResolver({ className, children }: ClassNameResolverRenderProps) {
+    const resolved = useResolvedClassNames(className ?? '');
+    const merged = useMemo(() => {
+      const hints = parseUniwindClassHints(className);
+      if (resolved && typeof resolved === 'object') {
+        return { ...hints, ...resolved };
       }
-    }
-    return parseUniwindClassHints(className);
-  };
+      return hints;
+    }, [className, resolved]);
 
-  const mergeStyles = (className: string | undefined, style: RNStyleProp): RNStyle => {
-    const fromClass = resolveClassName(className);
-    const fromStyle = flatten(style);
-    return { ...fromClass, ...fromStyle };
-  };
+    return <>{children(merged)}</>;
+  }
 
-  return { resolveClassName, mergeStyles };
-}
-
-function defaultFlatten(style?: RNStyleProp): RNStyle {
-  if (!style) return {};
-  if (!Array.isArray(style)) return style;
-  return style.reduce<RNStyle>((acc, item) => {
-    if (item && typeof item === 'object') {
-      return { ...acc, ...item };
-    }
-    return acc;
-  }, {});
+  UniwindStyleResolver.displayName = 'UniwindStyleResolver';
+  return { StyleResolver: UniwindStyleResolver };
 }

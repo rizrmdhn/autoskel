@@ -1,0 +1,41 @@
+'use client';
+
+import { createContext, useContext, type ComponentType, type ReactNode } from 'react';
+import type {
+  ClassNameResolverRenderProps,
+  RNAnimatedValue,
+  RNStyle,
+  ShimmerRenderer,
+} from './types.js';
+
+export interface NativeRuntimeValue {
+  StyleResolver?: ComponentType<ClassNameResolverRenderProps>;
+  /** Pure non-hook className resolver (optional) */
+  resolveClassName?: (className?: string) => RNStyle;
+  renderShimmer?: ShimmerRenderer;
+  sharedOpacity: RNAnimatedValue | null;
+}
+
+export const DEFAULT_NATIVE_RUNTIME: NativeRuntimeValue = {
+  sharedOpacity: null,
+};
+
+export const NativeRuntimeContext =
+  createContext<NativeRuntimeValue>(DEFAULT_NATIVE_RUNTIME);
+
+export interface NativeRuntimeProviderProps {
+  value: NativeRuntimeValue;
+  children: ReactNode;
+}
+
+export function NativeRuntimeProvider({ value, children }: NativeRuntimeProviderProps) {
+  return (
+    <NativeRuntimeContext.Provider value={value}>
+      {children}
+    </NativeRuntimeContext.Provider>
+  );
+}
+
+export function useNativeRuntime(): NativeRuntimeValue {
+  return useContext(NativeRuntimeContext);
+}

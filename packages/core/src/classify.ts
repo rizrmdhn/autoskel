@@ -27,7 +27,8 @@ export const DEFAULT_DARK_THEME: SkeletonTheme = {
 
 export const SHADCN_THEME: SkeletonTheme = {
   baseColor: 'var(--muted, #e2e8f0)',
-  highlightColor: 'var(--accent, #f8fafc)',
+  highlightColor:
+    'color-mix(in oklab, var(--muted, #e2e8f0) 86%, var(--foreground, #0f172a))',
   cardBackgroundColor: 'var(--card, #ffffff)',
   cardBorderColor: 'var(--border, #e2e8f0)',
   borderRadius: 8,
@@ -69,10 +70,11 @@ export function isTransparentColor(color?: string | null): boolean {
 
   // rgba(r, g, b, a) or rgb(r g b / a)
   const rgbMatch = normalized.match(
-    /^rgba?\(\s*[\d.]+%?\s*[,\s]\s*[\d.]+%?\s*[,\s]\s*[\d.]+%?(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/,
+    /^rgba?\(\s*[\d.]+%?\s*[,\s]\s*[\d.]+%?\s*[,\s]\s*[\d.]+%?(?:\s*[,/]\s*([\d.]+%?|none))?\s*\)$/,
   );
   if (rgbMatch && rgbMatch[1] !== undefined) {
     const alphaRaw = rgbMatch[1];
+    if (alphaRaw === 'none') return true;
     const alpha = alphaRaw.endsWith('%')
       ? parseFloat(alphaRaw) / 100
       : parseFloat(alphaRaw);
@@ -81,10 +83,11 @@ export function isTransparentColor(color?: string | null): boolean {
 
   // hsla(h, s, l, a) or hsl(h s l / a)
   const hslMatch = normalized.match(
-    /^hsla?\(\s*[\d.]+(?:deg|rad|turn|grad)?\s*[,\s]\s*[\d.]+%?\s*[,\s]\s*[\d.]+%?(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/,
+    /^hsla?\(\s*[\d.]+(?:deg|rad|turn|grad)?\s*[,\s]\s*[\d.]+%?\s*[,\s]\s*[\d.]+%?(?:\s*[,/]\s*([\d.]+%?|none))?\s*\)$/,
   );
   if (hslMatch && hslMatch[1] !== undefined) {
     const alphaRaw = hslMatch[1];
+    if (alphaRaw === 'none') return true;
     const alpha = alphaRaw.endsWith('%')
       ? parseFloat(alphaRaw) / 100
       : parseFloat(alphaRaw);
@@ -93,10 +96,11 @@ export function isTransparentColor(color?: string | null): boolean {
 
   // CSS Color 4 functions: oklch(...), oklab(...), lch(...), lab(...), color(...)
   const color4Match = normalized.match(
-    /^(?:oklch|oklab|lch|lab|color)\([^)]*\/\s*([\d.]+%?)\s*\)$/,
+    /^(?:oklch|oklab|lch|lab|color)\([^)]*\/\s*([\d.]+%?|none)\s*\)$/,
   );
   if (color4Match && color4Match[1] !== undefined) {
     const alphaRaw = color4Match[1];
+    if (alphaRaw === 'none') return true;
     const alpha = alphaRaw.endsWith('%')
       ? parseFloat(alphaRaw) / 100
       : parseFloat(alphaRaw);
@@ -156,82 +160,130 @@ export function mergeInlineTextRects(
   let index = 0;
 
   for (const groupRects of grouped.values()) {
-    const sorted = [...groupRects].sort((a, b) => {
+    // Phase 1: sort strictly by vertical center, tie-breaking by x (strict weak ordering).
+    const sortedByY = [...groupRects].sort((a, b) => {
       const cyA = a.y + a.height / 2;
       const cyB = b.y + b.height / 2;
-      const tolerance = Math.min(a.height, b.height) * 0.55;
-      if (Math.abs(cyA - cyB) > tolerance) {
-        return cyA - cyB;
-      }
+      if (cyA !== cyB) return cyA - cyB;
       return a.x - b.x;
     });
 
-    const first = sorted[0];
-    if (!first) continue;
-
-    let current = {
-      x: first.x,
-      y: first.y,
-      right: first.x + first.width,
-      bottom: first.y + first.height,
-      borderRadius: first.borderRadius,
-      fontSize: first.fontSize,
-    };
-
-    for (let i = 1; i < sorted.length; i += 1) {
-      const next = sorted[i];
-      if (!next) continue;
-
-      const currentH = current.bottom - current.y;
-      const currentCy = current.y + currentH / 2;
-      const nextCy = next.y + next.height / 2;
-      const verticalTolerance = Math.min(currentH, next.height) * 0.65;
-      const sameBand = Math.abs(currentCy - nextCy) < verticalTolerance;
-      const gapX = next.x - current.right;
-      const maxGapX = Math.max(Math.max(current.fontSize, next.fontSize) * 1.25, 14);
-
-      if (sameBand && gapX <= maxGapX) {
-        current.x = Math.min(current.x, next.x);
-        current.y = Math.min(current.y, next.y);
-        current.right = Math.max(current.right, next.x + next.width);
-        current.bottom = Math.max(current.bottom, next.y + next.height);
-        current.borderRadius = Math.max(current.borderRadius, next.borderRadius);
-        current.fontSize = Math.max(current.fontSize, next.fontSize);
+    // Phase 2: partition into horizontal line bands.
+    const bands: Array<{ bandCy: number; bandMinH: number; rects: RawTextRect[] }> = [];
+    for (const rect of sortedByY) {
+      const cy = rect.y + rect.height / 2;
+      const currentBand = bands[bands.length - 1];
+      if (
+        currentBand &&
+        Math.abs(cy - currentBand.bandCy) <= Math.min(currentBand.bandMinH, rect.height) * 0.55
+      ) {
+        const count = currentBand.rects.length;
+        currentBand.bandCy = (currentBand.bandCy * count + cy) / (count + 1);
+        currentBand.bandMinH = Math.min(currentBand.bandMinH, rect.height);
+        currentBand.rects.push(rect);
       } else {
-        merged.push({
-          id: `${idPrefix}-${index++}`,
-          role: 'text',
-          x: round2(current.x),
-          y: round2(current.y),
-          width: round2(current.right - current.x),
-          height: round2(current.bottom - current.y),
-          borderRadius: current.borderRadius,
-          zIndex: 2,
-        });
-        current = {
-          x: next.x,
-          y: next.y,
-          right: next.x + next.width,
-          bottom: next.y + next.height,
-          borderRadius: next.borderRadius,
-          fontSize: next.fontSize,
-        };
+        bands.push({ bandCy: cy, bandMinH: rect.height, rects: [rect] });
       }
     }
 
-    merged.push({
-      id: `${idPrefix}-${index++}`,
-      role: 'text',
-      x: round2(current.x),
-      y: round2(current.y),
-      width: round2(current.right - current.x),
-      height: round2(current.bottom - current.y),
-      borderRadius: current.borderRadius,
-      zIndex: 2,
-    });
+    // Phase 3: sort each band strictly by x and merge adjacent inline rects.
+    for (const band of bands) {
+      const sorted = band.rects.sort((a, b) => a.x - b.x);
+      const first = sorted[0];
+      if (!first) continue;
+
+      let current = {
+        x: first.x,
+        y: first.y,
+        right: first.x + first.width,
+        bottom: first.y + first.height,
+        borderRadius: first.borderRadius,
+        fontSize: first.fontSize,
+      };
+
+      for (let i = 1; i < sorted.length; i += 1) {
+        const next = sorted[i];
+        if (!next) continue;
+
+        const gapX = next.x - current.right;
+        const maxGapX = Math.max(Math.max(current.fontSize, next.fontSize) * 1.25, 14);
+
+        if (gapX <= maxGapX) {
+          current.x = Math.min(current.x, next.x);
+          current.y = Math.min(current.y, next.y);
+          current.right = Math.max(current.right, next.x + next.width);
+          current.bottom = Math.max(current.bottom, next.y + next.height);
+          current.borderRadius = Math.max(current.borderRadius, next.borderRadius);
+          current.fontSize = Math.max(current.fontSize, next.fontSize);
+        } else {
+          merged.push({
+            id: `${idPrefix}-${index++}`,
+            role: 'text',
+            x: round2(current.x),
+            y: round2(current.y),
+            width: round2(current.right - current.x),
+            height: round2(current.bottom - current.y),
+            borderRadius: current.borderRadius,
+            zIndex: 2,
+          });
+          current = {
+            x: next.x,
+            y: next.y,
+            right: next.x + next.width,
+            bottom: next.y + next.height,
+            borderRadius: next.borderRadius,
+            fontSize: next.fontSize,
+          };
+        }
+      }
+
+      merged.push({
+        id: `${idPrefix}-${index++}`,
+        role: 'text',
+        x: round2(current.x),
+        y: round2(current.y),
+        width: round2(current.right - current.x),
+        height: round2(current.bottom - current.y),
+        borderRadius: current.borderRadius,
+        zIndex: 2,
+      });
+    }
   }
 
   return merged;
+}
+
+/**
+ * Shallowly compares two `SkeletonRect` arrays by geometry and identity fields
+ * so repeated DOM scans avoid redundant state updates and `onScan` notifications.
+ */
+export function areSkeletonRectsEqual(
+  a: readonly SkeletonRect[],
+  b: readonly SkeletonRect[],
+): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+
+  for (let i = 0; i < a.length; i += 1) {
+    const left = a[i];
+    const right = b[i];
+    if (!left || !right) return false;
+    if (
+      left.id !== right.id ||
+      left.role !== right.role ||
+      left.x !== right.x ||
+      left.y !== right.y ||
+      left.width !== right.width ||
+      left.height !== right.height ||
+      left.borderRadius !== right.borderRadius ||
+      left.zIndex !== right.zIndex ||
+      left.borderWidth !== right.borderWidth
+    ) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 /**

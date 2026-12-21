@@ -148,7 +148,7 @@ const RN_CODE_EXAMPLE = `import { useResolveClassNames } from 'uniwind';
 import { StyleSheet } from 'react-native';
 import { AutoSkeleton, Skel, createUniwindAdapter } from '@autoskel/native/react-native';
 
-// Optional adapter so Uniwind className values (rounded-*, text-*, bg-*) resolve accurately
+// Optional hook-safe adapter (call at module scope, NOT inside a component)
 const uniwind = createUniwindAdapter(useResolveClassNames);
 
 export function ProductCard({ item }: { item: Product }) {
@@ -175,7 +175,7 @@ export function FeedScreen({ isLoading, items }: Props) {
   return (
     <AutoSkeleton
       loading={isLoading}
-      resolveClassName={uniwind.resolveClassName}
+      styleAdapter={uniwind}
       colorScheme="light"
     >
       <ProductCard item={items[0]} />
@@ -452,9 +452,11 @@ export function App() {
                 <div className="grid grid-cols-1 gap-5 @xl:grid-cols-2 @4xl:grid-cols-3">
                   <SkeletonRepeat
                     count={3}
-                    fallback={PRODUCTS.map((p) => (
-                      <ProductCard key={p.id} {...p} dark={dark} />
-                    ))}
+                    fallback={() =>
+                      PRODUCTS.map((p) => (
+                        <ProductCard key={p.id} {...p} dark={dark} />
+                      ))
+                    }
                   >
                     {(idx) => {
                       const sample = PRODUCTS[idx % PRODUCTS.length] ?? PRODUCTS[0]!;

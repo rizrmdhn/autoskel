@@ -16,6 +16,9 @@ export interface ScanOptions {
   defaultRadius?: number;
 }
 
+const ELEMENT_NODE = 1;
+const TEXT_NODE = 3;
+
 const MEDIA_TAGS = new Set(['IMG', 'SVG', 'VIDEO', 'CANVAS', 'PICTURE', 'IFRAME']);
 const CONTROL_TAGS = new Set(['BUTTON', 'INPUT', 'TEXTAREA', 'SELECT']);
 const SHADCN_CONTROL_SLOTS = new Set([
@@ -67,26 +70,12 @@ export function scanDomForSkeleton(
   const bones: SkeletonRect[] = [];
   const rawTextRects: RawTextRect[] = [];
 
-  const groupIds = new WeakMap<Element, string>();
+  const sharedRange =
+    typeof document.createRange === 'function' ? document.createRange() : null;
+
   let nextGroupId = 0;
   let nextCardId = 0;
   let nextBoneId = 0;
-
-  function getGroupId(el: Element): string {
-    let cursor: Element | null = el;
-    while (cursor && cursor !== container) {
-      const style = window.getComputedStyle(cursor);
-      if (!INLINE_DISPLAYS.has(style.display)) {
-        const existing = groupIds.get(cursor);
-        if (existing) return existing;
-        const created = `g-${nextGroupId++}`;
-        groupIds.set(cursor, created);
-        return created;
-      }
-      cursor = cursor.parentElement;
-    }
-    return 'g-root';
-  }
 
   function toRelativeRect(rect: DOMRect) {
     return {
@@ -149,7 +138,7 @@ export function scanDomForSkeleton(
   }
 
   function hasBlockChild(el: Element): boolean {
-    for (const child of Array.from(el.children)) {
+    for (let child = el.firstElementChild; child !== null; child = child.nextElementSibling) {
       const childStyle = window.getComputedStyle(child);
       if (!INLINE_DISPLAYS.has(childStyle.display)) {
         return true;
@@ -158,20 +147,23 @@ export function scanDomForSkeleton(
     return false;
   }
 
-  function pushTextNode(node: Text, parent: Element, style: CSSStyleDeclaration): void {
+  function pushTextNode(
+    node: Text,
+    parent: Element,
+    style: CSSStyleDeclaration,
+    groupKey: string,
+  ): void {
     const text = node.textContent?.trim();
     if (!text) return;
 
     const fontSize = parsePx(style.fontSize, 14);
-    const groupKey = getGroupId(parent);
     const textRadius = Math.max(4, Math.round(Math.min(fontSize * 0.35, 6)));
 
     let clientRects: DOMRect[] = [];
-    if (typeof document.createRange === 'function') {
+    if (sharedRange) {
       try {
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        const list = range.getClientRects();
+        sharedRange.selectNodeContents(node);
+        const list = sharedRange.getClientRects();
         if (list && list.length > 0) {
           clientRects = Array.from(list);
         }
@@ -205,12 +197,48 @@ export function scanDomForSkeleton(
     }
   }
 
-  function walkElement(el: Element, isRoot: boolean): void {
+  function collectTextNodes(
+    el: Element,
+    style: CSSStyleDeclaration,
+    groupKey: string,
+  ): void {
+    for (let child = el.firstChild; child !== null; child = child.nextSibling) {
+      if (child.nodeType === TEXT_NODE) {
+        pushTextNode(child as Text, el, style, groupKey);
+      } else if (child.nodeType === ELEMENT_NODE) {
+        const childEl = child as Element;
+        const childRole = parseSkeletonRole(childEl.getAttribute('data-skeleton'));
+        if (childRole === 'ignore') continue;
+        const childStyle = window.getComputedStyle(childEl);
+        if (isHidden(childStyle)) continue;
+        const childGroupId = !INLINE_DISPLAYS.has(childStyle.display)
+          ? `g-${nextGroupId++}`
+          : groupKey;
+        collectTextNodes(childEl, childStyle, childGroupId);
+      }
+    }
+  }
+
+  function walkElement(el: Element, isRoot: boolean, inheritedGroupId: string): void {
     const style = window.getComputedStyle(el);
     if (isHidden(style)) return;
 
     const explicitRole = parseSkeletonRole(el.getAttribute('data-skeleton'));
     if (explicitRole === 'ignore') return;
+
+    const tagName = el.tagName.toUpperCase();
+    const ariaRole = el.getAttribute('role')?.toLowerCase();
+    const slot = el.getAttribute('data-slot')?.toLowerCase();
+
+    // Skip separators before triggering layout reads (`getBoundingClientRect`).
+    if (!explicitRole && (slot === 'separator' || ariaRole === 'separator')) {
+      return;
+    }
+
+    const groupId =
+      !isRoot && !INLINE_DISPLAYS.has(style.display)
+        ? `g-${nextGroupId++}`
+        : inheritedGroupId;
 
     const linesAttr = el.getAttribute('data-skeleton-lines');
     const requestedLines = linesAttr ? parseInt(linesAttr, 10) : NaN;
@@ -219,6 +247,14 @@ export function scanDomForSkeleton(
     const rect = el.getBoundingClientRect();
     const rel = toRelativeRect(rect);
     const hasArea = rel.width >= minSize && rel.height >= minSize;
+
+    let cachedChrome: ReturnType<typeof getChrome> | null = null;
+    const readChrome = () => {
+      if (cachedChrome === null) {
+        cachedChrome = getChrome(style);
+      }
+      return cachedChrome;
+    };
 
     // 1. Explicit overrides
     if (explicitRole === 'circle' || explicitRole === 'block') {
@@ -264,20 +300,7 @@ export function scanDomForSkeleton(
         );
         return;
       }
-      // Measure real text nodes inside this element
-      for (const childNode of Array.from(el.childNodes)) {
-        if (childNode.nodeType === Node.TEXT_NODE) {
-          pushTextNode(childNode as Text, el, style);
-        } else if (childNode.nodeType === Node.ELEMENT_NODE) {
-          const childEl = childNode as Element;
-          const childStyle = window.getComputedStyle(childEl);
-          for (const nested of Array.from(childEl.childNodes)) {
-            if (nested.nodeType === Node.TEXT_NODE) {
-              pushTextNode(nested as Text, childEl, childStyle);
-            }
-          }
-        }
-      }
+      collectTextNodes(el, style, groupId);
       return;
     }
 
@@ -295,16 +318,8 @@ export function scanDomForSkeleton(
       return;
     }
 
-    const tagName = el.tagName.toUpperCase();
-    const ariaRole = el.getAttribute('role')?.toLowerCase();
-    const slot = el.getAttribute('data-slot')?.toLowerCase();
-
     // 2b. First-class shadcn/ui `data-slot` heuristics (unless overridden by `data-skeleton`)
     if (!explicitRole) {
-      if (slot === 'separator' || ariaRole === 'separator') {
-        return;
-      }
-
       if (slot === 'avatar') {
         if (!hasArea) return;
         bones.push({
@@ -358,10 +373,10 @@ export function scanDomForSkeleton(
       el.children.length > 0 &&
       (explicitRole === 'card' ||
         (!explicitRole && slot === 'card') ||
-        (CONTAINER_TAGS.has(tagName) && hasCardChrome(getChrome(style))));
+        (CONTAINER_TAGS.has(tagName) && hasCardChrome(readChrome())));
 
     if (isCardCandidate) {
-      const chrome = getChrome(style);
+      const chrome = readChrome();
       cards.push({
         id: `card-${nextCardId++}`,
         role: 'card',
@@ -396,8 +411,7 @@ export function scanDomForSkeleton(
     }
 
     // 5. Interactive controls (button, input, textarea, select, button-like links, pills/badges)
-    const chrome = getChrome(style);
-    const hasSurfaceChrome = hasCardChrome(chrome);
+    const hasSurfaceChrome = hasCardChrome(readChrome());
     const isButtonLikeLink = tagName === 'A' && hasSurfaceChrome && !hasBlockChild(el);
     const isBadgeOrPill =
       !isRoot &&
@@ -450,16 +464,16 @@ export function scanDomForSkeleton(
     }
 
     // 7. Recurse into child nodes
-    for (const childNode of Array.from(el.childNodes)) {
-      if (childNode.nodeType === Node.TEXT_NODE) {
-        pushTextNode(childNode as Text, el, style);
-      } else if (childNode.nodeType === Node.ELEMENT_NODE) {
-        walkElement(childNode as Element, false);
+    for (let child = el.firstChild; child !== null; child = child.nextSibling) {
+      if (child.nodeType === TEXT_NODE) {
+        pushTextNode(child as Text, el, style, groupId);
+      } else if (child.nodeType === ELEMENT_NODE) {
+        walkElement(child as Element, false, groupId);
       }
     }
   }
 
-  walkElement(container, true);
+  walkElement(container, true, 'g-root');
 
   const mergedTextBones = mergeInlineTextRects(rawTextRects, 'text');
   return [...cards, ...bones, ...mergedTextBones];
