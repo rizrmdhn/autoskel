@@ -1,24 +1,24 @@
-# Arsitektur `@autoskel` — Cross-Platform Auto-Skeleton Generator
+# `@autoskel` Architecture — Cross-Platform Auto-Skeleton Generator
 
-Dokumen ini menjelaskan **pendekatan yang direkomendasikan**, rancangan arsitektur monorepo, strategi Web vs React Native (Tailwind CSS, Vanilla CSS, Uniwind, & manual `StyleSheet`), serta solusi untuk edge case utama.
+This document outlines the **recommended approach**, monorepo architecture, Web vs. React Native strategies (Tailwind CSS, Vanilla CSS, Uniwind, and manual `StyleSheet`), and how key edge cases are handled.
 
 ---
 
-## 1. Pendekatan yang Direkomendasikan
+## 1. Recommended Approach
 
-**Rekomendasi:** **Hybrid Layout-Preserving Architecture** (*DOM-Scanned Overlay di Web* + *Hybrid Tree Transform & Context Primitives di React Native*).
+**Recommendation:** **Hybrid Layout-Preserving Architecture** (*DOM-Scanned Overlay on Web* + *Hybrid Tree Transform & Context Primitives on React Native*).
 
-Prinsip utamanya: **jangan pernah menulis ulang parser CSS, Tailwind, atau layout engine Yoga.** Biarkan layout engine asli (Browser CSS untuk Web, dan Yoga + Uniwind untuk React Native) menghitung seluruh ukuran, `flex`, `grid`, breakpoint responsif (`sm:`, `md:`, `@media`), margin, padding, dan dark mode.
+Core principle: **never re-implement a CSS, Tailwind, or Yoga layout parser.** Let the native layout engine (Browser CSS on Web, and Yoga + Uniwind on React Native) compute sizing, `flex`, `grid`, responsive breakpoints (`sm:`, `md:`, `@media`, `@container`), margins, padding, and dark mode.
 
-| Pendekatan | Tailwind & Vanilla CSS | Responsive Breakpoint | Custom Component | React Native + Uniwind | Kompleksitas |
+| Approach | Tailwind & Vanilla CSS | Responsive Breakpoints | Custom Components | React Native + Uniwind | Complexity |
 | --- | --- | --- | --- | --- | --- |
-| **Parser CSS/Tailwind sendiri** | Rapuh (edge case `grid`, `calc()`, `@container`) | Sulit akurat | Tidak tembus tanpa AST | Sulit | Sangat tinggi |
-| **Pure `React.Children` cloning** | Terbatas | Bergantung style prop | **Gagal** (black box) | Bisa, tapi dangkal | Rendah |
-| **Hybrid Layout-Preserving (Direkomendasikan)** | **100% Native** | **100% Akurat (`ResizeObserver` / `onLayout`)** | Web: otomatis lewat DOM; RN: `Skel.*` + opsi Babel Phase 2 | **Didukung penuh** (container mempertahankan `className` & `style`) | Menengah & maintainable |
+| **Custom CSS/Tailwind parser** | Fragile (`grid`, `calc()`, `@container` edge cases) | Hard to keep accurate | Cannot see inside without AST | Difficult | Very high |
+| **Pure `React.Children` cloning** | Limited | Relies on style props | **Fails** (black box) | Possible, but shallow | Low |
+| **Hybrid Layout-Preserving (Recommended)** | **100% Native** | **100% Accurate (`ResizeObserver` / `onLayout`)** | Web: automatic via DOM; RN: `Skel.*` + optional Babel Phase 2 | **Fully supported** (containers keep `className` & `style`) | Medium & maintainable |
 
 ---
 
-## 2. Diagram Arsitektur Sistem
+## 2. System Architecture Diagram
 
 ```mermaid
 flowchart TD
@@ -29,7 +29,7 @@ flowchart TD
     Uniwind["Uniwind Adapter\ncreateUniwindAdapter(useResolveClassNames)"]
 
     TW["Web: Tailwind CSS / CSS Modules / Inline"]
-    VC["Web: Vanilla CSS & @media Queries"]
+    VC["Web: Vanilla CSS & @media / @container Queries"]
     RNManual["RN: StyleSheet.create / Inline Style"]
     RNUniwind["RN: Uniwind className"]
 
@@ -42,85 +42,84 @@ flowchart TD
     Native --> RNUniwind
 ```
 
-Struktur workspace pada Proof of Concept ini:
+Workspace layout in this monorepo:
 
-- `packages/core` (`@autoskel/core`): logika netral platform — deteksi warna transparan & card chrome, penggabungan rect teks inline per blok (`mergeInlineTextRects`), sintesis baris teks kosong (`synthesizeTextLines`), tema light/dark, `SkeletonProvider`, `SkeletonRepeat`, `SkeletonPlaceholder`.
-- `packages/web` (`@autoskel/web`): `<AutoSkeleton>` untuk React Web dengan DOM scanning otomatis, zero-CLS, dan CSS shimmer/pulse (`prefers-reduced-motion` aman).
-- `packages/native` (`@autoskel/native`): `createNativeAutoSkeleton` (plus entry `./react-native`), `createUniwindAdapter`, fallback parser ringan `parseUniwindClassHints`, `MeasuredTextBone`, `MeasuredControlBone`, dan komponen drop-in `Skel.View`, `Skel.Text`, `Skel.Image`, `Skel.Pressable`.
-- `apps/web-demo`: demo interaktif Vite + React + Tailwind CSS v4 + Vanilla CSS murni lengkap dengan Live DOM Scanner Inspector dan preview kode React Native + Uniwind.
-
----
-
-## 3. Pipeline Web (`@autoskel/web`)
-
-1. Saat `loading={true}`, `children` tetap dirender di dalam wrapper `.autoskel-content-hidden` (`opacity: 0; pointer-events: none; user-select: none; aria-hidden="true"; inert`).
-   - Layout engine browser otomatis memproses **Tailwind CSS, Vanilla CSS, CSS Modules, inline style, dan semua media query**.
-   - Elemen custom component apa pun (`<MetricCard />`, `<ProductCard />`) sudah terbuka menjadi DOM nyata — **zero-config**.
-2. `scanDomForSkeleton()` berjalan sinkron di `useLayoutEffect`:
-   - **Card Container**: elemen seperti `div`, `article`, `section`, `li`, dll. yang punya background non-transparan, border > 0, atau `box-shadow` -> dicatat sebagai `role: 'card'` (`zIndex: 1`), lalu anak-anaknya tetap di-scan.
-   - **Media**: `img`, `svg`, `video`, `canvas`, `picture`, `role="img"` -> `role: 'media'` mengikuti `width`, `height`, dan `borderRadius` terhitung.
-   - **Controls & Badges**: `button`, `input`, `textarea`, `select`, link mirip tombol, serta pill/badge leaf -> `role: 'control'`.
-   - **Text Lines**: `document.createRange()` + `range.getClientRects()` mengukur bounding box **per baris teks**, lalu `mergeInlineTextRects()` menggabungkan teks inline sebaris (`<span>Halo <b>Dunia</b></span>`) berdasarkan `groupKey` blok terdekat sehingga kolom grid terpisah tidak pernah menyatu.
-3. Observer aktif saat loading:
-   - `ResizeObserver` memindai ulang otomatis ketika lebar layar/container berubah (teks yang tadinya 1 baris lalu wrap jadi 2 baris langsung menyesuaikan!).
-   - `MutationObserver` & `document.fonts.ready` memastikan perubahan class/style atau loading font ikut memperbarui posisi skeleton.
-   - Semua pemindaian di-batch melalui `requestAnimationFrame`.
-4. SSR Safety: seluruh akses `window`/`document` dijaga guard sehingga aman di Next.js/Remix.
+- `packages/core` (`@autoskel/core`): platform-agnostic logic — transparent color & card chrome detection, block-scoped inline text rect merging (`mergeInlineTextRects`), empty text line synthesis (`synthesizeTextLines`), light/dark/shadcn themes, `SkeletonProvider`, `SkeletonRepeat`, and `SkeletonPlaceholder`.
+- `packages/web` (`@autoskel/web`): `<AutoSkeleton>` for React Web with automatic DOM scanning, zero CLS, and CSS shimmer/pulse (`prefers-reduced-motion` aware).
+- `packages/native` (`@autoskel/native`): `createNativeAutoSkeleton` (plus `./react-native` entry), `createUniwindAdapter`, lightweight fallback hint parser `parseUniwindClassHints`, `MeasuredTextBone`, `MeasuredControlBone`, and drop-in primitives `Skel.View`, `Skel.Text`, `Skel.Image`, `Skel.Pressable`.
+- `apps/web-demo`: interactive Vite + React + Tailwind CSS v4 + pure Vanilla CSS demo with a Live DOM Scanner Inspector, container-query width slider, and React Native + Uniwind usage preview.
 
 ---
 
-## 4. Strategi React Native & Uniwind (`@autoskel/native`)
+## 3. Web Pipeline (`@autoskel/web`)
 
-React Native tidak memiliki DOM atau `getComputedStyle()`, sehingga `@autoskel/native` menggabungkan 3 mekanisme:
-
-1. **Pertahankan Container Layout Asli**:
-   - Pada `View`/`ScrollView` yang memiliki children, `transformNativeTree` **meneruskan `className` (Uniwind) dan `style` (`StyleSheet`/inline) secara utuh** dan menonaktifkan interaksi (`pointerEvents="none"`). Dengan begitu `flex-col md:flex-row`, `gap-*`, `p-*`, dan `dark:` tetap dihitung Yoga & Uniwind secara native.
-2. **Adapter Uniwind (`createUniwindAdapter`)**:
-   - Membungkus hook resmi `useResolveClassNames` milik Uniwind untuk mengekstrak `borderRadius`, `backgroundColor`, `width`, `height`, `fontSize`, dan `lineHeight` secara presisi.
-   - Hasil resolusi `className` digabung dengan `StyleSheet.flatten(props.style)`.
-   - Jika hook Uniwind tidak dipasok, tersedia fallback ringan `parseUniwindClassHints()` agar demo, Storybook, atau unit test tetap berjalan tanpa crash.
-3. **Pengukuran Teks via `onLayout` (`MeasuredTextBone`)**:
-   - Elemen `Text` asli tetap dipasang secara transparan (`opacity: 0`) agar Yoga menghitung wrap baris responsifnya.
-   - Saat `onLayout` terpanggil, jumlah baris dihitung dari `layout.height / lineHeight` (dengan menghormati `numberOfLines` atau override `skeletonLines`).
-4. **Menembus Custom Component (`Skel.*` + `SkeletonContext`)**:
-   - Karena elemen React seperti `<ProductCard />` bersifat *black box* di element tree React Native, disediakan komponen drop-in `Skel.View`, `Skel.Text`, `Skel.Image`, dan `Skel.Pressable` yang otomatis membaca `useSkeleton()` dari `<AutoSkeleton>` induk.
-   - Animasi default memakai `Animated` bawaan RN (zero dependency) dengan opsi prop `renderShimmer` untuk integrasi `react-native-reanimated` + `LinearGradient`.
+1. While `loading={true}`, `children` remain mounted inside `.autoskel-content-hidden` (`opacity: 0; pointer-events: none; user-select: none; aria-hidden="true"; inert`).
+   - The browser layout engine natively resolves **Tailwind CSS, Vanilla CSS, CSS Modules, inline styles, and all media/container queries**.
+   - Any custom React component (`<MetricCard />`, `<ProductCard />`) is already expanded into real DOM elements — **zero config**.
+2. `scanDomForSkeleton()` runs synchronously inside `useLayoutEffect`:
+   - **Card Containers**: container elements (`div`, `article`, `section`, `li`, etc.) with a non-transparent background, border width > 0, or `box-shadow` are emitted as `role: 'card'` (`zIndex: 1`), and their children are still scanned.
+   - **Media**: `img`, `svg`, `video`, `canvas`, `picture`, `role="img"` become `role: 'media'` matching computed `width`, `height`, and `borderRadius`.
+   - **Controls & Badges**: `button`, `input`, `textarea`, `select`, button-like links, and pill/badge leaf elements become `role: 'control'`.
+   - **Text Lines**: `document.createRange()` + `range.getClientRects()` measures bounding boxes **per rendered text line**, then `mergeInlineTextRects()` merges adjacent inline spans (`<span>Hello <b>World</b></span>`) within the same block `groupKey` so separate grid columns never merge.
+3. Active observers during loading:
+   - `ResizeObserver` re-scans automatically via frame-throttled `requestAnimationFrame` whenever container width changes (text wrapping from 1 line to 2 lines updates immediately).
+   - `MutationObserver`, `transitionend`, capture-phase `load`, and `document.fonts.ready` keep overlay positions in sync with style changes, image loads, and webfont swaps.
+4. SSR Safety: all `window` / `document` access is guarded for frameworks like Next.js and Remix.
 
 ---
 
-## 5. Solusi untuk 3 Tantangan Utama
+## 4. React Native & Uniwind Strategy (`@autoskel/native`)
 
-| Tantangan | Solusi di `@autoskel` |
+React Native has no DOM or `getComputedStyle()`, so `@autoskel/native` combines three mechanisms:
+
+1. **Preserve Native Layout Containers**:
+   - For `View` / `ScrollView` containers with children, `transformNativeTree` **forwards `className` (Uniwind) and `style` (`StyleSheet` / inline) untouched** while disabling interaction (`pointerEvents="none"`). Yoga and Uniwind continue handling `flex-col md:flex-row`, `gap-*`, `p-*`, and `dark:` natively.
+2. **Uniwind Adapter (`createUniwindAdapter`)**:
+   - Wraps Uniwind's official `useResolveClassNames` hook to read exact `borderRadius`, `backgroundColor`, `width`, `height`, `fontSize`, and `lineHeight`.
+   - Resolved class styles are merged with `StyleSheet.flatten(props.style)`.
+   - When the Uniwind hook is not provided, `parseUniwindClassHints()` provides a lightweight fallback so demos, Storybook, and unit tests run safely without crashing.
+3. **Text Measurement via `onLayout` (`MeasuredTextBone`)**:
+   - The original `Text` remains mounted with `opacity: 0` so Yoga computes responsive wrapping.
+   - On `onLayout`, line count is derived from `layout.height / lineHeight` (respecting `numberOfLines` or explicit `skeletonLines`).
+4. **Penetrating Custom Components (`Skel.*` + `SkeletonContext`)**:
+   - Because custom components like `<ProductCard />` are black boxes at the React element level in RN, drop-in `Skel.View`, `Skel.Text`, `Skel.Image`, and `Skel.Pressable` primitives consume `useSkeleton()` from the ancestor `<AutoSkeleton>`.
+   - Default animation uses built-in RN `Animated` (zero extra deps), with an optional `renderShimmer` prop for `react-native-reanimated` + `LinearGradient`.
+
+---
+
+## 5. Solving the 3 Major Challenges
+
+| Challenge | Solution in `@autoskel` |
 | --- | --- |
-| **1. Custom Component sebagai Black Box** | Di Web otomatis terbuka di DOM. Di React Native diselesaikan dengan `Skel.*` + `SkeletonContext` (tanpa wajib Babel plugin). |
-| **2. Data Masih Kosong (`[]` / `undefined`) Saat Loading** | Gunakan `<SkeletonRepeat count={3} fallback={realList}>` untuk list dan `data-skeleton-lines="3"` (Web) / `skeletonLines={3}` (RN) untuk teks kosong. |
-| **3. Interaksi & Aksesibilitas** | Web: `aria-busy="true"`, `role="status"`, wrapper hidden diberi `aria-hidden="true"` + `inert`, serta `@media (prefers-reduced-motion: reduce)`. RN: `pointerEvents="none"`, `accessible={false}`, `importantForAccessibility="no"`, tombol `disabled={true}`. |
+| **1. Custom components as black boxes** | Automatically expanded in the DOM on Web. On React Native, handled via `Skel.*` + `SkeletonContext` (no Babel plugin required). |
+| **2. Empty data (`[]` / `undefined`) while loading** | Use `<SkeletonRepeat count={3} fallback={realList}>` for lists and `data-skeleton-lines="3"` (Web) / `skeletonLines={3}` (RN) for empty text. |
+| **3. Interaction & Accessibility** | Web: `aria-busy="true"`, `role="status"`, hidden wrapper marked `aria-hidden="true"` + `inert`, and `@media (prefers-reduced-motion: reduce)`. RN: `pointerEvents="none"`, `accessible={false}`, `importantForAccessibility="no"`, controls `disabled={true}`. |
 
 ---
 
-## 6. Integrasi dengan shadcn/ui (Web) & React Native Reusables
+## 6. shadcn/ui (Web) & React Native Reusables Integration
 
-Pengguna **shadcn/ui** bisa langsung memakai `<AutoSkeleton>` tanpa modifikasi komponen UI mereka karena `@autoskel/web` membaca atribut `data-slot` standar shadcn/ui (Tailwind v4):
+**shadcn/ui** users can drop `<AutoSkeleton>` around their existing UI with zero component edits because `@autoskel/web` understands standard shadcn/ui `data-slot` attributes (Tailwind v4):
 
-- **Deteksi `data-slot` otomatis (out-of-the-box):**
-  - `data-slot="card"` -> selalu terdeteksi sebagai `role: 'card'` (`zIndex: 1`), lalu isi `card-header`, `card-content`, dan `card-footer` tetap di-scan.
-  - `data-slot="avatar"` -> diperlakukan sebagai satu bone `role: 'media'` utuh tanpa rekursi, sehingga `<AvatarFallback>RP</AvatarFallback>` tidak menghasilkan bone teks liar.
-  - `data-slot="button"`, `badge`, `input`, `textarea`, `select-trigger`, `checkbox`, `switch`, `slider`, `progress`, `tabs-trigger` -> diperlakukan sebagai `role: 'control'` (termasuk `<Button asChild><a ...>` meski tag DOM-nya `<a>`).
-  - `data-slot="separator"` (atau `role="separator"`) -> di-skip agar divider 1px tidak berubah menjadi bone tebal.
-  - `data-slot="skeleton"` -> diperlakukan sebagai `role: 'block'` tunggal.
-- **Sinkronisasi Tema & Dark Mode (`SHADCN_THEME`) + Tailwind v4 `oklch()`:**
-  - Gunakan `theme={SHADCN_THEME}` agar skeleton otomatis mengikuti CSS variables shadcn (`--muted`, `--accent`, `--card`, `--border`) baik di light maupun dark mode.
-  - `isTransparentColor()` mendukung sintaks CSS Color 4 (`oklch(...)`, `oklab(...)`, `lch(...)`, `lab(...)`, `color(...)`) dengan alpha `/ <alpha>`.
-- **Catatan Radix Portal (`Dialog`, `Sheet`, `Popover`, `DropdownMenu`):**
-  - Portal dirender langsung ke `document.body`, di luar container `<AutoSkeleton>` induk. Untuk halaman/konten di dalam modal, bungkus `<AutoSkeleton>` **di dalam** `<DialogContent>` atau `<SheetContent>`.
+- **Out-of-the-box `data-slot` detection:**
+  - `data-slot="card"` → always emits `role: 'card'` (`zIndex: 1`), then continues scanning `card-header`, `card-content`, and `card-footer`.
+  - `data-slot="avatar"` → emitted as a single `role: 'media'` leaf bone without recursing, so `<AvatarFallback>AR</AvatarFallback>` never leaks stray text bones.
+  - `data-slot="button"`, `badge`, `input`, `textarea`, `select-trigger`, `checkbox`, `switch`, `slider`, `progress`, `tabs-trigger` → emitted as `role: 'control'` (including `<Button asChild><a ...>` even when rendered as an `<a>`).
+  - `data-slot="separator"` (or `role="separator"`) → skipped so 1px hairline dividers don't turn into thick shimmer blocks.
+  - `data-slot="skeleton"` → emitted as a single `role: 'block'` bone.
+- **Theme & Dark Mode Sync (`SHADCN_THEME`) + Tailwind v4 `oklch()`:**
+  - Pass `theme={SHADCN_THEME}` to bind directly to shadcn CSS variables (`--muted`, `--accent`, `--card`, `--border`) across light and dark modes.
+  - `isTransparentColor()` supports CSS Color 4 syntax (`oklch(...)`, `oklab(...)`, `lch(...)`, `lab(...)`, `color(...)`) with `/ <alpha>`.
+- **Radix Portal Caveat (`Dialog`, `Sheet`, `Popover`, `DropdownMenu`):**
+  - Portals mount directly into `document.body`, outside any ancestor `<AutoSkeleton>`. Place `<AutoSkeleton>` **inside** `<DialogContent>` or `<SheetContent>` for modal/drawer content.
 - **React Native (`react-native-reusables` / shadcn RN):**
-  - Karena komponen di-copy ke `components/ui/*`, cukup ganti primitive di dalam `components/ui/*` sekali ke `Skel.*` untuk mendapatkan auto-skeleton di seluruh aplikasi tanpa wajib memakai Babel plugin.
+  - Since components live in your own `components/ui/*` folder, swapping their primitives to `Skel.*` once enables automatic skeletons across the entire app without a Babel plugin.
 
 ---
 
-## 7. Roadmap Phase 2 (Menuju Production Package)
+## 7. Phase 2 Roadmap
 
-1. **Optional Babel / Metro Plugin (RN Zero-Config)**: transform otomatis `View`/`Text`/`Image` di dalam file komponen tertentu menjadi versi context-aware sehingga user tidak perlu mengganti ke `Skel.*`.
-2. **Dev-Time Layout Snapshot Generator**: merekam struktur layout & breakpoint (JSON) saat mode dev ketika data sudah tersedia, lalu merendernya di production saat state loading bahkan ketika data masih `null` total.
-3. **Plugin Animasi GPU Shimmer untuk RN**: adapter resmi `@autoskel/native-reanimated` memakai `react-native-reanimated` + `react-native-linear-gradient` untuk shimmer 60/120fps.
-4. **Auto-Skip & Heuristic Presets**: preset aturan deteksi untuk library UI populer (shadcn/ui, Radix, MUI, React Native Paper) dan elemen SVG icon kecil.
+1. **Optional Babel / Metro Plugin (RN Zero-Config)**: automatically transform `View`/`Text`/`Image` in selected source files into context-aware primitives so users don't have to switch to `Skel.*`.
+2. **Dev-Time Layout Snapshot Generator**: record layout and breakpoint blueprints (JSON) in dev mode when data is present, then replay them in production loading states even when initial data is `null`.
+3. **GPU Shimmer Plugin for RN**: official `@autoskel/native-reanimated` adapter built on `react-native-reanimated` + `react-native-linear-gradient` for 60/120fps shimmer.
+4. **Auto-Skip & Heuristic Presets**: curated detection presets for popular UI kits (shadcn/ui, Radix, MUI, React Native Paper) and small decorative SVG icons.

@@ -105,7 +105,7 @@ describe('@autoskel/web AutoSkeleton & DOM scanner', () => {
 
     const { container, rerender } = render(
       <AutoSkeleton loading={true} onScan={(rects) => { scanned = rects; }}>
-        <UserCard name="Sinta" bio="Engineer building cross-platform UI kits" />
+        <UserCard name="Alex Rivera" bio="Engineer building cross-platform UI kits" />
       </AutoSkeleton>,
     );
 
@@ -145,7 +145,7 @@ describe('@autoskel/web AutoSkeleton & DOM scanner', () => {
     // Switching loading -> false clears overlay & restores accessibility
     rerender(
       <AutoSkeleton loading={false} onScan={(rects) => { scanned = rects; }}>
-        <UserCard name="Sinta" bio="Engineer building cross-platform UI kits" />
+        <UserCard name="Alex Rivera" bio="Engineer building cross-platform UI kits" />
       </AutoSkeleton>,
     );
 
@@ -226,7 +226,7 @@ describe('@autoskel/web AutoSkeleton & DOM scanner', () => {
         <div data-slot="card">
           <div data-slot="card-header">
             <span data-slot="avatar" style={{ borderRadius: '9999px' }}>
-              <span data-slot="avatar-fallback">RP</span>
+              <span data-slot="avatar-fallback">AR</span>
             </span>
             <span data-slot="badge">Admin</span>
           </div>
@@ -248,7 +248,7 @@ describe('@autoskel/web AutoSkeleton & DOM scanner', () => {
     expect(media).toHaveLength(1);
     expect(media[0]).toMatchObject({ width: 40, height: 40, borderRadius: '9999px' });
 
-    // AvatarFallback ("RP") and control labels must NOT produce stray text bones
+    // AvatarFallback ("AR") and control labels must NOT produce stray text bones
     const textBones = scanned.filter((r) => r.role === 'text');
     expect(textBones).toHaveLength(0);
 

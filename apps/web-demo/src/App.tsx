@@ -27,29 +27,29 @@ const PRODUCTS = [
     id: 1,
     title: 'Mechanical Keyboard 75%',
     category: 'Peripherals',
-    price: 'Rp 1.450.000',
-    desc: 'Layout ringkas gasket-mount dengan switch tactile linear dan konektivitas tri-mode wireless.',
+    price: '$149',
+    desc: 'Compact gasket-mount layout with tactile switches and tri-mode wireless connectivity.',
   },
   {
     id: 2,
     title: 'Studio Monitor Headphones',
     category: 'Audio',
-    price: 'Rp 2.190.000',
-    desc: 'Respons frekuensi flat untuk editing audio, dilengkapi earpad memory foam nyaman seharian.',
+    price: '$219',
+    desc: 'Flat frequency response tuned for audio editing, with memory foam earpads for all-day comfort.',
   },
   {
     id: 3,
     title: 'USB-C 4K Docking Hub',
     category: 'Accessories',
-    price: 'Rp 890.000',
-    desc: 'Dual display HDMI 60Hz, power delivery 100W, gigabit ethernet, serta pembaca kartu SD cepat.',
+    price: '$89',
+    desc: 'Dual HDMI 60Hz output, 100W power delivery, gigabit ethernet, and a fast SD card reader.',
   },
 ];
 
 const METRICS = [
-  { label: 'Active Users', value: '14.820', trend: '+12.4%' },
+  { label: 'Active Users', value: '14,820', trend: '+12.4%' },
   { label: 'Conversion', value: '4.68%', trend: '+0.8%' },
-  { label: 'Revenue (MRR)', value: 'Rp 128 jt', trend: '+18.2%' },
+  { label: 'Revenue (MRR)', value: '$128k', trend: '+18.2%' },
 ];
 
 // Deep custom React components — zero skeleton logic needed inside them on Web!
@@ -137,7 +137,7 @@ function ProductCard({
           type="button"
           className="ml-auto rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
         >
-          Lihat Detail
+          View Details
         </button>
       </div>
     </article>
@@ -148,12 +148,12 @@ const RN_CODE_EXAMPLE = `import { useResolveClassNames } from 'uniwind';
 import { StyleSheet } from 'react-native';
 import { AutoSkeleton, Skel, createUniwindAdapter } from '@autoskel/native/react-native';
 
-// Adapter opsional agar Uniwind className (rounded-*, text-*, bg-*) akurat 100%
+// Optional adapter so Uniwind className values (rounded-*, text-*, bg-*) resolve accurately
 const uniwind = createUniwindAdapter(useResolveClassNames);
 
 export function ProductCard({ item }: { item: Product }) {
   return (
-    // Custom component memakai Skel.* agar context loading menembus ke dalam
+    // Custom components use Skel.* so loading context flows through without a Babel plugin
     <Skel.View className="flex-col md:flex-row gap-4 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200">
       <Skel.Image source={{ uri: item.image }} className="w-16 h-16 rounded-full" />
       <Skel.View className="flex-1 gap-2">
@@ -165,7 +165,7 @@ export function ProductCard({ item }: { item: Product }) {
         </Skel.Text>
       </Skel.View>
       <Skel.Pressable style={styles.cta}>
-        <Skel.Text style={styles.ctaLabel}>Beli</Skel.Text>
+        <Skel.Text style={styles.ctaLabel}>Buy</Skel.Text>
       </Skel.Pressable>
     </Skel.View>
   );
@@ -249,7 +249,7 @@ export function App() {
               Auto Skeleton Generator Demo
             </h1>
             <p className={`mt-1 text-sm ${dark ? 'text-slate-400' : 'text-slate-600'}`}>
-              Membaca layout &amp; responsive breakpoint langsung dari Browser DOM / Yoga + Uniwind.
+              Reads layout and responsive breakpoints directly from the Browser DOM / Yoga + Uniwind.
             </p>
           </div>
 
@@ -263,7 +263,7 @@ export function App() {
                   : 'bg-emerald-600 text-white hover:bg-emerald-700'
               }`}
             >
-              {loading ? 'Mode: Skeleton (Loading)' : 'Mode: Konten Asli'}
+              {loading ? 'Mode: Skeleton (Loading)' : 'Mode: Live Content'}
             </button>
 
             <select
@@ -326,7 +326,7 @@ export function App() {
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className={`mr-1 text-xs font-medium ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Lebar Preview:
+                  Preview Width:
                 </span>
                 {(
                   [
@@ -413,7 +413,7 @@ export function App() {
         >
           {previewMode === 'custom' && tab !== 'native' && (
             <div className={`mb-3 flex items-center justify-between text-[11px] font-medium ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
-              <span>Simulasi Container</span>
+              <span>Container Preview</span>
               <span className="tabular-nums">{customWidth}px • {getWidthLabel(customWidth)}</span>
             </div>
           )}
@@ -434,9 +434,9 @@ export function App() {
 
                 <div className="flex flex-col gap-2 @xl:flex-row @xl:items-center @xl:justify-between">
                   <div className="min-w-0">
-                    <h2 className="text-lg font-bold">Katalog Produk Populer</h2>
+                    <h2 className="text-lg font-bold">Popular Products</h2>
                     <p className={`text-sm ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
-                      Saat loading, SkeletonRepeat mengulang template 3 kali meski data API masih kosong.
+                      While loading, SkeletonRepeat renders 3 placeholder cards even when API data is empty.
                     </p>
                   </div>
                   <span
@@ -478,9 +478,9 @@ export function App() {
                   <div className="vc-profile-main">
                     <img className="vc-avatar" src={AVATAR_SVG} alt="Avatar" />
                     <div>
-                      <h2 className="vc-profile-title">Raka Pratama</h2>
+                      <h2 className="vc-profile-title">Alex Rivera</h2>
                       <p className="vc-profile-bio">
-                        Frontend &amp; React Native Engineer yang fokus pada desain sistem, performa rendering, dan arsitektur cross-platform.
+                        Frontend &amp; React Native engineer focused on design systems, rendering performance, and cross-platform architecture.
                       </p>
                       <div className="vc-tag-row">
                         <span className="vc-badge">Vanilla CSS</span>
@@ -490,42 +490,42 @@ export function App() {
                     </div>
                   </div>
                   <button type="button" className="vc-btn">
-                    Ikuti Profil
+                    Follow Profile
                   </button>
                 </section>
 
                 <section className="vc-article-grid">
                   <article className="vc-card">
                     <img className="vc-thumb" src={BANNER_SVG} alt="Article 1" />
-                    <h3 className="vc-card-title">Mengapa DOM Measurement Lebih Tahan Banting dari CSS Parser</h3>
+                    <h3 className="vc-card-title">Why DOM Measurement Beats Custom CSS Parsers</h3>
                     <p className="vc-card-body">
-                      Dengan membaca computed style dan Range.getClientRects(), breakpoint container query dan CSS grid langsung akurat tanpa menulis ulang parser.
+                      Reading computed styles and Range.getClientRects() keeps container queries and CSS grids accurate without rebuilding a parser.
                     </p>
                     <div className="vc-card-footer">
-                      <span className="vc-badge">Arsitektur</span>
-                      <button type="button" className="vc-btn">Baca</button>
+                      <span className="vc-badge">Architecture</span>
+                      <button type="button" className="vc-btn">Read</button>
                     </div>
                   </article>
 
                   <article className="vc-card">
                     <img className="vc-thumb" src={BANNER_SVG} alt="Article 2" />
-                    <h3 className="vc-card-title">Empty State &amp; Aksesibilitas Saat Loading</h3>
+                    <h3 className="vc-card-title">Empty States &amp; Accessibility While Loading</h3>
                     <p className="vc-card-body">
-                      Gunakan data-skeleton-lines untuk teks yang belum tersedia serta inert dan aria-busy agar screen reader tetap nyaman.
+                      Use data-skeleton-lines for missing text along with inert and aria-busy so screen readers and keyboard focus stay predictable.
                     </p>
                     <div className="vc-card-footer">
                       <span className="vc-badge">A11y</span>
-                      <button type="button" className="vc-btn">Baca</button>
+                      <button type="button" className="vc-btn">Read</button>
                     </div>
                   </article>
                 </section>
 
                 <section className="vc-newsletter">
-                  <h3 className="vc-card-title">Berlangganan Update Rilis Package</h3>
-                  <p className="vc-card-body">Contoh elemen form (input + button) dengan Pure Vanilla CSS.</p>
+                  <h3 className="vc-card-title">Subscribe for Package Updates</h3>
+                  <p className="vc-card-body">Form element example (input + button) styled with pure Vanilla CSS.</p>
                   <div className="vc-form-row">
-                    <input className="vc-input" type="email" placeholder="nama@domain.com" readOnly />
-                    <button type="button" className="vc-btn">Daftar</button>
+                    <input className="vc-input" type="email" placeholder="email@example.com" readOnly />
+                    <button type="button" className="vc-btn">Subscribe</button>
                   </div>
                 </section>
               </div>
@@ -538,9 +538,9 @@ export function App() {
                 dark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'
               }`}
             >
-              <h2 className="text-lg font-bold">Contoh Penggunaan di React Native + Uniwind / StyleSheet</h2>
+              <h2 className="text-lg font-bold">React Native + Uniwind / StyleSheet Usage</h2>
               <p className={`mt-1 text-sm ${dark ? 'text-slate-400' : 'text-slate-600'}`}>
-                Container <code>View</code> mempertahankan <code>className</code> Uniwind dan <code>style</code> manual agar Yoga tetap menghitung layout responsifnya. Untuk menembus custom component tanpa Babel plugin, gunakan <code>Skel.*</code>.
+                Container <code>View</code> elements preserve Uniwind <code>className</code> and manual <code>style</code> so Yoga handles responsive layout natively. Use <code>Skel.*</code> inside custom components without a Babel plugin.
               </p>
               <pre className="mt-4 max-w-full overflow-x-auto rounded-xl bg-slate-950 p-4 text-xs leading-relaxed text-slate-100">
                 <code>{RN_CODE_EXAMPLE}</code>

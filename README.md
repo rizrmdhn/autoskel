@@ -1,23 +1,23 @@
 # autoskel
 
-Cross-platform auto-skeleton generator yang membaca layout dan responsive breakpoint langsung dari layout engine asli (**Browser DOM** di Web & **Yoga + Uniwind** di React Native) — tanpa menulis parser CSS atau Tailwind sendiri.
+Cross-platform auto-skeleton generator that reads layout and responsive breakpoints directly from the native layout engine (**Browser DOM** on Web & **Yoga + Uniwind** on React Native) — without re-implementing a CSS or Tailwind parser.
 
-- **React Web (`@autoskel/web`)**: mendukung **Tailwind CSS**, **Vanilla CSS**, CSS Modules, inline style, dan **shadcn/ui** (`data-slot`, `SHADCN_THEME`, `oklch()`).
-- **React Native (`@autoskel/native`)**: mendukung **Uniwind** (`className` tetap diteruskan ke Yoga + adapter `useResolveClassNames`) maupun **`StyleSheet.create` / inline style manual**.
-- **Core (`@autoskel/core`)**: deteksi card chrome, penggabungan inline text rect per blok, sintesis baris teks kosong, tema light/dark/shadcn, `SkeletonProvider`, `SkeletonRepeat`, dan `SkeletonPlaceholder`.
+- **React Web (`@autoskel/web`)**: supports **Tailwind CSS**, **Vanilla CSS**, CSS Modules, inline styles, and **shadcn/ui** (`data-slot`, `SHADCN_THEME`, `oklch()`).
+- **React Native (`@autoskel/native`)**: supports **Uniwind** (`className` forwarded to Yoga + `useResolveClassNames` adapter) as well as manual **`StyleSheet.create` / inline styles**.
+- **Core (`@autoskel/core`)**: card chrome detection, block-scoped inline text rect merging, empty-text line synthesis, light/dark/shadcn theme presets, `SkeletonProvider`, `SkeletonRepeat`, and `SkeletonPlaceholder`.
 
-Arsitektur lengkap dan perbandingan pendekatan tersedia di [ARCHITECTURE.md](./ARCHITECTURE.md).
+Full architecture details and trade-off comparisons are available in [ARCHITECTURE.md](./ARCHITECTURE.md).
 
 ## Workspace Packages
 
-| Package | Path | Deskripsi |
+| Package | Path | Description |
 | --- | --- | --- |
-| `@autoskel/core` | `packages/core` | Utilitas netral platform, theme preset, context, dan `SkeletonRepeat` |
-| `@autoskel/web` | `packages/web` | `<AutoSkeleton>` berbasis DOM scanning, `ResizeObserver`, `data-slot` shadcn/ui, dan CSS shimmer/pulse |
-| `@autoskel/native` | `packages/native` | `createNativeAutoSkeleton`, adapter Uniwind, `MeasuredTextBone` (`onLayout`), dan primitive `Skel.*` |
-| `web-demo` | `apps/web-demo` | Demo interaktif Vite + Tailwind CSS v4 + Pure Vanilla CSS (container queries + slider lebar live) |
+| `@autoskel/core` | `packages/core` | Platform-agnostic helpers, theme presets, context, and `SkeletonRepeat` |
+| `@autoskel/web` | `packages/web` | `<AutoSkeleton>` using DOM scanning, `ResizeObserver`, shadcn/ui `data-slot`, and CSS shimmer/pulse |
+| `@autoskel/native` | `packages/native` | `createNativeAutoSkeleton`, Uniwind adapter, `MeasuredTextBone` (`onLayout`), and `Skel.*` primitives |
+| `web-demo` | `apps/web-demo` | Interactive Vite + Tailwind CSS v4 + Pure Vanilla CSS demo (container queries + live width slider) |
 
-## Contoh Singkat
+## Quick Examples
 
 ### React Web (Tailwind / Vanilla CSS / shadcn/ui)
 
@@ -40,7 +40,7 @@ export function Dashboard({ isLoading, items }: Props) {
 }
 ```
 
-### React Native (Uniwind & StyleSheet Manual)
+### React Native (Uniwind & Manual StyleSheet)
 
 ```tsx
 import { useResolveClassNames } from 'uniwind';
@@ -54,7 +54,7 @@ export function FeedScreen({ isLoading }: { isLoading: boolean }) {
       <Skel.View className="flex-col md:flex-row gap-4 p-4 rounded-2xl bg-white">
         <Skel.Image className="w-16 h-16 rounded-full" />
         <Skel.Text skeletonLines={2} className="text-base font-semibold">
-          Judul Produk
+          Product Title
         </Skel.Text>
       </Skel.View>
     </AutoSkeleton>
@@ -66,8 +66,8 @@ export function FeedScreen({ isLoading }: { isLoading: boolean }) {
 
 ```bash
 pnpm install
-pnpm dev:web     # Jalankan demo interaktif
-pnpm build       # Build @autoskel/core, @autoskel/web, @autoskel/native, dan apps/web-demo
-pnpm typecheck   # Typecheck seluruh workspace (jalankan setelah build)
-pnpm test        # Jalankan unit & integration tests (Vitest)
+pnpm dev:web     # Run the interactive web demo
+pnpm build       # Build @autoskel/core, @autoskel/web, @autoskel/native, and apps/web-demo
+pnpm typecheck   # Typecheck the workspace (run after build)
+pnpm test        # Run unit & integration tests (Vitest)
 ```
