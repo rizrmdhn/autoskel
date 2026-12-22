@@ -45,7 +45,7 @@ Components are recognised by their `data-slot` attribute, so cards, avatars, but
 Add the component to your project:
 
 ```bash
-npx shadcn@latest add https://rizrmdhn.github.io/autoskel/r/auto-skeleton.json
+pnpm dlx shadcn@latest add https://rizrmdhn.github.io/autoskel/r/auto-skeleton.json
 ```
 
 This installs the package and creates `components/ui/auto-skeleton.tsx`, which uses your color tokens and draws bones with your own `Skeleton`:
@@ -178,6 +178,40 @@ export function RootHead() {
   );
 }
 ```
+
+## Route Loading States
+
+Next.js `loading.tsx`, a `<Suspense>` fallback and TanStack Router's `pendingComponent` only render while something loads. There is no loading state to pass, so keep `loading` on and use sample data:
+
+```tsx
+// Next.js: app/products/loading.tsx
+import { AutoSkeleton, SkeletonRepeat } from '@rizrmdhn/autoskel-web';
+import { ProductCard, sampleProduct } from '@/components/product-card';
+
+export default function Loading() {
+  return (
+    <AutoSkeleton loading>
+      <SkeletonRepeat count={3} template={<ProductCard product={sampleProduct} />} />
+    </AutoSkeleton>
+  );
+}
+```
+
+```tsx
+// TanStack Router and TanStack Start: src/routes/products.tsx
+export const Route = createFileRoute('/products')({
+  loader: () => getProducts(),
+  pendingMs: 200, // By default nothing is shown for the first second
+  pendingComponent: ProductsPending, // The same JSX as above
+  component: ProductsPage,
+});
+```
+
+In TanStack Start, add the styles to the root route: `head: () => ({ styles: [{ [STYLE_ATTR]: 'true', children: SKELETON_CSS }] })`.
+
+These show when navigating in the browser. When a page is opened directly, React does not run a fallback that was sent by the server, so in Next.js its space stays empty until the content arrives.
+
+The [live demo](https://rizrmdhn.github.io/autoskel/) has complete files for each framework.
 
 ## `<AutoSkeleton>` Props
 

@@ -43,7 +43,7 @@ export function FeedScreen({ isLoading }: { isLoading: boolean }) {
 With Uniwind, add a ready-made component to your project:
 
 ```bash
-npx shadcn@latest add https://rizrmdhn.github.io/autoskel/r/auto-skeleton-native.json
+pnpm dlx shadcn@latest add https://rizrmdhn.github.io/autoskel/r/auto-skeleton-native.json
 ```
 
 This creates `components/ui/auto-skeleton.tsx` with the Uniwind adapter set up and your own `Skeleton` as the bones. Import `AutoSkeleton` and `Skel` from there, with nothing to repeat on each screen.
