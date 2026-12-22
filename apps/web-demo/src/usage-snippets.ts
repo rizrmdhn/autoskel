@@ -50,6 +50,29 @@ export function ProductCard({ product }: { product: Product }) {
 }`,
 };
 
+/** Optional: static parts of a card stay visible. */
+export const KEEP: CodeFile = {
+  title: 'Optional: keep labels and buttons visible',
+  code: `const sampleOrder = { number: '#00000', total: '$000.00' };
+
+export function OrderCard({ isLoading, order = sampleOrder, onRefresh }: OrderCardProps) {
+  return (
+    <AutoSkeleton loading={isLoading}>
+      <article className="card">
+        <h2 data-skeleton="keep">Order details</h2>
+        <button type="button" data-skeleton="keep" onClick={onRefresh}>Refresh</button>
+        <dl>
+          <dt data-skeleton="keep">Order number</dt>
+          <dd>{order.number}</dd>
+          <dt data-skeleton="keep">Total</dt>
+          <dd>{order.total}</dd>
+        </dl>
+      </article>
+    </AutoSkeleton>
+  );
+}`,
+};
+
 export const FRAMEWORKS: UsageGuide[] = [
   {
     id: 'react',

@@ -5,6 +5,7 @@ import { CodeSnippet } from './CodeSnippet';
 import {
   FRAMEWORKS,
   INSTALL,
+  KEEP,
   NATIVE,
   PACKAGE_MANAGERS,
   PRODUCT_CARD,
@@ -71,7 +72,7 @@ export default function CodeView({ tab }: { tab: string }) {
       </TabsList>
       {FRAMEWORKS.map(({ id, note, files }) => (
         <TabsContent key={id} value={id}>
-          {renderSnippets(note, [INSTALL, ...files, PRODUCT_CARD])}
+          {renderSnippets(note, [INSTALL, ...files, PRODUCT_CARD, KEEP])}
         </TabsContent>
       ))}
     </Tabs>

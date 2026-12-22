@@ -20,6 +20,7 @@ import {
 import { Slider } from '@/components/ui/slider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { KeepDemo } from './KeepDemo';
 import { NativeExample } from './NativeExample';
 import { ShadcnDemo } from './ShadcnDemo';
 import { VanillaJsDemo } from './VanillaJsDemo';
@@ -422,6 +423,8 @@ export function App() {
                     <MetricCard key={m.label} {...m} dark={dark} />
                   ))}
                 </div>
+
+                <KeepDemo dark={dark} />
 
                 <div className="flex flex-col gap-2 @xl:flex-row @xl:items-center @xl:justify-between">
                   <div className="min-w-0">
