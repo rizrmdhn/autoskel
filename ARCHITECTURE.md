@@ -70,7 +70,11 @@ Workspace layout in this monorepo:
    - All React component/hook/context modules carry `'use client';` at line 1 so Server Components can import `<AutoSkeleton>`, `<SkeletonRepeat>`, and `<SkeletonPlaceholder>` directly (Next.js still SSRs `'use client'` components!).
    - Pure utility/constant modules (`classify.ts`, `styles.ts`, `types.ts`, `scanner.ts`, and barrel `index.ts`) intentionally omit `'use client'` so Server Components (e.g. `app/layout.tsx`) can import `SKELETON_CSS`, `STYLE_ATTR`, and `SHADCN_THEME` directly.
    - Zero `ref.current` reads/writes during render, primitive-field memoization for `theme` overrides, memoized `SkeletonOverlay`, and byte-identical SSR/hydration markup.
-6. Without React (`@rizrmdhn/autoskel-web/vanilla`):
+6. Partial skeletons (`data-skeleton="keep"`, `cover.ts`):
+   - `opacity` and `inert` on a parent cannot be undone by a child. So when something is kept, its ancestors stay visible and the largest parts next to that path are hidden one by one. Without `keep`, the wrapper is hidden as a whole, as described above.
+   - A card with kept content is not drawn again. Only its hidden header or footer is, inside a transparent frame that clips it to the card's corners.
+   - Cost follows what is kept, not the size of the page: ancestors are visited once, hidden parts are marked at their top element only, the marks are updated only when elements or `data-skeleton` change, and mutations inside kept content are skipped. A `ResizeObserver` on kept elements catches the ones that move other content.
+7. Without React (`@rizrmdhn/autoskel-web/vanilla`):
    - `createSkeleton(element)` shares the scanner and CSS, but has its own small renderer. It never moves the page's nodes: it hides the element's children, appends one overlay, and undoes both on `stop()`.
    - It only imports `@rizrmdhn/autoskel-core/utils`, the part of core without React. A test walks its imports to keep it that way.
 

@@ -148,6 +148,34 @@ The second argument takes `animation`, `colorScheme`, `theme`, `defaultLines`, `
 
 - **React is optional**: package managers do not install it for this entry, and none of it ends up in your bundle. Import from `/vanilla` only: the main `@rizrmdhn/autoskel-web` entry fails without React installed.
 
+## Partial Skeletons
+
+Everything becomes a skeleton by default. When static and loading parts are separate, leave the static part outside:
+
+```tsx
+<h2>Orders</h2>
+<AutoSkeleton loading={isLoading}>...</AutoSkeleton>
+```
+
+When they are mixed in one card, form or table, mark what is already known with `data-skeleton="keep"`. It stays visible and usable:
+
+```tsx
+<AutoSkeleton loading={isLoading}>
+  <Card>
+    <CardTitle data-skeleton="keep">Total revenue</CardTitle>
+    <p>{data?.total ?? '$00,000'}</p>
+    <Button data-skeleton="keep" onClick={refetch}>Refresh</Button>
+  </Card>
+</AutoSkeleton>
+```
+
+- **Sample data**: never keep it, because visitors would see made-up values. The same goes for buttons that need the data.
+- **Where to put it**: on the outermost static element, such as a whole `<thead>`. It covers everything inside. For a button or link, mark the element itself and not its label.
+- **Text next to kept content**: give it its own element, as in `<b data-skeleton="keep">Total</b> <span>{total}</span>`. Loose text is made invisible, but screen readers still read it.
+- **Cost**: kept content is not measured, and changes inside it do not start a new scan. Without `keep`, nothing changes.
+
+It works in vanilla JS and in the skeleton drawn before JavaScript runs too.
+
 ## Custom Bones
 
 `boneComponent` draws every bone with your own component. It has to pass `style` to its element, because that holds the position, size and corners. Color and animation are up to you, and `animation` is ignored:
@@ -243,9 +271,18 @@ The earlier form without `template` still works: children are the placeholder an
 
 ## Hints & Attributes
 
-- `data-skeleton="ignore"`: skip an element and its subtree
+- `data-skeleton="keep"`: leave an element and its subtree visible and usable, see [Partial Skeletons](#partial-skeletons)
+- `data-skeleton="ignore"`: hide an element and its subtree without drawing bones
 - `data-skeleton="card" | "text" | "media" | "control" | "block" | "circle"`: override detected role
 - `data-skeleton-lines="3"`: synthesize placeholder lines for empty text containers
+
+## AI Coding Agents
+
+A short guide for agents, with the rules and common mistakes, is at [llms.txt](https://rizrmdhn.github.io/autoskel/llms.txt). It is also available as a skill:
+
+```bash
+pnpm dlx skills add rizrmdhn/autoskel
+```
 
 ## Contributing
 

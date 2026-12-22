@@ -1,11 +1,13 @@
 name: Deploy Demo to GitHub Pages
 
-# Skipped when a push only changes documentation.
+# Skipped when a push only changes documentation, except for the skill served as llms.txt.
 on:
   push:
     branches: [main]
     paths-ignore:
-      - '**/*.md'
+      - '*.md'
+      - 'apps/**/*.md'
+      - 'packages/**/*.md'
       - '**/LICENSE'
       - 'docs/**'
       - '.github/ISSUE_TEMPLATE/**'

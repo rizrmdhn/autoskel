@@ -4,6 +4,7 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { llmsText } from './llms.ts';
 import { nativeDemo } from './native-demo.ts';
 import { shadcnRegistry } from './registry.ts';
 
@@ -17,6 +18,7 @@ export default defineConfig(({ command }) => ({
     tailwindcss(),
     shadcnRegistry(),
     nativeDemo(),
+    llmsText(),
   ],
   resolve: {
     alias: [

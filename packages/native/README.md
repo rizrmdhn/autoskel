@@ -86,6 +86,24 @@ Without Uniwind or NativeWind, use `StyleSheet.absoluteFill`. For full control o
 
 `Skel.*` primitives also accept `skeletonRole` and `skeletonLines` to override what is detected.
 
+## Partial Skeletons
+
+`skeletonRole="keep"` leaves an element and everything inside it as it is while the rest is loading:
+
+```tsx
+<Skel.View className="gap-2 rounded-2xl bg-white p-4">
+  <Skel.Text skeletonRole="keep">Balance</Skel.Text>
+  <Skel.Text className="text-2xl font-bold">{balance}</Skel.Text>
+  <Skel.Pressable skeletonRole="keep" onPress={refetch}>
+    <Skel.Text>Refresh</Skel.Text>
+  </Skel.Pressable>
+</Skel.View>
+```
+
+- Never keep sample data, or buttons that need the data.
+- A kept button can be pressed when it is written in the same JSX as the `Skel.View` around it. Inside another component it is visible, but touches are blocked.
+- Kept content is mounted again when loading ends, so do not keep a text input.
+
 ## Empty Data
 
 A skeleton needs something to measure. While data is still loading, give it a template:
@@ -107,6 +125,14 @@ This package ships ESM-only (`"type": "module"`). If your React Native Jest setu
     ]
   }
 }
+```
+
+## AI Coding Agents
+
+A short guide for agents, with the rules and common mistakes, is at [llms.txt](https://rizrmdhn.github.io/autoskel/llms.txt). It is also available as a skill:
+
+```bash
+pnpm dlx skills add rizrmdhn/autoskel
 ```
 
 ## Contributing

@@ -1,0 +1,183 @@
+---
+name: autoskel
+description: Add loading skeletons with @rizrmdhn/autoskel-web (React, Next.js, TanStack, shadcn/ui, vanilla JS) or @rizrmdhn/autoskel-native (React Native, Expo, Uniwind). Use when asked to add, replace or fix a loading skeleton in a project that uses or could use autoskel, or when code imports a @rizrmdhn/autoskel package.
+---
+
+# autoskel
+
+> Draws a loading skeleton by measuring the real layout. You render the real component with sample data and pass `loading`. Never write a separate skeleton component, and never guess widths or heights.
+
+## Choose the entry
+
+| Project | Install | Import |
+| --- | --- | --- |
+| React on the web | `@rizrmdhn/autoskel-web` | `AutoSkeleton` from `@rizrmdhn/autoskel-web` |
+| React with shadcn/ui | `pnpm dlx shadcn@latest add https://rizrmdhn.github.io/autoskel/r/auto-skeleton.json` | `AutoSkeleton` from `@/components/ui/auto-skeleton` |
+| No React (plain HTML, Laravel, Rails, Django, Vue, Svelte) | `@rizrmdhn/autoskel-web` | `createSkeleton` from `@rizrmdhn/autoskel-web/vanilla` |
+| React Native or Expo | `@rizrmdhn/autoskel-native` | `AutoSkeleton`, `Skel` from `@rizrmdhn/autoskel-native/react-native` |
+
+Use the project's own package manager. `@rizrmdhn/autoskel-core` is installed automatically: do not add or import it. Without React installed, import only from `/vanilla`.
+
+## React on the web
+
+1. Render the same component while loading and when loaded. Do not return early with a spinner or `null`.
+2. Give it sample data of a realistic length while the real data is missing.
+3. Wrap it in one `<AutoSkeleton loading={...}>`.
+
+```tsx
+import { AutoSkeleton, SkeletonRepeat } from '@rizrmdhn/autoskel-web';
+
+const sampleProduct = { id: 'sample', name: 'Product name here', price: '$000' };
+
+export function ProductList() {
+  const { data: products = [], isPending } = useProducts();
+
+  return (
+    <AutoSkeleton loading={isPending}>
+      <div className="grid grid-cols-3 gap-4">
+        <SkeletonRepeat count={3} template={<ProductCard product={sampleProduct} />}>
+          {products.map((product) => <ProductCard key={product.id} product={product} />)}
+        </SkeletonRepeat>
+      </div>
+    </AutoSkeleton>
+  );
+}
+```
+
+- **One object**: `const user = data ?? sampleUser;`
+- **A list**: `SkeletonRepeat`, as above. If the array can be `undefined`, pass a function: `{() => items.map(...)}`.
+- **Loading flag**: use "no data yet" (`isPending`), not "fetching" (`isFetching`). On a refetch, keep showing the old data.
+- **Only `loading` is required.** Do not add `theme`, `animation` or `colorScheme` unless asked. Without shadcn/ui, a dark page needs `colorScheme="dark"`.
+- **Dialog, Sheet, Popover**: put `AutoSkeleton` inside the content element, not around the root.
+
+## Keep static parts visible
+
+By default everything becomes a skeleton. For text and controls that are known before the data arrives, there are two ways. Prefer the first:
+
+1. **Leave it outside** when static and loading parts are separate, or load at different times.
+
+   ```tsx
+   <h2>Orders</h2>
+   <AutoSkeleton loading={isPending}>...</AutoSkeleton>
+   ```
+
+2. **Mark it with `data-skeleton="keep"`** when they are mixed in one card, form or table.
+
+   ```tsx
+   <AutoSkeleton loading={isPending}>
+     <Card>
+       <CardTitle data-skeleton="keep">Total revenue</CardTitle>
+       <p>{data?.total ?? '$00,000'}</p>
+     </Card>
+   </AutoSkeleton>
+   ```
+
+Rules for `keep`:
+
+- Put it on the outermost static element. It covers everything inside.
+- Never put it on or around sample data, because users would see fake values.
+- Never put it on a button that needs the data, such as Delete or Buy. Kept controls can be clicked while loading.
+- Put it on the whole button or link, not on the label inside.
+- Put loading text next to a kept element in its own element: `<b data-skeleton="keep">Total</b> <span>{total}</span>`.
+
+## Attributes
+
+| Attribute | Effect while loading |
+| --- | --- |
+| `data-skeleton="keep"` | Stays visible and usable |
+| `data-skeleton="ignore"` | Hidden, without a bone |
+| `data-skeleton="block"`, `"circle"`, `"media"`, `"control"` | One bone for the whole element |
+| `data-skeleton="card"`, `"text"` | Treated as a card, or as text |
+| `data-skeleton-lines="3"` | Draws 3 lines in an empty element |
+
+Add these only to fix a wrong result. Cards, images, buttons, inputs, badges and text are detected.
+
+## Next.js, TanStack and SSR
+
+Add the styles to the root layout once, so nothing flashes before JavaScript runs:
+
+```tsx
+import { SKELETON_CSS, STYLE_ATTR } from '@rizrmdhn/autoskel-web/styles';
+
+<style {...{ [STYLE_ATTR]: 'true' }} dangerouslySetInnerHTML={{ __html: SKELETON_CSS }} />
+```
+
+In TanStack Start, use the root route: `head: () => ({ styles: [{ [STYLE_ATTR]: 'true', children: SKELETON_CSS }] })`.
+
+`loading.tsx`, a `<Suspense>` fallback and `pendingComponent` only render while loading, so keep `loading` on and pass only the template:
+
+```tsx
+export default function Loading() {
+  return (
+    <AutoSkeleton loading>
+      <SkeletonRepeat count={3} template={<ProductCard product={sampleProduct} />} />
+    </AutoSkeleton>
+  );
+}
+```
+
+In a Server Component, `boneComponent` and function props need a `'use client'` file.
+
+## Without React
+
+The element must already contain sample content. Always stop in `finally`:
+
+```js
+import { createSkeleton } from '@rizrmdhn/autoskel-web/vanilla';
+
+const profile = document.querySelector('#profile');
+const skeleton = createSkeleton(profile);
+
+skeleton.start();
+try {
+  renderProfile(profile, await fetchProfile());
+} finally {
+  skeleton.stop();
+}
+```
+
+## React Native
+
+There is no DOM to read, so components inside `AutoSkeleton` have to use `Skel.View`, `Skel.Text`, `Skel.Image` and `Skel.Pressable`. Plain React Native elements only work when written directly inside `<AutoSkeleton>`, not inside another component.
+
+```tsx
+import { useResolveClassNames } from 'uniwind';
+import { AutoSkeleton, Skel, createUniwindAdapter } from '@rizrmdhn/autoskel-native/react-native';
+
+// Uniwind only. At module scope, not in a component.
+const uniwind = createUniwindAdapter(useResolveClassNames);
+
+function BalanceCard({ balance }: { balance: string }) {
+  return (
+    <Skel.View className="gap-2 rounded-2xl bg-white p-4">
+      <Skel.Text skeletonRole="keep">Balance</Skel.Text>
+      <Skel.Text className="text-2xl font-bold">{balance}</Skel.Text>
+    </Skel.View>
+  );
+}
+
+<AutoSkeleton loading={isPending} styleAdapter={uniwind}>
+  <BalanceCard balance={data?.balance ?? '$0,000'} />
+</AutoSkeleton>
+```
+
+Use the props `skeletonRole` and `skeletonLines` instead of the `data-` attributes. The values are the same.
+
+## When something looks wrong
+
+| Problem | Cause |
+| --- | --- |
+| Nothing is drawn | The content is empty while loading. Add sample data |
+| Bones are too narrow or too short | The sample data is too short |
+| Sample text shows after loading | `loading` became `false` before the data was set |
+| A React Native component shows its real text | It uses `Text` instead of `Skel.Text` |
+| `Cannot find package 'react'` | Import from `@rizrmdhn/autoskel-web/vanilla` |
+| Bones flash in late on the first page load | `SKELETON_CSS` is missing from the root layout |
+
+## Before you finish
+
+- Remove the old skeleton components and spinners that this replaces.
+- Check that no kept element shows sample data.
+- Check the error state: `loading` must become `false` when the request fails.
+
+More: [web](https://github.com/rizrmdhn/autoskel/blob/main/packages/web/README.md), [React Native](https://github.com/rizrmdhn/autoskel/blob/main/packages/native/README.md), [demo](https://rizrmdhn.github.io/autoskel/).

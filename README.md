@@ -106,6 +106,14 @@ export function FeedScreen({ isLoading }: { isLoading: boolean }) {
 }
 ```
 
+## AI Coding Agents
+
+A short guide for agents, with the rules and common mistakes, is at [llms.txt](https://rizrmdhn.github.io/autoskel/llms.txt). It is also available as a skill:
+
+```bash
+pnpm dlx skills add rizrmdhn/autoskel
+```
+
 ## Documentation
 
 - [`@rizrmdhn/autoskel-web`](./packages/web/README.md): setup, SSR, props and `data-skeleton` hints
