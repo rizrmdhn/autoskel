@@ -28,13 +28,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ShadcnDemo } from './ShadcnDemo';
 
-type DemoTab = 'tailwind' | 'shadcn' | 'vanilla' | 'native';
+type DemoTab = 'tailwind' | 'shadcn' | 'vanilla' | 'vanilla-js' | 'native';
 type PreviewMode = 'full' | 'custom';
 
 const TABS: ReadonlyArray<{ id: DemoTab; label: string }> = [
   { id: 'tailwind', label: 'Tailwind CSS' },
   { id: 'shadcn', label: 'shadcn/ui' },
   { id: 'vanilla', label: 'Vanilla CSS' },
+  { id: 'vanilla-js', label: 'Vanilla JS' },
   { id: 'native', label: 'React Native + Uniwind' },
 ];
 
@@ -212,6 +213,7 @@ function UpgradeCard() {
 
 // Loaded with its tab, because the syntax highlighter is large.
 const NativeExample = lazy(() => import('./NativeExample'));
+const VanillaJsDemo = lazy(() => import('./VanillaJsDemo'));
 
 function getWidthLabel(width: number): string {
   if (width < 576) return 'Mobile';
@@ -515,6 +517,17 @@ export function App() {
                 </section>
               </div>
             </AutoSkeleton>
+          )}
+
+          {tab === 'vanilla-js' && (
+            <Suspense>
+              <VanillaJsDemo
+                loading={loading}
+                animation={animation}
+                colorScheme={colorScheme}
+                onScan={setRects}
+              />
+            </Suspense>
           )}
 
           {tab === 'native' && (

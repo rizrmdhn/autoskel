@@ -22,12 +22,20 @@ export default defineConfig(({ command }) => ({
     alias: [
       { find: /^@\//, replacement: `${path.resolve(dir, 'src')}/` },
       {
+        find: '@rizrmdhn/autoskel-core/utils',
+        replacement: path.resolve(dir, '../../packages/core/src/utils.ts'),
+      },
+      {
         find: '@rizrmdhn/autoskel-core',
         replacement: path.resolve(dir, '../../packages/core/src/index.ts'),
       },
       {
         find: '@rizrmdhn/autoskel-web/styles',
         replacement: path.resolve(dir, '../../packages/web/src/styles.ts'),
+      },
+      {
+        find: '@rizrmdhn/autoskel-web/vanilla',
+        replacement: path.resolve(dir, '../../packages/web/src/vanilla.ts'),
       },
       {
         find: '@rizrmdhn/autoskel-web',
