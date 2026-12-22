@@ -1,10 +1,21 @@
 name: CI
 
+# Skipped when a push or pull request only changes documentation.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - '**/LICENSE'
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
   pull_request:
     branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - '**/LICENSE'
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
   workflow_dispatch:
 
 concurrency:

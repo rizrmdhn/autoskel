@@ -1,8 +1,14 @@
 name: Deploy Demo to GitHub Pages
 
+# Skipped when a push only changes documentation.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - '**/LICENSE'
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
   workflow_dispatch:
 
 permissions:
