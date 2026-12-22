@@ -67,7 +67,9 @@ const EXPECTED_COMPILED_FUNCTIONS: Record<string, string[]> = {
     'ProductCard',
   ],
   'apps/web-demo/src/ShadcnDemo.tsx': ['ShadcnDemo'],
-  'apps/web-demo/src/VanillaJsDemo.tsx': ['VanillaJsDemo', 'VanillaJsCode'],
+  'apps/web-demo/src/CodeSnippet.tsx': ['CodeSnippet'],
+  'apps/web-demo/src/CodeView.tsx': ['CodeView', 'ManagerPicker'],
+  'apps/web-demo/src/VanillaJsDemo.tsx': ['VanillaJsDemo'],
 };
 
 interface CompilerEvent {

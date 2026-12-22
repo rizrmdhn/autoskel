@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { CodeIcon, EyeIcon } from 'lucide-react';
 import {
   AutoSkeleton,
   SkeletonRepeat,
@@ -10,13 +11,6 @@ import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -26,9 +20,12 @@ import {
 import { Slider } from '@/components/ui/slider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { NativeExample } from './NativeExample';
 import { ShadcnDemo } from './ShadcnDemo';
+import { VanillaJsDemo } from './VanillaJsDemo';
 
 type DemoTab = 'tailwind' | 'shadcn' | 'vanilla' | 'vanilla-js' | 'native';
+type View = 'preview' | 'code';
 type PreviewMode = 'full' | 'custom';
 
 const TABS: ReadonlyArray<{ id: DemoTab; label: string }> = [
@@ -211,9 +208,8 @@ function UpgradeCard() {
   );
 }
 
-// Loaded with its tab, because the syntax highlighter is large.
-const NativeExample = lazy(() => import('./NativeExample'));
-const VanillaJsDemo = lazy(() => import('./VanillaJsDemo'));
+// Loaded when opened, because the syntax highlighter is large.
+const CodeView = lazy(() => import('./CodeView'));
 
 function getWidthLabel(width: number): string {
   if (width < 576) return 'Mobile';
@@ -226,6 +222,7 @@ export function App() {
   const [animation, setAnimation] = useState<SkeletonAnimation>('shimmer');
   const [colorScheme, setColorScheme] = useState<SkeletonColorScheme>('light');
   const [tab, setTab] = useState<DemoTab>('tailwind');
+  const [view, setView] = useState<View>('preview');
   const [previewMode, setPreviewMode] = useState<PreviewMode>('full');
   const [customWidth, setCustomWidth] = useState<number>(720);
   const [rects, setRects] = useState<SkeletonRect[]>([]);
@@ -261,6 +258,10 @@ export function App() {
   const widthLabel =
     previewMode === 'full' ? 'Full' : `${customWidth}px • ${getWidthLabel(customWidth)}`;
 
+  // The native demo has its own controls inside its frame.
+  const hasControls = view === 'preview' && tab !== 'native';
+  const isResized = hasControls && previewMode === 'custom';
+
   return (
     <div className="min-h-screen overflow-x-hidden">
       <Tabs
@@ -281,27 +282,6 @@ export function App() {
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Button
-              variant={loading ? 'default' : 'secondary'}
-              onClick={() => setLoading((v) => !v)}
-            >
-              {loading ? 'Mode: Skeleton (Loading)' : 'Mode: Live Content'}
-            </Button>
-
-            <Select
-              value={animation}
-              onValueChange={(next) => setAnimation(next as SkeletonAnimation)}
-            >
-              <SelectTrigger aria-label="Animation">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent position="popper">
-                <SelectItem value="shimmer">Shimmer</SelectItem>
-                <SelectItem value="pulse">Pulse</SelectItem>
-                <SelectItem value="none">Static</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Button
               variant="outline"
               onClick={() => setColorScheme((s) => (s === 'light' ? 'dark' : 'light'))}
             >
@@ -310,18 +290,55 @@ export function App() {
           </div>
         </header>
 
-        {/* Controls Bar */}
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <TabsList className="max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto">
-            {TABS.map(({ id, label }) => (
-              <TabsTrigger key={id} value={id} className="flex-none px-3 py-1">
-                {label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+        <TabsList className="max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto">
+          {TABS.map(({ id, label }) => (
+            <TabsTrigger key={id} value={id} className="flex-none px-3 py-1">
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
-          {tab !== 'native' && (
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            spacing={0}
+            aria-label="View"
+            value={view}
+            onValueChange={(next) => next && setView(next as View)}
+          >
+            <ToggleGroupItem value="preview">
+              <EyeIcon />
+              Preview
+            </ToggleGroupItem>
+            <ToggleGroupItem value="code">
+              <CodeIcon />
+              Code
+            </ToggleGroupItem>
+          </ToggleGroup>
+
+          {hasControls && (
             <div className="flex flex-wrap items-center gap-3">
+              <Button
+                variant={loading ? 'default' : 'secondary'}
+                onClick={() => setLoading((v) => !v)}
+              >
+                {loading ? 'Mode: Skeleton (Loading)' : 'Mode: Live Content'}
+              </Button>
+
+              <Select
+                value={animation}
+                onValueChange={(next) => setAnimation(next as SkeletonAnimation)}
+              >
+                <SelectTrigger aria-label="Animation">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent position="popper">
+                  <SelectItem value="shimmer">Shimmer</SelectItem>
+                  <SelectItem value="pulse">Pulse</SelectItem>
+                  <SelectItem value="none">Static</SelectItem>
+                </SelectContent>
+              </Select>
               <ToggleGroup
                 type="single"
                 variant="outline"
@@ -358,7 +375,7 @@ export function App() {
         </div>
 
         {/* Live Scan Inspector */}
-        {tab !== 'native' && (
+        {hasControls && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border px-4 py-2.5 text-xs text-muted-foreground">
             <strong className="text-foreground">DOM Scanner Inspector:</strong>
             <span>Cards: <b>{stats.card}</b></span>
@@ -375,18 +392,24 @@ export function App() {
           value={tab}
           className={cn(
             '@container mx-auto w-full',
-            previewMode === 'custom' && 'rounded-2xl border border-dashed p-3 sm:p-4',
+            isResized && 'rounded-2xl border border-dashed p-3 sm:p-4',
           )}
-          style={previewMode === 'custom' ? { maxWidth: `${customWidth}px` } : undefined}
+          style={isResized ? { maxWidth: `${customWidth}px` } : undefined}
         >
-          {previewMode === 'custom' && tab !== 'native' && (
+          {isResized && (
             <div className="mb-3 flex items-center justify-between text-xs font-medium text-muted-foreground">
               <span>Container Preview</span>
               <span className="tabular-nums">{widthLabel}</span>
             </div>
           )}
 
-          {tab === 'tailwind' && (
+          {view === 'code' && (
+            <Suspense>
+              <CodeView tab={tab} />
+            </Suspense>
+          )}
+
+          {view === 'preview' && tab === 'tailwind' && (
             <AutoSkeleton
               loading={loading}
               animation={animation}
@@ -439,11 +462,11 @@ export function App() {
             </AutoSkeleton>
           )}
 
-          {tab === 'shadcn' && (
+          {view === 'preview' && tab === 'shadcn' && (
             <ShadcnDemo loading={loading} animation={animation} onScan={setRects} />
           )}
 
-          {tab === 'vanilla' && (
+          {view === 'preview' && tab === 'vanilla' && (
             <AutoSkeleton
               loading={loading}
               animation={animation}
@@ -519,32 +542,16 @@ export function App() {
             </AutoSkeleton>
           )}
 
-          {tab === 'vanilla-js' && (
-            <Suspense>
-              <VanillaJsDemo
-                loading={loading}
-                animation={animation}
-                colorScheme={colorScheme}
-                onScan={setRects}
-              />
-            </Suspense>
+          {view === 'preview' && tab === 'vanilla-js' && (
+            <VanillaJsDemo
+              loading={loading}
+              animation={animation}
+              colorScheme={colorScheme}
+              onScan={setRects}
+            />
           )}
 
-          {tab === 'native' && (
-            <Card>
-              <CardHeader>
-                <CardTitle>React Native + Uniwind / StyleSheet Usage</CardTitle>
-                <CardDescription>
-                  Container <code>View</code> elements preserve Uniwind <code>className</code> and manual <code>style</code> so Yoga handles responsive layout natively. Use <code>Skel.*</code> inside custom components without a Babel plugin.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Suspense>
-                  <NativeExample />
-                </Suspense>
-              </CardContent>
-            </Card>
-          )}
+          {view === 'preview' && tab === 'native' && <NativeExample />}
         </TabsContent>
       </Tabs>
     </div>
