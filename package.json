@@ -12,22 +12,23 @@
     "test:compiler": "vitest run tests/react-compiler.test.ts",
     "verify:pack": "node scripts/verify-pack.mjs",
     "release": "node scripts/release.mjs",
+    "pack:packages": "node scripts/pack.mjs",
     "publish:packages": "node scripts/publish.mjs",
     "dev:web": "pnpm --filter web-demo dev"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.6",
-    "@babel/core": "^7.29.21",
-    "@babel/plugin-syntax-typescript": "^7.29.17",
+    "@babel/core": "^7.28.0",
+    "@babel/plugin-syntax-typescript": "^7.27.0",
     "@testing-library/react": "^16.3.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "babel-plugin-react-compiler": "^1.0.0",
-    "happy-dom": "^17.4.4",
+    "happy-dom": "^21.0.4",
     "publint": "^0.3.25",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "typescript": "^5.8.3",
-    "vitest": "^3.1.2"
+    "vitest": "^4.1.12"
   }
 }

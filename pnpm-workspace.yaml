@@ -4,3 +4,7 @@ packages:
 
 allowBuilds:
   esbuild: true
+
+# Wait 7 days before using a new version of a dependency. Compromised releases
+# are usually found and removed within days.
+minimumReleaseAge: 10080
