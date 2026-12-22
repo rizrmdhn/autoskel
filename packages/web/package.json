@@ -1,11 +1,13 @@
 {
   "name": "@rizrmdhn/autoskel-web",
   "version": "0.4.1",
-  "description": "DOM-scanned layout-preserving auto-skeleton generator for React Web, Tailwind CSS, Vanilla CSS, shadcn/ui, and SSR.",
+  "description": "DOM-scanned layout-preserving auto-skeleton generator for React Web and vanilla JS, with Tailwind CSS, Vanilla CSS, shadcn/ui, and SSR.",
   "keywords": [
     "skeleton",
     "auto-skeleton",
     "react",
+    "vanilla-js",
+    "javascript",
     "loading",
     "shimmer",
     "tailwind",
@@ -44,6 +46,10 @@
       "types": "./dist/styles.d.ts",
       "import": "./dist/styles.js"
     },
+    "./vanilla": {
+      "types": "./dist/vanilla.d.ts",
+      "import": "./dist/vanilla.js"
+    },
     "./package.json": "./package.json"
   },
   "files": ["dist", "README.md", "LICENSE"],
@@ -57,5 +63,13 @@
   "peerDependencies": {
     "react": ">=18.0.0",
     "react-dom": ">=18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
   }
 }

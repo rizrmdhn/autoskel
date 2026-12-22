@@ -1,6 +1,6 @@
 # @rizrmdhn/autoskel-web
 
-DOM-scanned, layout-preserving auto-skeleton generator for React Web. Reads real layout and responsive breakpoints directly from the browser (`getBoundingClientRect`, `getComputedStyle`, `Range.getClientRects`) with zero CSS or Tailwind parser.
+DOM-scanned, layout-preserving auto-skeleton generator for React Web and [vanilla JS](#vanilla-js). Reads real layout and responsive breakpoints directly from the browser (`getBoundingClientRect`, `getComputedStyle`, `Range.getClientRects`) with zero CSS or Tailwind parser.
 
 Supports **Tailwind CSS**, **Vanilla CSS**, CSS Modules, inline styles, **shadcn/ui** (`data-slot`, `SHADCN_THEME`, `oklch()`), **SSR / Next.js App Router / Streaming SSR**, and **React Compiler**.
 
@@ -103,6 +103,50 @@ export function ProfileCard({ user, isLoading }: Props) {
 - **Dialog, Sheet, Popover**: these render outside the page tree. Put `<AutoSkeleton>` inside `<DialogContent>`, not around `<Dialog>`.
 - **Built-in shimmer**: remove `boneComponent` from that file.
 - **Changing one color**: pass `theme={{ ...SHADCN_THEME, baseColor: 'var(--accent)' }}`.
+
+## Vanilla JS
+
+`createSkeleton` from `@rizrmdhn/autoskel-web/vanilla` does the same without React, for plain HTML, server-rendered pages (Laravel, Rails, Django, WordPress) or another framework:
+
+```html
+<div id="profile">
+  <!-- Sample content of a realistic length, so the skeleton gets the right size -->
+  <article class="card">
+    <img src="/avatar-placeholder.png" alt="" width="48" height="48" />
+    <h3>Full name</h3>
+    <p>A short bio about this person.</p>
+  </article>
+</div>
+```
+
+```js
+import { createSkeleton } from '@rizrmdhn/autoskel-web/vanilla';
+
+const profile = document.querySelector('#profile');
+const skeleton = createSkeleton(profile);
+
+skeleton.start();
+
+try {
+  const response = await fetch('/api/profile');
+  renderProfile(profile, await response.json());
+} finally {
+  skeleton.stop();
+}
+```
+
+`start()` hides the content and draws the skeleton, `stop()` puts everything back. Both can be called more than once, and the content can be replaced while loading.
+
+The second argument takes `animation`, `colorScheme`, `theme`, `defaultLines`, `ariaLabel` and `onScan`, which work like the [props](#autoskeleton-props) below. The `data-skeleton` [hints](#hints--attributes) work too.
+
+- **Which element**: use a wrapper around the content. While loading, the skeleton is added as its last child, so avoid one whose CSS styles `:last-child`.
+- **Sample content flashes before the script runs**: add `data-autoskel-cloak` to the element and this rule to your CSS. The attribute is removed by `start()` and `stop()`.
+
+  ```css
+  [data-autoskel-cloak] { visibility: hidden; }
+  ```
+
+- **React is optional**: package managers do not install it for this entry, and none of it ends up in your bundle.
 
 ## Custom Bones
 

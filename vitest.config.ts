@@ -8,12 +8,20 @@ export default defineConfig({
   resolve: {
     alias: [
       {
+        find: '@rizrmdhn/autoskel-core/utils',
+        replacement: path.resolve(rootDir, 'packages/core/src/utils.ts'),
+      },
+      {
         find: '@rizrmdhn/autoskel-core',
         replacement: path.resolve(rootDir, 'packages/core/src/index.ts'),
       },
       {
         find: '@rizrmdhn/autoskel-web/styles',
         replacement: path.resolve(rootDir, 'packages/web/src/styles.ts'),
+      },
+      {
+        find: '@rizrmdhn/autoskel-web/vanilla',
+        replacement: path.resolve(rootDir, 'packages/web/src/vanilla.ts'),
       },
       {
         find: '@rizrmdhn/autoskel-web',

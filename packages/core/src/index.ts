@@ -1,30 +1,4 @@
-export type {
-  ChromeDescriptor,
-  ClassNameResolver,
-  RawTextRect,
-  SkeletonAnimation,
-  SkeletonCardSection,
-  SkeletonColorScheme,
-  SkeletonConfig,
-  SkeletonRect,
-  SkeletonRole,
-  SkeletonSurface,
-  SkeletonTheme,
-  StyleObject,
-} from './types.js';
-
-export {
-  DEFAULT_DARK_THEME,
-  DEFAULT_LIGHT_THEME,
-  SHADCN_THEME,
-  areSkeletonRectsEqual,
-  hasCardChrome,
-  isTransparentColor,
-  mergeInlineTextRects,
-  parseSkeletonRole,
-  resolveTheme,
-  synthesizeTextLines,
-} from './classify.js';
+export * from './utils.js';
 
 export {
   DEFAULT_SKELETON_CONFIG,

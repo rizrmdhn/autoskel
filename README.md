@@ -9,6 +9,7 @@ Cross-platform auto-skeleton generator that reads layout and responsive breakpoi
 
 - **Live Demo**: [rizrmdhn.github.io/autoskel](https://rizrmdhn.github.io/autoskel/)
 - **React Web (`@rizrmdhn/autoskel-web`)**: supports **Tailwind CSS**, **Vanilla CSS**, CSS Modules, inline styles, and **shadcn/ui** (`data-slot`, `SHADCN_THEME`, `oklch()`), plus **SSR / Next.js App Router** (`'use client'` on component modules, `@rizrmdhn/autoskel-web/styles` for zero-FOUC server styling) and **React Compiler** compatibility.
+- **Vanilla JS (`@rizrmdhn/autoskel-web/vanilla`)**: `createSkeleton(element)` with `start()` and `stop()`, for plain HTML and server-rendered pages. React is not needed.
 - **React Native (`@rizrmdhn/autoskel-native`)**: supports **Uniwind** (`className` forwarded to Yoga + hook-safe `styleAdapter` wrapping `useResolveClassNames`) as well as manual **`StyleSheet.create` / inline styles**, with a single shared `Animated.Value` driver across all bones.
 - **Core (`@rizrmdhn/autoskel-core`)**: card chrome detection, block-scoped inline text rect merging, rect equality diffing (`areSkeletonRectsEqual`), empty-text line synthesis, light/dark/shadcn theme presets, split `SkeletonLoadingContext` / `SkeletonContext`, `SkeletonRepeat` (repeats a `template` while loading), and `SkeletonPlaceholder`.
 
@@ -21,7 +22,7 @@ Full architecture details and trade-off comparisons are available in [ARCHITECTU
 | `@rizrmdhn/autoskel-core` | `packages/core` | Platform-agnostic helpers, theme presets, context, and `SkeletonRepeat` |
 | `@rizrmdhn/autoskel-web` | `packages/web` | `<AutoSkeleton>` using DOM scanning, `ResizeObserver`, shadcn/ui `data-slot`, and CSS shimmer/pulse |
 | `@rizrmdhn/autoskel-native` | `packages/native` | `createNativeAutoSkeleton`, Uniwind adapter, `MeasuredTextBone` (`onLayout`), and `Skel.*` primitives |
-| `web-demo` | `apps/web-demo` | Interactive Vite demo with Tailwind CSS v4, shadcn/ui and Vanilla CSS (container queries + live width slider) |
+| `web-demo` | `apps/web-demo` | Interactive Vite demo with Tailwind CSS v4, shadcn/ui, Vanilla CSS and Vanilla JS (container queries + live width slider) |
 | `native-demo` | `apps/native-demo` | Expo demo with plain `StyleSheet`, Uniwind and `Skel.*` components |
 
 ## Install
@@ -66,6 +67,21 @@ import { SKELETON_CSS, STYLE_ATTR } from '@rizrmdhn/autoskel-web/styles';
 
 <style {...{ [STYLE_ATTR]: 'true' }} dangerouslySetInnerHTML={{ __html: SKELETON_CSS }} />
 ```
+
+### Vanilla JS (no React)
+
+```js
+import { createSkeleton } from '@rizrmdhn/autoskel-web/vanilla';
+
+const profile = document.querySelector('#profile'); // Contains sample content
+const skeleton = createSkeleton(profile);
+
+skeleton.start();
+renderProfile(profile, await fetchProfile());
+skeleton.stop();
+```
+
+See [Vanilla JS](./packages/web/README.md#vanilla-js) for the options.
 
 ### React Native (Uniwind & Manual StyleSheet)
 

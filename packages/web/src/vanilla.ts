@@ -1,0 +1,331 @@
+import {
+  areSkeletonRectsEqual,
+  resolveTheme,
+  SHADCN_THEME,
+  type SkeletonAnimation,
+  type SkeletonColorScheme,
+  type SkeletonRect,
+  type SkeletonSurface,
+  type SkeletonTheme,
+} from '@rizrmdhn/autoskel-core/utils';
+import { scanDomForSkeleton } from './scanner.js';
+import { ensureSkeletonStyles } from './styles.js';
+
+export { DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME, SHADCN_THEME } from '@rizrmdhn/autoskel-core/utils';
+export type {
+  SkeletonAnimation,
+  SkeletonColorScheme,
+  SkeletonRect,
+  SkeletonTheme,
+} from '@rizrmdhn/autoskel-core/utils';
+
+export interface CreateSkeletonOptions {
+  /** @default 'shimmer' */
+  animation?: SkeletonAnimation;
+  /** Preset that `theme` builds on. @default 'light' */
+  colorScheme?: SkeletonColorScheme;
+  /** Overrides on top of the preset. With shadcn/ui, use `SHADCN_THEME`. */
+  theme?: Partial<SkeletonTheme>;
+  /** Lines to draw for text elements that are empty. @default 1 */
+  defaultLines?: number;
+  /** Announced by screen readers while loading. @default 'Loading content' */
+  ariaLabel?: string;
+  /** Called after every scan whose result changed, and with an empty list on `stop()`. */
+  onScan?: (rects: SkeletonRect[]) => void;
+}
+
+export interface Skeleton {
+  /** Hide the content and draw the skeleton over it. Does nothing if already started. */
+  start(): void;
+  /** Remove the skeleton and show the content. Does nothing if already stopped. */
+  stop(): void;
+}
+
+/** Hides the content until `start()` or `stop()`, with a CSS rule from the page. */
+const CLOAK_ATTR = 'data-autoskel-cloak';
+/** Marks children made `inert` here, so one the page set itself is left alone. */
+const INERT_ATTR = 'data-autoskel-inert';
+const OVERLAY_CLASS = 'autoskel-overlay';
+
+/** The skeleton running on each element, so a second one takes over instead of stacking. */
+const running = new WeakMap<HTMLElement, Skeleton>();
+
+/**
+ * Draws a skeleton that matches the layout of an element's content, without React.
+ *
+ * The element needs sample content of a realistic length to measure. Replacing it
+ * while loading is fine, the skeleton follows.
+ *
+ * ```ts
+ * const skeleton = createSkeleton(document.querySelector('#profile'));
+ * skeleton.start();
+ * render(await fetchProfile());
+ * skeleton.stop();
+ * ```
+ */
+export function createSkeleton(
+  element: HTMLElement | null,
+  options: CreateSkeletonOptions = {},
+): Skeleton {
+  if (!element) {
+    throw new TypeError('createSkeleton: the element was not found.');
+  }
+  const host = element;
+  let teardown: (() => void) | null = null;
+
+  const skeleton: Skeleton = {
+    start() {
+      if (teardown) return;
+      running.get(host)?.stop();
+      running.set(host, skeleton);
+      host.removeAttribute(CLOAK_ATTR);
+      teardown = mountSkeleton(host, options);
+    },
+    stop() {
+      host.removeAttribute(CLOAK_ATTR);
+      if (!teardown) return;
+      const run = teardown;
+      teardown = null;
+      running.delete(host);
+      run();
+    },
+  };
+  return skeleton;
+}
+
+function mountSkeleton(host: HTMLElement, options: CreateSkeletonOptions): () => void {
+  const { animation = 'shimmer', colorScheme = 'light', theme, defaultLines = 1, onScan } = options;
+
+  const resolvedTheme = resolveTheme(colorScheme, theme);
+  // SHADCN_THEME only names the defaults, so a tinted shadcn card still keeps its color.
+  const isCustom = (key: 'baseColor' | 'cardBackgroundColor' | 'cardBorderColor') =>
+    theme?.[key] !== undefined && theme[key] !== SHADCN_THEME[key];
+  const keepBoneColor = isCustom('baseColor');
+  const themedBackground = isCustom('cardBackgroundColor');
+  const themedBorder = isCustom('cardBorderColor');
+  const boneClass = animation === 'none' ? 'autoskel-bone' : `autoskel-bone autoskel-${animation}`;
+
+  ensureSkeletonStyles();
+
+  const overlay = document.createElement('div');
+  overlay.className = OVERLAY_CLASS;
+  overlay.setAttribute('aria-hidden', 'true');
+  overlay.setAttribute('data-skeleton', 'ignore');
+  const vars = {
+    '--autoskel-base': resolvedTheme.baseColor,
+    '--autoskel-highlight': resolvedTheme.highlightColor,
+    '--autoskel-card-bg': resolvedTheme.cardBackgroundColor,
+    '--autoskel-card-border': resolvedTheme.cardBorderColor,
+    '--autoskel-duration': `${resolvedTheme.animationDurationMs}ms`,
+    // Never visible: lets the scan read the bone color with `var()` resolved.
+    'outline-color': 'var(--autoskel-base)',
+  };
+  for (const [name, value] of Object.entries(vars)) overlay.style.setProperty(name, value);
+
+  const restoreAttributes = setAttributes(host, {
+    'aria-busy': 'true',
+    role: 'status',
+    'aria-label': options.ariaLabel ?? 'Loading content',
+  });
+  const { position } = window.getComputedStyle(host);
+  host.classList.add('autoskel-host');
+  if (!position || position === 'static') host.classList.add('autoskel-host-static');
+
+  /** Runs again when the page replaces the content while loading. */
+  function coverContent(): void {
+    for (const child of Array.from(host.children)) {
+      if (child === overlay) continue;
+      // A copy of the overlay, left by `innerHTML +=`.
+      if (child.classList.contains(OVERLAY_CLASS)) {
+        child.remove();
+      } else if (!child.hasAttribute('inert')) {
+        child.setAttribute('inert', '');
+        child.setAttribute(INERT_ATTR, '');
+        covered.add(child);
+      }
+    }
+    if (host.lastElementChild !== overlay) host.append(overlay);
+  }
+  const covered = new Set<Element>();
+  coverContent();
+
+  let rects: SkeletonRect[] = [];
+  const scan = () => {
+    // Rects start at the border edge of the host, absolute children inside its border.
+    const { borderLeftWidth, borderTopWidth } = window.getComputedStyle(host);
+    const left = host.scrollLeft - (parseFloat(borderLeftWidth) || 0);
+    const top = host.scrollTop - (parseFloat(borderTopWidth) || 0);
+    overlay.style.inset = `${top}px ${-host.scrollLeft}px ${-host.scrollTop}px ${left}px`;
+
+    const scanned = scanDomForSkeleton(host, {
+      defaultLines,
+      defaultRadius: resolvedTheme.borderRadius,
+      boneColor: themedBackground ? undefined : window.getComputedStyle(overlay).outlineColor,
+      keepBoneColor,
+    });
+    if (areSkeletonRectsEqual(rects, scanned)) return;
+    rects = scanned;
+    drawRects(overlay, scanned, { boneClass, themedBackground, themedBorder });
+    onScan?.(scanned);
+  };
+  scan();
+
+  let frame: number | null = null;
+  const scheduleScan = () => {
+    frame ??= window.requestAnimationFrame(() => {
+      frame = null;
+      scan();
+    });
+  };
+
+  const isOwnChange = ({ target, addedNodes, removedNodes }: MutationRecord) =>
+    overlay.contains(target) ||
+    (addedNodes.length + removedNodes.length > 0 &&
+      [...addedNodes, ...removedNodes].every((node) => node === overlay));
+
+  const contentObserver = new MutationObserver((records) => {
+    if (records.every(isOwnChange) && overlay.parentNode === host) return;
+    coverContent();
+    scheduleScan();
+  });
+  contentObserver.observe(host, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ['class', 'style', 'data-skeleton', 'data-skeleton-lines'],
+  });
+
+  // Cards keep their computed colors, so read them again when the page theme changes.
+  const pageObserver = new MutationObserver(scheduleScan);
+  for (const target of [document.documentElement, document.body]) {
+    pageObserver.observe(target, {
+      attributes: true,
+      attributeFilter: ['class', 'data-theme', 'style'],
+    });
+  }
+  const darkQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
+  darkQuery?.addEventListener?.('change', scheduleScan);
+
+  const resizeObserver =
+    typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleScan);
+  resizeObserver?.observe(host);
+
+  document.fonts?.ready.then(() => {
+    if (overlay.isConnected) scheduleScan();
+  });
+  host.addEventListener('transitionend', scheduleScan);
+  host.addEventListener('scroll', scheduleScan);
+  host.addEventListener('load', scheduleScan, true);
+  window.addEventListener('resize', scheduleScan);
+
+  return () => {
+    if (frame !== null) window.cancelAnimationFrame(frame);
+    contentObserver.disconnect();
+    pageObserver.disconnect();
+    resizeObserver?.disconnect();
+    darkQuery?.removeEventListener?.('change', scheduleScan);
+    host.removeEventListener('transitionend', scheduleScan);
+    host.removeEventListener('scroll', scheduleScan);
+    host.removeEventListener('load', scheduleScan, true);
+    window.removeEventListener('resize', scheduleScan);
+
+    for (const child of [...covered, ...Array.from(host.children)]) {
+      if (child.classList.contains(OVERLAY_CLASS)) {
+        child.remove();
+      } else if (child.hasAttribute(INERT_ATTR)) {
+        child.removeAttribute('inert');
+        child.removeAttribute(INERT_ATTR);
+      }
+    }
+    overlay.remove();
+    host.classList.remove('autoskel-host', 'autoskel-host-static');
+    if (!host.classList.length) host.removeAttribute('class');
+    restoreAttributes();
+    if (rects.length > 0) onScan?.([]);
+  };
+}
+
+/** Sets attributes and returns a function that puts the previous values back. */
+function setAttributes(el: Element, attributes: Record<string, string>): () => void {
+  const previous = Object.keys(attributes).map((name) => [name, el.getAttribute(name)] as const);
+  for (const [name, value] of Object.entries(attributes)) el.setAttribute(name, value);
+  return () => {
+    for (const [name, value] of previous) {
+      if (value === null) el.removeAttribute(name);
+      else el.setAttribute(name, value);
+    }
+  };
+}
+
+interface DrawOptions {
+  boneClass: string;
+  /** Draw every card in the theme's color instead of its own. */
+  themedBackground: boolean;
+  themedBorder: boolean;
+}
+
+/** Updates elements in place, so a rescan does not restart the shimmer. */
+function drawRects(overlay: HTMLElement, rects: SkeletonRect[], options: DrawOptions): void {
+  const { boneClass, themedBackground, themedBorder } = options;
+
+  const drawSurface = (el: HTMLElement, surface: SkeletonSurface) => {
+    if (!themedBackground) {
+      el.style.backgroundColor = surface.backgroundColor ?? '';
+      el.style.backgroundImage = surface.backgroundImage ?? '';
+    }
+    if (!themedBorder) el.style.borderColor = surface.borderColor ?? '';
+    el.style.borderWidth = surface.borderWidths?.map((width) => `${width}px`).join(' ') ?? '0';
+  };
+
+  rects.forEach((rect, index) => {
+    const isCard = rect.role === 'card';
+    const el = resetChild(overlay, index, isCard ? 'autoskel-card' : boneClass);
+    el.setAttribute('data-skeleton-role', rect.role);
+    place(el, rect, rect.x, rect.y);
+    el.style.borderRadius =
+      typeof rect.borderRadius === 'number' ? `${rect.borderRadius}px` : rect.borderRadius;
+    el.style.zIndex = String(rect.zIndex);
+
+    const sections = (isCard && rect.sections) || [];
+    if (isCard) {
+      drawSurface(el, rect);
+      const [borderTop, , , borderLeft] = rect.borderWidths ?? [0, 0, 0, 0];
+      sections.forEach((section, sectionIndex) => {
+        const sectionEl = resetChild(el, sectionIndex, 'autoskel-card-section');
+        // Absolute children start inside the card's border.
+        place(sectionEl, section, section.x - borderLeft, section.y - borderTop);
+        drawSurface(sectionEl, section);
+      });
+    } else {
+      el.style.backgroundColor = rect.backgroundColor ?? '';
+      if (rect.highlightColor) el.style.setProperty('--autoskel-highlight', rect.highlightColor);
+    }
+    trimChildren(el, sections.length);
+  });
+  trimChildren(overlay, rects.length);
+}
+
+function resetChild(parent: HTMLElement, index: number, className: string): HTMLElement {
+  const existing = parent.children[index] as HTMLElement | undefined;
+  const el = existing ?? parent.appendChild(document.createElement('div'));
+  if (el.className !== className) el.className = className;
+  el.style.cssText = '';
+  return el;
+}
+
+function trimChildren(parent: HTMLElement, length: number): void {
+  while (parent.children.length > length) parent.lastElementChild?.remove();
+}
+
+function place(
+  el: HTMLElement,
+  size: { width: number; height: number },
+  left: number,
+  top: number,
+): void {
+  el.style.left = `${left}px`;
+  el.style.top = `${top}px`;
+  el.style.width = `${size.width}px`;
+  el.style.height = `${size.height}px`;
+}

@@ -70,6 +70,9 @@ Workspace layout in this monorepo:
    - All React component/hook/context modules carry `'use client';` at line 1 so Server Components can import `<AutoSkeleton>`, `<SkeletonRepeat>`, and `<SkeletonPlaceholder>` directly (Next.js still SSRs `'use client'` components!).
    - Pure utility/constant modules (`classify.ts`, `styles.ts`, `types.ts`, `scanner.ts`, and barrel `index.ts`) intentionally omit `'use client'` so Server Components (e.g. `app/layout.tsx`) can import `SKELETON_CSS`, `STYLE_ATTR`, and `SHADCN_THEME` directly.
    - Zero `ref.current` reads/writes during render, primitive-field memoization for `theme` overrides, memoized `SkeletonOverlay`, and byte-identical SSR/hydration markup.
+6. Without React (`@rizrmdhn/autoskel-web/vanilla`):
+   - `createSkeleton(element)` shares the scanner and CSS, but has its own small renderer. It never moves the page's nodes: it hides the element's children, appends one overlay, and undoes both on `stop()`.
+   - It only imports `@rizrmdhn/autoskel-core/utils`, the part of core without React. A test walks its imports to keep it that way.
 
 ---
 

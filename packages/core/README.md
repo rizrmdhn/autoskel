@@ -16,6 +16,8 @@ pnpm add @rizrmdhn/autoskel-core
 - **Themes**: `DEFAULT_LIGHT_THEME`, `DEFAULT_DARK_THEME`, `SHADCN_THEME`, `resolveTheme`
 - **Context & components**: `SkeletonProvider`, `SkeletonContext`, `SkeletonLoadingContext`, `useSkeleton`, `useSkeletonLoading`, `SkeletonRepeat`, `SkeletonPlaceholder`
 
+The first two are also available from `@rizrmdhn/autoskel-core/utils`, which does not import React.
+
 ## Links
 
 - Live demo: https://rizrmdhn.github.io/autoskel/

@@ -7,7 +7,7 @@ import {
   type RawTextRect,
   type SkeletonRect,
   type SkeletonSurface,
-} from '@rizrmdhn/autoskel-core';
+} from '@rizrmdhn/autoskel-core/utils';
 import { blend, isColoredSurface, looksAlike, parseColor, type ParsedColor } from './color.js';
 
 export interface ScanOptions {
@@ -640,6 +640,9 @@ export function scanDomForSkeleton(
     boneTint = outerBoneTint;
   }
 
+  // The container is not drawn, but its own background is still behind the bones.
+  const containerStyle = window.getComputedStyle(container);
+  enterSurface(readSurface(containerStyle), containerStyle.color);
   walkElement(container, true, 'g-root');
 
   const mergedTextBones = mergeInlineTextRects(rawTextRects, 'text');

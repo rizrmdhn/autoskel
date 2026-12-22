@@ -32,6 +32,23 @@ export const SKELETON_CSS = `
   -webkit-user-select: none;
 }
 
+/* Added by createSkeleton() to an element it does not own, only while loading. */
+.autoskel-host {
+  -webkit-text-fill-color: transparent;
+}
+
+.autoskel-host-static {
+  position: relative !important;
+}
+
+.autoskel-host > :not(.autoskel-overlay) {
+  opacity: 0 !important;
+  transition: none !important;
+  pointer-events: none !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 .autoskel-overlay {
   position: absolute;
   inset: 0;
