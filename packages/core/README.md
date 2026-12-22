@@ -21,6 +21,10 @@ pnpm add @rizrmdhn/autoskel-core
 - Live demo: https://rizrmdhn.github.io/autoskel/
 - Repository: https://github.com/rizrmdhn/autoskel
 
+## Contributing
+
+Bug reports and pull requests are welcome. See [CONTRIBUTING.md](https://github.com/rizrmdhn/autoskel/blob/main/CONTRIBUTING.md).
+
 ## License
 
 MIT © Noor Rizki Ramadhan

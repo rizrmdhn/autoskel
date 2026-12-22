@@ -82,6 +82,10 @@ A skeleton needs something to measure. While data is still loading, give it a te
 - `data-skeleton="card" | "text" | "media" | "control" | "block" | "circle"`: override detected role
 - `data-skeleton-lines="3"`: synthesize placeholder lines for empty text containers
 
+## Contributing
+
+Bug reports and pull requests are welcome. See [CONTRIBUTING.md](https://github.com/rizrmdhn/autoskel/blob/main/CONTRIBUTING.md).
+
 ## License
 
 MIT © Noor Rizki Ramadhan

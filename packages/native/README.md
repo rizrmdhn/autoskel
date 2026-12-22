@@ -82,6 +82,10 @@ This package ships ESM-only (`"type": "module"`). If your React Native Jest setu
 }
 ```
 
+## Contributing
+
+Bug reports and pull requests are welcome. See [CONTRIBUTING.md](https://github.com/rizrmdhn/autoskel/blob/main/CONTRIBUTING.md).
+
 ## License
 
 MIT © Noor Rizki Ramadhan

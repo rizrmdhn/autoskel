@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://github.com/rizrmdhn/autoskel#documentation
+    about: Setup, props, SSR and Uniwind guides
+  - name: Live demo
+    url: https://rizrmdhn.github.io/autoskel/
+    about: Compare your result with the working examples

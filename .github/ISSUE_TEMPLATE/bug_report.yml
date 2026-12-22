@@ -1,0 +1,54 @@
+name: Bug report
+description: A skeleton looks wrong, or something throws
+labels: [bug]
+body:
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options:
+        - '@rizrmdhn/autoskel-web'
+        - '@rizrmdhn/autoskel-native'
+        - '@rizrmdhn/autoskel-core'
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: 0.1.1
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens, and what did you expect?
+      description: Screenshots of the skeleton next to the loaded content help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: The smallest component that shows the problem, or a link to a repository or sandbox.
+      render: tsx
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Fill in what applies.
+      value: |
+        - React:
+        - Framework (Next.js, Vite, Expo...):
+        - Styling (Tailwind, shadcn/ui, Uniwind, StyleSheet...):
+        - Browser, or device and OS:
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output
+      description: Console errors or a stack trace, if there are any.
+      render: text

@@ -1,5 +1,10 @@
 # autoskel
 
+[![npm: web](https://img.shields.io/npm/v/@rizrmdhn/autoskel-web?label=autoskel-web)](https://www.npmjs.com/package/@rizrmdhn/autoskel-web)
+[![npm: native](https://img.shields.io/npm/v/@rizrmdhn/autoskel-native?label=autoskel-native)](https://www.npmjs.com/package/@rizrmdhn/autoskel-native)
+[![CI](https://github.com/rizrmdhn/autoskel/actions/workflows/ci.yml/badge.svg)](https://github.com/rizrmdhn/autoskel/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+
 Cross-platform auto-skeleton generator that reads layout and responsive breakpoints directly from the native layout engine (**Browser DOM** on Web & **Yoga + Uniwind** on React Native) — without re-implementing a CSS or Tailwind parser.
 
 - **Live Demo**: [rizrmdhn.github.io/autoskel](https://rizrmdhn.github.io/autoskel/)
@@ -25,6 +30,8 @@ pnpm add @rizrmdhn/autoskel-web
 # or for React Native
 pnpm add @rizrmdhn/autoskel-native
 ```
+
+`@rizrmdhn/autoskel-core` is installed automatically, and both packages re-export everything in it.
 
 ## Quick Examples
 
@@ -86,6 +93,7 @@ export function FeedScreen({ isLoading }: { isLoading: boolean }) {
 - [`@rizrmdhn/autoskel-native`](./packages/native/README.md): setup, Uniwind, props and Jest
 - [`@rizrmdhn/autoskel-core`](./packages/core/README.md): theme presets and shared helpers
 - [Architecture](./ARCHITECTURE.md): how scanning and measuring work, and the trade-offs
+- [Contributing](./CONTRIBUTING.md): setup, checks and commit messages
 - [Releasing](./docs/RELEASING.md): versioning, npm publishing and the demo site
 
 ## Development
@@ -100,6 +108,8 @@ pnpm test:compiler # Run real babel-plugin-react-compiler static verification
 pnpm verify:pack   # Run publint & arethetypeswrong across publishable packages
 ```
 
+Bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](./CONTRIBUTING.md).
+
 ## Releasing
 
 All three packages share one version. From a clean `main`:
@@ -109,7 +119,7 @@ pnpm release minor --dry-run   # Print the plan, change nothing
 pnpm release minor             # Bump, commit, tag and push; CI publishes to npm
 ```
 
-The first release and the npm setup need a few extra steps, described in [docs/RELEASING.md](./docs/RELEASING.md).
+See [docs/RELEASING.md](./docs/RELEASING.md) for prereleases and what to do when a release fails.
 
 ## License
 
