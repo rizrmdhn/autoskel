@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from 'react';
-import type { SkeletonAnimation, SkeletonRole, SkeletonTheme } from '@rizrmdhn/autoskel-core';
+import type { SkeletonAnimation, SkeletonBoneRole, SkeletonRole, SkeletonTheme } from '@rizrmdhn/autoskel-core';
 
 export type RNStyle = Record<string, unknown>;
 export type RNStyleProp = RNStyle | RNStyle[] | false | null | undefined;
@@ -81,7 +81,7 @@ export interface SkeletonMetaProps {
 }
 
 export interface ShimmerRenderContext {
-  role: Exclude<SkeletonRole, 'ignore'>;
+  role: SkeletonBoneRole;
   width?: number | string;
   height?: number | string;
   borderRadius: number;

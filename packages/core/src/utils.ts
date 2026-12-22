@@ -8,6 +8,7 @@ export type {
   SkeletonColorScheme,
   SkeletonConfig,
   SkeletonRect,
+  SkeletonBoneRole,
   SkeletonRole,
   SkeletonSurface,
   SkeletonTheme,

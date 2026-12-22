@@ -3,6 +3,7 @@
 import { useMemo, type ComponentType, type ReactNode } from 'react';
 import { hasCardChrome, useSkeletonLoading } from '@rizrmdhn/autoskel-core';
 import type { SkeletonBoneProps } from './bone.js';
+import { containsKept, KeptContent } from './kept.js';
 import { useNativeRuntime } from './runtimeContext.js';
 import { createMeasuredComponents, type MeasuredComponents } from './transform.js';
 import {
@@ -103,7 +104,7 @@ export function createSkelPrimitives(
           {...rest}
           className={className}
           style={style}
-          pointerEvents="none"
+          pointerEvents={containsKept(children) ? 'box-none' : 'none'}
           data-skeleton-role={isCard ? 'card' : undefined}
         >
           {children}
@@ -121,10 +122,10 @@ export function createSkelPrimitives(
   }
 
   function SkelView(props: SkelPrimitiveExtraProps) {
-    const loading = useSkeletonLoading();
+    const loading = useSkeletonLoading() && props.skeletonRole !== 'keep';
     if (!loading) {
       const {
-        skeletonRole: _r,
+        skeletonRole,
         skeletonLines: _l,
         styleAdapter: _sa,
         resolveClassName: _rc,
@@ -136,7 +137,7 @@ export function createSkelPrimitives(
       } = props;
       return (
         <rn.View {...rest} className={className} style={style}>
-          {children}
+          {skeletonRole === 'keep' ? <KeptContent>{children}</KeptContent> : children}
         </rn.View>
       );
     }
@@ -183,10 +184,10 @@ export function createSkelPrimitives(
   }
 
   function SkelText(props: SkelPrimitiveExtraProps) {
-    const loading = useSkeletonLoading();
+    const loading = useSkeletonLoading() && props.skeletonRole !== 'keep';
     if (!loading) {
       const {
-        skeletonRole: _r,
+        skeletonRole,
         skeletonLines: _l,
         styleAdapter: _sa,
         resolveClassName: _rc,
@@ -198,7 +199,7 @@ export function createSkelPrimitives(
       } = props;
       return (
         <rn.Text {...rest} className={className} style={style}>
-          {children}
+          {skeletonRole === 'keep' ? <KeptContent>{children}</KeptContent> : children}
         </rn.Text>
       );
     }
@@ -261,7 +262,7 @@ export function createSkelPrimitives(
   }
 
   function SkelImage(props: SkelPrimitiveExtraProps) {
-    const loading = useSkeletonLoading();
+    const loading = useSkeletonLoading() && props.skeletonRole !== 'keep';
     if (!loading) {
       const {
         skeletonRole: _r,
@@ -321,10 +322,10 @@ export function createSkelPrimitives(
 
   function SkelPressable(props: SkelPrimitiveExtraProps) {
     const PressableComp = rn.Pressable ?? rn.TouchableOpacity ?? rn.View;
-    const loading = useSkeletonLoading();
+    const loading = useSkeletonLoading() && props.skeletonRole !== 'keep';
     if (!loading) {
       const {
-        skeletonRole: _r,
+        skeletonRole,
         skeletonLines: _l,
         styleAdapter: _sa,
         resolveClassName: _rc,
@@ -336,7 +337,7 @@ export function createSkelPrimitives(
       } = props;
       return (
         <PressableComp {...rest} className={className} style={style}>
-          {children}
+          {skeletonRole === 'keep' ? <KeptContent>{children}</KeptContent> : children}
         </PressableComp>
       );
     }

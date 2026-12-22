@@ -1,7 +1,10 @@
 /** `shimmer` sweeps a highlight across, `pulse` fades in and out, `none` is static. */
 export type SkeletonAnimation = 'shimmer' | 'pulse' | 'none';
 
-/** What a bone stands for. `ignore` skips the element and everything inside it. */
+/**
+ * What a bone stands for. `ignore` hides an element and everything inside it without
+ * drawing bones. `keep` leaves it visible and usable while the rest is loading.
+ */
 export type SkeletonRole =
   | 'card'
   | 'text'
@@ -9,7 +12,11 @@ export type SkeletonRole =
   | 'control'
   | 'block'
   | 'circle'
-  | 'ignore';
+  | 'ignore'
+  | 'keep';
+
+/** The roles that are drawn. */
+export type SkeletonBoneRole = Exclude<SkeletonRole, 'ignore' | 'keep'>;
 
 export type SkeletonColorScheme = 'light' | 'dark';
 
@@ -51,7 +58,7 @@ export interface SkeletonSurface {
 /** One measured bone, in pixels relative to the skeleton's wrapper. */
 export interface SkeletonRect extends SkeletonSurface {
   id: string;
-  role: Exclude<SkeletonRole, 'ignore'>;
+  role: SkeletonBoneRole;
   x: number;
   y: number;
   width: number;
@@ -62,6 +69,8 @@ export interface SkeletonRect extends SkeletonSurface {
   borderWidth?: number;
   /** Shimmer color of a bone on a colored card. The theme's is used when left out. */
   highlightColor?: string;
+  /** The real card stays visible, because it has kept content. Only its `sections` are drawn. */
+  isFrame?: boolean;
   /** Tinted or bordered parts of a card, such as its header or footer. */
   sections?: SkeletonCardSection[];
 }

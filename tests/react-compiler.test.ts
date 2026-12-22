@@ -43,6 +43,7 @@ const EXPECTED_COMPILED_FUNCTIONS: Record<string, string[]> = {
     'ResolvedControlBone',
     'ResolvedViewContainer',
   ],
+  'packages/native/src/kept.tsx': ['KeptContent'],
   'packages/native/src/primitives.tsx': [
     'SkelView',
     'SkelText',
@@ -66,6 +67,7 @@ const EXPECTED_COMPILED_FUNCTIONS: Record<string, string[]> = {
     'MetricCard',
     'ProductCard',
   ],
+  'apps/web-demo/src/KeepDemo.tsx': ['KeepDemo'],
   'apps/web-demo/src/ShadcnDemo.tsx': ['ShadcnDemo'],
   'apps/web-demo/src/CodeSnippet.tsx': ['CodeSnippet'],
   'apps/web-demo/src/CodeView.tsx': ['CodeView', 'ManagerPicker'],

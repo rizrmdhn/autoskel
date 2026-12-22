@@ -1,3 +1,5 @@
+import { COVERED_ATTR, KEEP_SELECTOR as KEEP, OPEN_ATTR } from './cover.js';
+
 /** Marks the `<style>` element holding `SKELETON_CSS`, so it is not injected twice. */
 export const STYLE_ATTR = 'data-autoskel-styles';
 
@@ -5,9 +7,10 @@ export const STYLE_ATTR = 'data-autoskel-styles';
  * Matches the content only until `AutoSkeleton` runs in the browser, which makes it `inert`.
  * React never runs a Suspense fallback sent by the server, so there it stays like this.
  */
-const SERVER = '.autoskel-content-hidden:not([inert])';
-const SERVER_MEDIA = `${SERVER} :is(img, svg, video, canvas, [role="img"])`;
-const SERVER_BLOCK = `${SERVER} :is(button, input, textarea, select, [data-skeleton="circle"], [data-skeleton="block"], [data-skeleton="media"], [data-skeleton="control"], [data-slot="avatar"], [data-slot="button"], [data-slot="badge"], [data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="skeleton"])`;
+const SERVER = `.autoskel-content-hidden:not([inert]):not([${OPEN_ATTR}])`;
+const NOT_KEPT = `:not(${KEEP}, ${KEEP} *)`;
+const SERVER_MEDIA = `${SERVER} :is(img, svg, video, canvas, [role="img"])${NOT_KEPT}`;
+const SERVER_BLOCK = `${SERVER} :is(button, input, textarea, select, [data-skeleton="circle"], [data-skeleton="block"], [data-skeleton="media"], [data-skeleton="control"], [data-slot="avatar"], [data-slot="button"], [data-slot="badge"], [data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="skeleton"])${NOT_KEPT}`;
 
 /** The skeleton styles. Put them in the server-rendered `<head>` to avoid a flash before hydration. */
 export const SKELETON_CSS = `
@@ -46,7 +49,7 @@ ${SERVER} {
 }
 
 ${SERVER},
-${SERVER} * {
+${SERVER} ${NOT_KEPT} {
   -webkit-text-fill-color: transparent !important;
   text-decoration-line: line-through !important;
   text-decoration-style: solid !important;
@@ -54,8 +57,8 @@ ${SERVER} * {
   text-decoration-thickness: 0.82em !important;
 }
 
-${SERVER} *::marker,
-${SERVER} *::placeholder {
+${SERVER} ${NOT_KEPT}::marker,
+${SERVER} ${NOT_KEPT}::placeholder {
   color: transparent !important;
 }
 
@@ -79,6 +82,39 @@ ${SERVER}.autoskel-content-animated > * {
   animation: autoskel-pulse var(--autoskel-duration, 1400ms) ease-in-out infinite;
 }
 
+/* A line or animation on an ancestor would also show on kept content. */
+${SERVER}:has(${KEEP}),
+${SERVER} :has(${KEEP}) {
+  text-decoration-line: none !important;
+}
+
+${SERVER}.autoskel-content-animated:has(${KEEP}) > * {
+  animation: none;
+}
+
+/* Kept content stays as it is. Elements around it stay visible, everything else is hidden. */
+.autoskel-content-hidden[${OPEN_ATTR}] {
+  opacity: 1 !important;
+  user-select: auto !important;
+  -webkit-user-select: auto !important;
+}
+
+[${OPEN_ATTR}] {
+  pointer-events: none;
+  -webkit-text-fill-color: transparent;
+}
+
+:where(.autoskel-content-hidden, .autoskel-host) :where(${KEEP}) {
+  pointer-events: auto;
+  -webkit-text-fill-color: currentcolor;
+}
+
+[${COVERED_ATTR}] {
+  opacity: 0 !important;
+  transition: none !important;
+  pointer-events: none !important;
+}
+
 /* Added by createSkeleton() to an element it does not own, only while loading. */
 .autoskel-host {
   -webkit-text-fill-color: transparent;
@@ -86,14 +122,6 @@ ${SERVER}.autoskel-content-animated > * {
 
 .autoskel-host-static {
   position: relative !important;
-}
-
-.autoskel-host > :not(.autoskel-overlay) {
-  opacity: 0 !important;
-  transition: none !important;
-  pointer-events: none !important;
-  user-select: none;
-  -webkit-user-select: none;
 }
 
 .autoskel-overlay {

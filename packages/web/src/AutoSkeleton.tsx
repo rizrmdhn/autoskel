@@ -24,6 +24,14 @@ import {
   type SkeletonSurface,
   type SkeletonTheme,
 } from '@rizrmdhn/autoskel-core';
+import {
+  changesCover,
+  createContentCover,
+  createKeptObserver,
+  isInsideKept,
+  isRelevantMutation,
+  type ContentCover,
+} from './cover.js';
 import { scanDomForSkeleton } from './scanner.js';
 import { ensureSkeletonStyles } from './styles.js';
 
@@ -62,12 +70,12 @@ const SkeletonOverlay = memo(function SkeletonOverlay({
   themedBackground,
   themedBorder,
 }: SkeletonOverlayProps) {
-  const surfaceStyle = (surface: SkeletonSurface): CSSProperties => ({
-    ...(!themedBackground && {
+  const surfaceStyle = (surface: SkeletonSurface, isFrame = false): CSSProperties => ({
+    ...((!themedBackground || isFrame) && {
       backgroundColor: surface.backgroundColor,
       backgroundImage: surface.backgroundImage,
     }),
-    ...(!themedBorder && { borderColor: surface.borderColor }),
+    ...((!themedBorder || isFrame) && { borderColor: surface.borderColor }),
     borderWidth: surface.borderWidths?.map((width) => `${width}px`).join(' ') ?? 0,
   });
 
@@ -87,7 +95,7 @@ const SkeletonOverlay = memo(function SkeletonOverlay({
                 width: rect.width,
                 height: rect.height,
                 borderRadius: rect.borderRadius,
-                ...surfaceStyle(rect),
+                ...surfaceStyle(rect, rect.isFrame),
                 zIndex: rect.zIndex,
               }}
             >
@@ -194,6 +202,7 @@ export function AutoSkeleton({
 }: AutoSkeletonProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
+  const coverRef = useRef<ContentCover | null>(null);
   const lastRectsRef = useRef<SkeletonRect[]>(EMPTY_RECTS);
   const onScanRef = useRef(onScan);
   const [rects, setRects] = useState<SkeletonRect[]>(EMPTY_RECTS);
@@ -256,6 +265,7 @@ export function AutoSkeleton({
       defaultRadius: resolvedTheme.borderRadius,
       boneColor: themedBackground ? undefined : window.getComputedStyle(contentEl).outlineColor,
       keepBoneColor: themedBones,
+      openElements: coverRef.current?.open,
     });
     if (areSkeletonRectsEqual(lastRectsRef.current, scanned)) {
       return;
@@ -269,16 +279,8 @@ export function AutoSkeleton({
   // Synchronous layout scan, `inert` attribute management, style injection, and observers.
   useIsomorphicLayoutEffect(() => {
     const contentEl = contentRef.current;
-    if (contentEl) {
-      if (loading) {
-        // Also ends the CSS-only skeleton of server-rendered markup, before the first scan.
-        contentEl.setAttribute('inert', '');
-      } else {
-        contentEl.removeAttribute('inert');
-      }
-    }
-
     if (!loading) {
+      contentEl?.removeAttribute('inert');
       if (lastRectsRef.current.length > 0) {
         lastRectsRef.current = EMPTY_RECTS;
         setRects((prev) => (prev.length === 0 ? prev : EMPTY_RECTS));
@@ -287,10 +289,24 @@ export function AutoSkeleton({
       return;
     }
 
-    ensureSkeletonStyles();
-    runScan();
-
     if (!contentEl || typeof window === 'undefined') return;
+
+    ensureSkeletonStyles();
+    const cover = createContentCover(contentEl);
+    coverRef.current = cover;
+    // Either mark ends the CSS-only skeleton of server-rendered markup, before the first scan.
+    const coverContent = () => {
+      cover.sync();
+      if (cover.open.size > 0) {
+        contentEl.removeAttribute('inert');
+        contentEl.removeAttribute('aria-hidden');
+      } else {
+        contentEl.setAttribute('inert', '');
+        contentEl.setAttribute('aria-hidden', 'true');
+      }
+    };
+    coverContent();
+    runScan();
 
     let rafId: number | null = null;
     const scheduleScan = () => {
@@ -323,8 +339,10 @@ export function AutoSkeleton({
               const nextW = entry.contentRect.width;
               const nextH = entry.contentRect.height;
               const prev = lastObservedSizes.get(target);
-              if (
-                !prev ||
+              if (!prev) {
+                // First report of kept content, which was just measured.
+                lastObservedSizes.set(target, { w: nextW, h: nextH });
+              } else if (
                 Math.abs(prev.w - nextW) >= 0.5 ||
                 Math.abs(prev.h - nextH) >= 0.5
               ) {
@@ -342,9 +360,23 @@ export function AutoSkeleton({
       resizeObserver?.observe(rootEl);
     }
 
+    const observeKept = createKeptObserver(contentEl, resizeObserver);
+    observeKept();
+
     const mutationObserver =
       typeof MutationObserver !== 'undefined'
-        ? new MutationObserver(scheduleScan)
+        ? new MutationObserver((records) => {
+            let relevant = records;
+            if (cover.open.size > 0) {
+              relevant = records.filter((record) => isRelevantMutation(record, contentEl));
+              if (relevant.length === 0) return;
+            }
+            if (relevant.some(changesCover)) {
+              coverContent();
+              observeKept();
+            }
+            scheduleScan();
+          })
         : null;
     mutationObserver?.observe(contentEl, {
       childList: true,
@@ -378,20 +410,26 @@ export function AutoSkeleton({
       });
     }
 
-    contentEl.addEventListener('transitionend', scheduleScan);
-    contentEl.addEventListener('load', scheduleScan, true);
+    const onContentEvent = (event: Event) => {
+      if (cover.open.size > 0 && isInsideKept(event.target as Node, contentEl, false)) return;
+      scheduleScan();
+    };
+    contentEl.addEventListener('transitionend', onContentEvent);
+    contentEl.addEventListener('load', onContentEvent, true);
     window.addEventListener('resize', scheduleScan);
 
     return () => {
       disposed = true;
+      cover.clear();
+      coverRef.current = null;
       if (rafId !== null) {
         window.cancelAnimationFrame(rafId);
       }
       resizeObserver?.disconnect();
       mutationObserver?.disconnect();
       darkQuery?.removeEventListener?.('change', scheduleScan);
-      contentEl.removeEventListener('transitionend', scheduleScan);
-      contentEl.removeEventListener('load', scheduleScan, true);
+      contentEl.removeEventListener('transitionend', onContentEvent);
+      contentEl.removeEventListener('load', onContentEvent, true);
       window.removeEventListener('resize', scheduleScan);
     };
   }, [loading, runScan]);

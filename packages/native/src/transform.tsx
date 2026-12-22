@@ -15,11 +15,11 @@ import {
 import {
   hasCardChrome,
   parseSkeletonRole,
-  SkeletonProvider,
   synthesizeTextLines,
   useSkeleton,
 } from '@rizrmdhn/autoskel-core';
 import type { SkeletonBoneProps } from './bone.js';
+import { containsKept, KeptContent } from './kept.js';
 import { useNativeRuntime } from './runtimeContext.js';
 import {
   extractLayoutStyle,
@@ -253,9 +253,8 @@ export function createMeasuredComponents(
     originalProps,
     renderShimmer,
   }: MeasuredControlProps) {
-    const config = useSkeleton();
+    const { theme } = useSkeleton();
     const runtime = useNativeRuntime();
-    const { theme } = config;
     const borderRadius = toNumber(resolvedStyle.borderRadius, theme.borderRadius);
 
     const layoutStyle = useMemo(
@@ -270,10 +269,6 @@ export function createMeasuredComponents(
       () => extractLayoutClassNames(className),
       [className],
     );
-    const suspendedConfig = useMemo(
-      () => ({ ...config, loading: false }),
-      [config],
-    );
     const effectiveRenderShimmer = renderShimmer ?? runtime.renderShimmer;
 
     return (
@@ -286,7 +281,7 @@ export function createMeasuredComponents(
         data-skeleton-role="control-wrapper"
       >
         {/* Suspend SkeletonContext inside the hidden measuring control so nested Skel.Text doesn't spawn duplicate bones */}
-        <SkeletonProvider value={suspendedConfig}>
+        <KeptContent>
           <ControlComponent
             {...originalProps}
             className={omitLayoutClassNames(className)}
@@ -294,7 +289,7 @@ export function createMeasuredComponents(
             disabled={true}
             accessible={false}
           />
-        </SkeletonProvider>
+        </KeptContent>
         <SkeletonBone
           role="control"
           borderRadius={borderRadius}
@@ -507,11 +502,13 @@ export function createTreeTransformer(
     className,
     style,
     explicitCard,
+    pointerEvents,
     transformedChildren,
     overrideResolveClassName,
   }: ResolvedNodeCommonProps & {
     element: ReactElement<Record<string, unknown>>;
     explicitCard: boolean;
+    pointerEvents: 'none' | 'box-none';
     transformedChildren: ReactNode;
   }) {
     const runtime = useNativeRuntime();
@@ -523,7 +520,7 @@ export function createTreeTransformer(
       const { skeletonRole: _r, skeletonLines: _l, ...rest } = element.props;
       const extraProps: Record<string, unknown> = {
         ...rest,
-        pointerEvents: 'none',
+        pointerEvents,
         ...(isCard ? { 'data-skeleton-role': 'card' } : null),
       };
       return cloneElement(element, extraProps, transformedChildren);
@@ -533,7 +530,7 @@ export function createTreeTransformer(
       const { skeletonRole: _r, skeletonLines: _l, ...rest } = element.props;
       const extraProps: Record<string, unknown> = {
         ...rest,
-        pointerEvents: 'none',
+        pointerEvents,
         'data-skeleton-role': 'card',
       };
       return cloneElement(element, extraProps, transformedChildren);
@@ -617,6 +614,14 @@ export function createTreeTransformer(
 
     if (explicitRole === 'ignore') {
       return null;
+    }
+
+    if (explicitRole === 'keep') {
+      return (
+        <KeptContent key={element.key ?? undefined}>
+          {cloneElement(element, { skeletonRole: undefined, skeletonLines: undefined })}
+        </KeptContent>
+      );
     }
 
     const className = typeof props.className === 'string' ? props.className : undefined;
@@ -710,6 +715,8 @@ export function createTreeTransformer(
           className={className}
           style={style}
           explicitCard={explicitRole === 'card'}
+          // Kept content has to stay touchable.
+          pointerEvents={containsKept(children) ? 'box-none' : 'none'}
           transformedChildren={nextChildren}
           overrideResolveClassName={ctx.resolveClassName}
         />

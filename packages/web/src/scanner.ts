@@ -8,6 +8,7 @@ import {
   type SkeletonRect,
   type SkeletonSurface,
 } from '@rizrmdhn/autoskel-core/utils';
+import { findOpenElements, KEEP_SELECTOR } from './cover.js';
 import { blend, isColoredSurface, looksAlike, parseColor, type ParsedColor } from './color.js';
 
 export interface ScanOptions {
@@ -21,6 +22,8 @@ export interface ScanOptions {
   boneColor?: string;
   /** Keep `boneColor` on colored cards, instead of tinting bones with the card's text color */
   keepBoneColor?: boolean;
+  /** Ancestors of kept content, if already known. They stay visible, so only their children are drawn */
+  openElements?: ReadonlySet<Element>;
 }
 
 const ELEMENT_NODE = 1;
@@ -92,6 +95,7 @@ export function scanDomForSkeleton(
   const sharedRange =
     typeof document.createRange === 'function' ? document.createRange() : null;
 
+  const openElements = options.openElements ?? findOpenElements(container);
   const boneColor = parseColor(options.boneColor);
   let surfaceColor: ParsedColor | null = null;
   let boneTint: { backgroundColor: string; highlightColor: string } | undefined;
@@ -235,7 +239,7 @@ export function scanDomForSkeleton(
       } else if (child.nodeType === ELEMENT_NODE) {
         const childEl = child as Element;
         const childRole = parseSkeletonRole(childEl.getAttribute('data-skeleton'));
-        if (childRole === 'ignore') continue;
+        if (childRole === 'ignore' || childRole === 'keep') continue;
         const childStyle = window.getComputedStyle(childEl);
         if (isHidden(childEl, childStyle)) continue;
         const childGroupId = !INLINE_DISPLAYS.has(childStyle.display)
@@ -341,8 +345,11 @@ export function scanDomForSkeleton(
     const style = window.getComputedStyle(el);
     if (isHidden(el, style)) return;
 
-    const explicitRole = parseSkeletonRole(el.getAttribute('data-skeleton'));
-    if (explicitRole === 'ignore') return;
+    const ownRole = parseSkeletonRole(el.getAttribute('data-skeleton'));
+    if (ownRole === 'ignore' || ownRole === 'keep') return;
+    // Has kept content inside, so it cannot become a bone itself.
+    const isOpen = openElements.has(el);
+    const explicitRole = isOpen && ownRole !== 'card' ? undefined : ownRole;
 
     const tagName = el.tagName.toUpperCase();
     const ariaRole = el.getAttribute('role')?.toLowerCase();
@@ -437,7 +444,7 @@ export function scanDomForSkeleton(
     }
 
     // 2b. First-class shadcn/ui `data-slot` heuristics (unless overridden by `data-skeleton`)
-    if (!explicitRole) {
+    if (!explicitRole && !isOpen) {
       if (slot === 'avatar') {
         if (!hasArea) return;
         addBones({
@@ -514,13 +521,15 @@ export function scanDomForSkeleton(
     if (isCardSection && !isCardCandidate && parentCard && hasArea) {
       const surface = readSurface(style);
       if (Object.keys(surface).length > 0) {
-        (parentCard.sections ??= []).push({
-          x: round2(rel.x - parentCard.x),
-          y: round2(rel.y - parentCard.y),
-          width: rel.width,
-          height: rel.height,
-          ...surface,
-        });
+        if (!isOpen) {
+          (parentCard.sections ??= []).push({
+            x: round2(rel.x - parentCard.x),
+            y: round2(rel.y - parentCard.y),
+            width: rel.width,
+            height: rel.height,
+            ...surface,
+          });
+        }
         enterSurface(surface, style.color);
       }
     }
@@ -548,6 +557,12 @@ export function scanDomForSkeleton(
         zIndex: 1,
         borderWidth: surface.borderWidths ? Math.max(...surface.borderWidths) : undefined,
         ...surface,
+        ...(isOpen && {
+          isFrame: true,
+          backgroundColor: 'transparent',
+          backgroundImage: undefined,
+          borderColor: 'transparent',
+        }),
       };
       cards.push(card);
       if (surface.backgroundColor !== 'transparent' || surface.backgroundImage) {
@@ -557,9 +572,8 @@ export function scanDomForSkeleton(
 
     // 4. Media leaves
     if (
-      explicitRole === 'media' ||
-      MEDIA_TAGS.has(tagName) ||
-      ariaRole === 'img'
+      !isOpen &&
+      (explicitRole === 'media' || MEDIA_TAGS.has(tagName) || ariaRole === 'img')
     ) {
       if (!hasArea) return;
       addBones({
@@ -588,10 +602,11 @@ export function scanDomForSkeleton(
         (tagName === 'DIV' && Boolean(el.textContent?.trim())));
 
     if (
-      explicitRole === 'control' ||
-      CONTROL_TAGS.has(tagName) ||
-      isButtonLikeLink ||
-      isBadgeOrPill
+      !isOpen &&
+      (explicitRole === 'control' ||
+        CONTROL_TAGS.has(tagName) ||
+        isButtonLikeLink ||
+        isBadgeOrPill)
     ) {
       if (!hasArea) return;
       addBones({
@@ -629,11 +644,16 @@ export function scanDomForSkeleton(
     }
 
     // 7. Recurse into child nodes
+    let childGroupId = groupId;
     for (let child = el.firstChild; child !== null; child = child.nextSibling) {
       if (child.nodeType === TEXT_NODE) {
-        pushTextNode(child as Text, el, style, groupId);
+        pushTextNode(child as Text, el, style, childGroupId);
       } else if (child.nodeType === ELEMENT_NODE) {
-        walkElement(child as Element, false, groupId, card);
+        walkElement(child as Element, false, childGroupId, card);
+        // Text before and after kept content must not merge into one bone over it.
+        if (isOpen && (openElements.has(child as Element) || (child as Element).matches(KEEP_SELECTOR))) {
+          childGroupId = `g-${nextGroupId++}`;
+        }
       }
     }
     surfaceColor = outerSurfaceColor;
@@ -646,7 +666,8 @@ export function scanDomForSkeleton(
   walkElement(container, true, 'g-root');
 
   const mergedTextBones = mergeInlineTextRects(rawTextRects, 'text');
-  return [...cards, ...bones, ...mergedTextBones];
+  const drawnCards = cards.filter((card) => !card.isFrame || card.sections);
+  return [...drawnCards, ...bones, ...mergedTextBones];
 }
 
 function round2(value: number): number {

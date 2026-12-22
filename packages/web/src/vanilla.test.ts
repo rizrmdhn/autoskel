@@ -264,6 +264,7 @@ describe('createSkeleton', () => {
     expect(Array.from(seen, (file) => path.basename(file)).sort()).toEqual([
       'classify.ts',
       'color.ts',
+      'cover.ts',
       'scanner.ts',
       'styles.ts',
       'types.ts',

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useSkeleton, type SkeletonRole } from '@rizrmdhn/autoskel-core';
+import { useSkeleton, type SkeletonBoneRole } from '@rizrmdhn/autoskel-core';
 import { useNativeRuntime } from './runtimeContext.js';
 import type {
   BoneComponent,
@@ -13,7 +13,7 @@ import type {
 } from './types.js';
 
 export interface SkeletonBoneProps {
-  role?: Exclude<SkeletonRole, 'ignore'>;
+  role?: SkeletonBoneRole;
   width?: number | string;
   height?: number | string;
   borderRadius?: number;
@@ -23,7 +23,7 @@ export interface SkeletonBoneProps {
 }
 
 interface BoneSurfaceProps {
-  role: Exclude<SkeletonRole, 'ignore'>;
+  role: SkeletonBoneRole;
   width?: number | string;
   height?: number | string;
   borderRadius: number;

@@ -121,7 +121,7 @@ describe('Node.js SSR compatibility', () => {
     expect(render('shimmer')).toContain('class="autoskel-content-hidden autoskel-content-animated"');
     expect(render('none')).toContain('class="autoskel-content-hidden"');
     expect(render('shimmer')).not.toContain('inert');
-    expect(SKELETON_CSS).toContain('.autoskel-content-hidden:not([inert]) {\n  opacity: 1 !important;');
+    expect(SKELETON_CSS).toContain('.autoskel-content-hidden:not([inert]):not([data-autoskel-open]) {\n  opacity: 1 !important;');
   });
 
   it('renders @rizrmdhn/autoskel-native with a real React Hook in createUniwindAdapter during Node SSR without warnings', () => {

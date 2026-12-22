@@ -8,6 +8,13 @@ import {
   type SkeletonSurface,
   type SkeletonTheme,
 } from '@rizrmdhn/autoskel-core/utils';
+import {
+  changesCover,
+  createContentCover,
+  createKeptObserver,
+  isInsideKept,
+  isRelevantMutation,
+} from './cover.js';
 import { scanDomForSkeleton } from './scanner.js';
 import { ensureSkeletonStyles } from './styles.js';
 
@@ -43,8 +50,6 @@ export interface Skeleton {
 
 /** Hides the content until `start()` or `stop()`, with a CSS rule from the page. */
 const CLOAK_ATTR = 'data-autoskel-cloak';
-/** Marks children made `inert` here, so one the page set itself is left alone. */
-const INERT_ATTR = 'data-autoskel-inert';
 const OVERLAY_CLASS = 'autoskel-overlay';
 
 /** The skeleton running on each element, so a second one takes over instead of stacking. */
@@ -134,19 +139,13 @@ function mountSkeleton(host: HTMLElement, options: CreateSkeletonOptions): () =>
   /** Runs again when the page replaces the content while loading. */
   function coverContent(): void {
     for (const child of Array.from(host.children)) {
-      if (child === overlay) continue;
       // A copy of the overlay, left by `innerHTML +=`.
-      if (child.classList.contains(OVERLAY_CLASS)) {
-        child.remove();
-      } else if (!child.hasAttribute('inert')) {
-        child.setAttribute('inert', '');
-        child.setAttribute(INERT_ATTR, '');
-        covered.add(child);
-      }
+      if (child !== overlay && child.classList.contains(OVERLAY_CLASS)) child.remove();
     }
     if (host.lastElementChild !== overlay) host.append(overlay);
+    cover.sync();
   }
-  const covered = new Set<Element>();
+  const cover = createContentCover(host, { overlay, coverRoot: true });
   coverContent();
 
   let rects: SkeletonRect[] = [];
@@ -162,6 +161,7 @@ function mountSkeleton(host: HTMLElement, options: CreateSkeletonOptions): () =>
       defaultRadius: resolvedTheme.borderRadius,
       boneColor: themedBackground ? undefined : window.getComputedStyle(overlay).outlineColor,
       keepBoneColor,
+      openElements: cover.open,
     });
     if (areSkeletonRectsEqual(rects, scanned)) return;
     rects = scanned;
@@ -183,9 +183,23 @@ function mountSkeleton(host: HTMLElement, options: CreateSkeletonOptions): () =>
     (addedNodes.length + removedNodes.length > 0 &&
       [...addedNodes, ...removedNodes].every((node) => node === overlay));
 
+  const resizeObserver =
+    typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleScan);
+  resizeObserver?.observe(host);
+  const observeKept = createKeptObserver(host, resizeObserver);
+  observeKept();
+
   const contentObserver = new MutationObserver((records) => {
-    if (records.every(isOwnChange) && overlay.parentNode === host) return;
-    coverContent();
+    const isAttached = overlay.parentNode === host;
+    const relevant = records.filter(
+      (record) =>
+        !isOwnChange(record) && (cover.open.size === 0 || isRelevantMutation(record, host)),
+    );
+    if (relevant.length === 0 && isAttached) return;
+    if (!isAttached || relevant.some(changesCover)) {
+      coverContent();
+      observeKept();
+    }
     scheduleScan();
   });
   contentObserver.observe(host, {
@@ -207,16 +221,16 @@ function mountSkeleton(host: HTMLElement, options: CreateSkeletonOptions): () =>
   const darkQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
   darkQuery?.addEventListener?.('change', scheduleScan);
 
-  const resizeObserver =
-    typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleScan);
-  resizeObserver?.observe(host);
-
   document.fonts?.ready.then(() => {
     if (overlay.isConnected) scheduleScan();
   });
-  host.addEventListener('transitionend', scheduleScan);
+  const onContentEvent = (event: Event) => {
+    if (cover.open.size > 0 && isInsideKept(event.target as Node, host, false)) return;
+    scheduleScan();
+  };
+  host.addEventListener('transitionend', onContentEvent);
   host.addEventListener('scroll', scheduleScan);
-  host.addEventListener('load', scheduleScan, true);
+  host.addEventListener('load', onContentEvent, true);
   window.addEventListener('resize', scheduleScan);
 
   return () => {
@@ -225,18 +239,14 @@ function mountSkeleton(host: HTMLElement, options: CreateSkeletonOptions): () =>
     pageObserver.disconnect();
     resizeObserver?.disconnect();
     darkQuery?.removeEventListener?.('change', scheduleScan);
-    host.removeEventListener('transitionend', scheduleScan);
+    host.removeEventListener('transitionend', onContentEvent);
     host.removeEventListener('scroll', scheduleScan);
-    host.removeEventListener('load', scheduleScan, true);
+    host.removeEventListener('load', onContentEvent, true);
     window.removeEventListener('resize', scheduleScan);
 
-    for (const child of [...covered, ...Array.from(host.children)]) {
-      if (child.classList.contains(OVERLAY_CLASS)) {
-        child.remove();
-      } else if (child.hasAttribute(INERT_ATTR)) {
-        child.removeAttribute('inert');
-        child.removeAttribute(INERT_ATTR);
-      }
+    cover.clear();
+    for (const child of Array.from(host.children)) {
+      if (child.classList.contains(OVERLAY_CLASS)) child.remove();
     }
     overlay.remove();
     host.classList.remove('autoskel-host', 'autoskel-host-static');
@@ -269,12 +279,12 @@ interface DrawOptions {
 function drawRects(overlay: HTMLElement, rects: SkeletonRect[], options: DrawOptions): void {
   const { boneClass, themedBackground, themedBorder } = options;
 
-  const drawSurface = (el: HTMLElement, surface: SkeletonSurface) => {
-    if (!themedBackground) {
+  const drawSurface = (el: HTMLElement, surface: SkeletonSurface, isFrame = false) => {
+    if (!themedBackground || isFrame) {
       el.style.backgroundColor = surface.backgroundColor ?? '';
       el.style.backgroundImage = surface.backgroundImage ?? '';
     }
-    if (!themedBorder) el.style.borderColor = surface.borderColor ?? '';
+    if (!themedBorder || isFrame) el.style.borderColor = surface.borderColor ?? '';
     el.style.borderWidth = surface.borderWidths?.map((width) => `${width}px`).join(' ') ?? '0';
   };
 
@@ -289,7 +299,7 @@ function drawRects(overlay: HTMLElement, rects: SkeletonRect[], options: DrawOpt
 
     const sections = (isCard && rect.sections) || [];
     if (isCard) {
-      drawSurface(el, rect);
+      drawSurface(el, rect, rect.isFrame);
       const [borderTop, , , borderLeft] = rect.borderWidths ?? [0, 0, 0, 0];
       sections.forEach((section, sectionIndex) => {
         const sectionEl = resetChild(el, sectionIndex, 'autoskel-card-section');

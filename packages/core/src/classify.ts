@@ -51,6 +51,7 @@ const VALID_ROLES = new Set<SkeletonRole>([
   'block',
   'circle',
   'ignore',
+  'keep',
 ]);
 
 const SYNTHETIC_LINE_WIDTHS = [1, 0.94, 0.72, 0.88, 0.65] as const;
@@ -294,6 +295,7 @@ export function areSkeletonRectsEqual(
       left.zIndex !== right.zIndex ||
       left.borderWidth !== right.borderWidth ||
       left.highlightColor !== right.highlightColor ||
+      left.isFrame !== right.isFrame ||
       !areSurfacesEqual(left, right) ||
       !areSectionsEqual(left.sections, right.sections)
     ) {
