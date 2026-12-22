@@ -81,7 +81,7 @@ export function ProductList({ isLoading, products }: ProductListProps) {
   {
     id: 'next',
     label: 'Next.js',
-    note: 'loading.tsx only renders while the page loads, so loading is always on. The skeleton shows when navigating between pages. When a page is opened directly, its space stays empty until the content arrives, because React does not run fallbacks sent by the server.',
+    note: 'loading.tsx only renders while the page loads, so loading is always on. Keep the styles in the layout: they draw a simpler skeleton when a page is opened directly, before JavaScript runs.',
     files: [
       {
         title: 'app/products/loading.tsx',
