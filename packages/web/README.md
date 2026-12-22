@@ -269,6 +269,48 @@ A skeleton needs something to measure. While data is still loading, give it a te
 
 The earlier form without `template` still works: children are the placeholder and `fallback` is the real content.
 
+## Long Lists
+
+Every element in the skeleton is measured, so draw about one screen of sample items and not the whole list. With `SkeletonRepeat`, that is a small `count`.
+
+With [TanStack Virtual](https://tanstack.com/virtual), use a small `count` while loading and put `<AutoSkeleton>` inside the scroll container, so the bones scroll along:
+
+```tsx
+import { useRef } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
+import { AutoSkeleton } from '@rizrmdhn/autoskel-web';
+
+export function OrderList({ isPending, orders = [] }: OrderListProps) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const virtualizer = useVirtualizer({
+    count: isPending ? 10 : orders.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 100,
+  });
+
+  return (
+    <div ref={scrollRef} style={{ height: 600, overflow: 'auto' }}>
+      <AutoSkeleton loading={isPending}>
+        <div style={{ position: 'relative', height: virtualizer.getTotalSize() }}>
+          {virtualizer.getVirtualItems().map((row) => (
+            <div
+              key={row.key}
+              ref={virtualizer.measureElement}
+              data-index={row.index}
+              style={{ position: 'absolute', top: 0, width: '100%', transform: `translateY(${row.start}px)` }}
+            >
+              <OrderCard order={orders[row.index] ?? sampleOrder} />
+            </div>
+          ))}
+        </div>
+      </AutoSkeleton>
+    </div>
+  );
+}
+```
+
+`SkeletonRepeat` is not needed here, because the virtualizer already repeats the rows.
+
 ## Hints & Attributes
 
 - `data-skeleton="keep"`: leave an element and its subtree visible and usable, see [Partial Skeletons](#partial-skeletons)
