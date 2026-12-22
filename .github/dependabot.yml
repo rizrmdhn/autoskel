@@ -20,6 +20,15 @@ updates:
       # Needs its own migration.
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
+      # The Expo SDK decides these versions. Upgrade them together with
+      # `npx expo install --fix` in apps/native-demo.
+      - dependency-name: react
+      - dependency-name: react-dom
+      - dependency-name: react-native
+      - dependency-name: react-native-safe-area-context
+      - dependency-name: expo-status-bar
+      - dependency-name: expo
+        update-types: ['version-update:semver-major']
 
   # Keeps the pinned commit SHAs of GitHub Actions current.
   - package-ecosystem: github-actions

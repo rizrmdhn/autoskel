@@ -19,6 +19,14 @@ Then start the demo, which reads the package sources directly, so edits to `core
 pnpm dev:web
 ```
 
+For `native`, start the Expo demo and open it in Expo Go or a simulator:
+
+```bash
+pnpm dev:native
+```
+
+It uses the built packages. After editing `core` or `native`, run `pnpm build:packages` and the app reloads.
+
 ## Where things live
 
 | Path | Contents |
@@ -27,6 +35,7 @@ pnpm dev:web
 | `packages/web` | DOM scanner and `<AutoSkeleton>` for React on the web |
 | `packages/native` | Tree transform, `Skel.*` primitives and the Uniwind adapter for React Native |
 | `apps/web-demo` | The [live demo](https://rizrmdhn.github.io/autoskel/) |
+| `apps/native-demo` | Expo demo app, see its [README](./apps/native-demo/README.md) |
 | `tests` | Tests that span packages, such as React Compiler checks |
 
 [ARCHITECTURE.md](./ARCHITECTURE.md) explains how scanning and measuring work, and why.

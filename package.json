@@ -7,14 +7,15 @@
     "clean": "node -e \"import('node:fs').then(fs => ['packages/core/dist','packages/web/dist','packages/native/dist','apps/web-demo/dist'].forEach(p => fs.rmSync(p, { recursive: true, force: true })))\"",
     "build:packages": "pnpm --filter @rizrmdhn/autoskel-core build && pnpm --filter @rizrmdhn/autoskel-web build && pnpm --filter @rizrmdhn/autoskel-native build",
     "build": "pnpm run build:packages && pnpm --filter web-demo build",
-    "typecheck": "pnpm --filter @rizrmdhn/autoskel-core typecheck && pnpm --filter @rizrmdhn/autoskel-web typecheck && pnpm --filter @rizrmdhn/autoskel-native typecheck && pnpm --filter web-demo typecheck",
+    "typecheck": "pnpm --filter @rizrmdhn/autoskel-core typecheck && pnpm --filter @rizrmdhn/autoskel-web typecheck && pnpm --filter @rizrmdhn/autoskel-native typecheck && pnpm --filter web-demo typecheck && pnpm --filter native-demo typecheck",
     "test": "vitest run",
     "test:compiler": "vitest run tests/react-compiler.test.ts",
     "verify:pack": "node scripts/verify-pack.mjs",
     "release": "node scripts/release.mjs",
     "pack:packages": "node scripts/pack.mjs",
     "publish:packages": "node scripts/publish.mjs",
-    "dev:web": "pnpm --filter web-demo dev"
+    "dev:web": "pnpm --filter web-demo dev",
+    "dev:native": "pnpm run build:packages && pnpm --filter native-demo start"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.6",

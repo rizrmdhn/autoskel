@@ -8,3 +8,10 @@ allowBuilds:
 # Wait 7 days before using a new version of a dependency. Compromised releases
 # are usually found and removed within days.
 minimumReleaseAge: 10080
+
+# One React for every package: core is shared by the web and native demos, and
+# React Native only runs with the exact version its renderer was built for.
+# Change these together with react-native in apps/native-demo.
+overrides:
+  react: 19.3.0
+  react-dom: 19.3.0

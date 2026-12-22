@@ -22,6 +22,7 @@ Full architecture details and trade-off comparisons are available in [ARCHITECTU
 | `@rizrmdhn/autoskel-web` | `packages/web` | `<AutoSkeleton>` using DOM scanning, `ResizeObserver`, shadcn/ui `data-slot`, and CSS shimmer/pulse |
 | `@rizrmdhn/autoskel-native` | `packages/native` | `createNativeAutoSkeleton`, Uniwind adapter, `MeasuredTextBone` (`onLayout`), and `Skel.*` primitives |
 | `web-demo` | `apps/web-demo` | Interactive Vite demo with Tailwind CSS v4, shadcn/ui and Vanilla CSS (container queries + live width slider) |
+| `native-demo` | `apps/native-demo` | Expo demo with plain `StyleSheet`, Uniwind and `Skel.*` components |
 
 ## Install
 
@@ -101,6 +102,7 @@ export function FeedScreen({ isLoading }: { isLoading: boolean }) {
 ```bash
 pnpm install
 pnpm dev:web       # Run the interactive web demo
+pnpm dev:native    # Build the packages and start the Expo demo
 pnpm build         # Build @rizrmdhn/autoskel-core, @rizrmdhn/autoskel-web, @rizrmdhn/autoskel-native, and apps/web-demo
 pnpm typecheck     # Typecheck the workspace (run after build)
 pnpm test          # Run unit, SSR/streaming SSR, integration & React Compiler tests

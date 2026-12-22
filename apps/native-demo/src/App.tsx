@@ -1,0 +1,105 @@
+import type { SkeletonAnimation } from '@rizrmdhn/autoskel-native/react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Uniwind, useUniwind } from 'uniwind';
+import { StyleSheetDemo } from './StyleSheetDemo';
+import { UniwindDemo } from './UniwindDemo';
+
+const ANIMATIONS: ReadonlyArray<{ id: SkeletonAnimation; label: string }> = [
+  { id: 'pulse', label: 'Pulse' },
+  { id: 'none', label: 'Static' },
+];
+
+interface ChipProps {
+  label: string;
+  selected?: boolean;
+  onPress: () => void;
+}
+
+function Chip({ label, selected = false, onPress }: ChipProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      className={`rounded-lg px-3.5 py-2 ${
+        selected ? 'bg-blue-600' : 'bg-slate-200 dark:bg-slate-800'
+      }`}
+    >
+      <Text
+        className={`text-sm font-semibold ${
+          selected ? 'text-white' : 'text-slate-700 dark:text-slate-200'
+        }`}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function SectionTitle({ children }: { children: string }) {
+  return (
+    <Text className="text-lg font-bold text-slate-900 dark:text-slate-50">{children}</Text>
+  );
+}
+
+function Demo() {
+  const [loading, setLoading] = useState(true);
+  const [animation, setAnimation] = useState<SkeletonAnimation>('pulse');
+  const insets = useSafeAreaInsets();
+  const { theme } = useUniwind();
+  const dark = theme === 'dark';
+  const demoProps = { loading, animation, dark };
+
+  return (
+    <View className="flex-1 bg-slate-50 dark:bg-slate-950">
+      <StatusBar style={dark ? 'light' : 'dark'} />
+      <View
+        className="gap-3 border-b border-slate-200 px-4 pb-3 dark:border-slate-800"
+        style={{ paddingTop: insets.top + 12 }}
+      >
+        <Text className="text-2xl font-bold text-slate-900 dark:text-slate-50">
+          Autoskel Native
+        </Text>
+        <View className="flex-row flex-wrap gap-2">
+          <Chip
+            label="Loading"
+            selected={loading}
+            onPress={() => setLoading((value) => !value)}
+          />
+          {ANIMATIONS.map(({ id, label }) => (
+            <Chip
+              key={id}
+              label={label}
+              selected={animation === id}
+              onPress={() => setAnimation(id)}
+            />
+          ))}
+          <Chip
+            label="Dark"
+            selected={dark}
+            onPress={() => Uniwind.setTheme(dark ? 'light' : 'dark')}
+          />
+        </View>
+      </View>
+      <ScrollView
+        contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 16 }}
+      >
+        <SectionTitle>StyleSheet</SectionTitle>
+        <StyleSheetDemo {...demoProps} />
+        <SectionTitle>Uniwind and Skel components</SectionTitle>
+        <UniwindDemo {...demoProps} />
+      </ScrollView>
+    </View>
+  );
+}
+
+export function App() {
+  return (
+    <SafeAreaProvider>
+      <Demo />
+    </SafeAreaProvider>
+  );
+}

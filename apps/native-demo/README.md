@@ -1,0 +1,25 @@
+# Autoskel native demo
+
+An Expo app that shows `@rizrmdhn/autoskel-native` in two setups:
+
+- **StyleSheet**: a plain React Native card inside `<AutoSkeleton>`.
+- **Uniwind and `Skel.*`**: a custom card component repeated with `SkeletonRepeat`.
+
+The buttons at the top switch the loading state, the animation and the theme.
+
+## Run it
+
+From the repository root:
+
+```bash
+pnpm install
+pnpm dev:native
+```
+
+Press `a` for an Android emulator, `i` for an iOS simulator, or scan the QR code with Expo Go.
+
+The app uses the built packages. After editing `packages/core` or `packages/native`, run `pnpm build:packages`.
+
+## Upgrading Expo
+
+Run `npx expo install --fix` here, then set the same React version under `overrides` in `pnpm-workspace.yaml`. React Native only runs with the exact React version it was built for.
