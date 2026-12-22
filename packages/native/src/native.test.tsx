@@ -91,7 +91,8 @@ function createMockRN() {
     Pressable,
     StyleSheet: {
       flatten: (style) => {
-        if (!style) return {};
+        // Like React Native: nothing to flatten gives undefined, not {}.
+        if (!style) return undefined;
         if (!Array.isArray(style)) return style;
         return style.reduce<RNStyle>((acc, item) => (item && typeof item === 'object' ? { ...acc, ...item } : acc), {});
       },
@@ -398,5 +399,69 @@ describe('@rizrmdhn/autoskel-native (StyleSheet, Uniwind & Skel.* primitives)', 
 
     const controlWrapper = container.querySelector('[data-rn="View"][data-skeleton-role="control-wrapper"]');
     expect(controlWrapper?.getAttribute('data-classname')).toBe('mt-2 self-start');
+  });
+
+  it('gives layout to the wrapper only, so it is not applied twice', () => {
+    const { rn } = createMockRN();
+    const { AutoSkeleton } = createNativeAutoSkeleton(rn);
+    const flatten = (el: Element | null | undefined) =>
+      rn.StyleSheet.flatten(JSON.parse(el?.getAttribute('data-style') ?? 'null')) ?? {};
+
+    const { container } = render(
+      <AutoSkeleton loading={true}>
+        <rn.View>
+          <rn.Text style={{ width: '50%', fontSize: 14 }}>Half</rn.Text>
+          <rn.Text className="w-1/2 hidden text-sm">Half</rn.Text>
+          <rn.Pressable style={{ position: 'absolute', top: 8, right: 8, padding: 6 }}>
+            <rn.Text>Badge</rn.Text>
+          </rn.Pressable>
+        </rn.View>
+      </AutoSkeleton>,
+    );
+
+    const [byStyle, byClass] = container.querySelectorAll('[data-skeleton-role="text-wrapper"]');
+    expect(flatten(byStyle)).toEqual({ width: '50%' });
+    const styledText = flatten(byStyle?.querySelector('[data-rn="Text"]'));
+    expect(styledText).toMatchObject({ fontSize: 14 });
+    expect(styledText).not.toHaveProperty('width');
+
+    expect(byClass?.getAttribute('data-classname')).toBe('w-1/2 hidden');
+    expect(byClass?.querySelector('[data-rn="Text"]')?.getAttribute('data-classname')).toBe(
+      'text-sm',
+    );
+
+    const control = container.querySelector('[data-skeleton-role="control-wrapper"]');
+    expect(flatten(control)).toEqual({ position: 'absolute', top: 8, right: 8 });
+    const button = flatten(control?.querySelector('[data-rn="Pressable"]'));
+    expect(button).toMatchObject({ padding: 6 });
+    expect(button).not.toHaveProperty('position');
+  });
+
+  it('resolves Pressable styles given as a function', () => {
+    const { rn } = createMockRN();
+    const { AutoSkeleton, Skel } = createNativeAutoSkeleton(rn);
+    const style = ({ pressed }: { pressed: boolean }) => ({
+      marginTop: 4,
+      padding: 12,
+      borderRadius: 10,
+      opacity: pressed ? 0.5 : 1,
+    });
+    const styleProps = { style } as unknown as { style: RNStyle };
+
+    const { container } = render(
+      <AutoSkeleton loading={true}>
+        <rn.Pressable {...styleProps} />
+        <Skel.Pressable {...styleProps} />
+      </AutoSkeleton>,
+    );
+
+    const controls = container.querySelectorAll('[data-skeleton-role="control-wrapper"]');
+    expect(controls).toHaveLength(2);
+    for (const control of controls) {
+      expect(control.getAttribute('data-style')).toBe('{"marginTop":4}');
+      expect(control.querySelector('button')?.getAttribute('data-style')).toContain('"padding":12');
+      const bone = control.querySelector('[data-skeleton-role="control"]');
+      expect(bone?.getAttribute('data-style')).toContain('"borderRadius":10');
+    }
   });
 });

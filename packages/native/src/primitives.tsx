@@ -7,6 +7,7 @@ import { useNativeRuntime } from './runtimeContext.js';
 import { createMeasuredComponents, type MeasuredComponents } from './transform.js';
 import {
   extractLayoutStyle,
+  resolveControlStyle,
   toNumber,
   type NativeStyleAdapter,
   type RNPrimitives,
@@ -286,10 +287,11 @@ export function createSkelPrimitives(
     resolveClassName,
     renderShimmer,
     className,
-    style,
+    style: styleProp,
     children,
     ...rest
   }: SkelPrimitiveExtraProps) {
+    const style = resolveControlStyle(styleProp);
     const PressableComp = rn.Pressable ?? rn.TouchableOpacity ?? rn.View;
     const runtime = useNativeRuntime();
     const effectiveRenderShimmer = renderShimmer ?? runtime.renderShimmer;

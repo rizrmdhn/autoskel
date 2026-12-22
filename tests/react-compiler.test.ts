@@ -215,7 +215,7 @@ describe('React Compiler static verification (babel-plugin-react-compiler)', () 
 
     expect(failures, failures.join('\n')).toEqual([]);
     expect(totalCompiledFunctions).toBeGreaterThanOrEqual(30);
-  });
+  }, 30_000); // Compiles every source file, which can pass the default 5s on a busy machine.
 
   it('rejects Rules of React violations (sanity check)', () => {
     const badCode = `

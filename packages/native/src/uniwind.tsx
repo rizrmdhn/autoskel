@@ -11,7 +11,14 @@ import type {
 const MAX_CACHE_SIZE = 500;
 const EMPTY_STYLE: RNStyle = Object.freeze({});
 const classHintCache = new Map<string, RNStyle>();
-const layoutClassCache = new Map<string, string | undefined>();
+
+interface SplitClassNames {
+  layout?: string;
+  rest?: string;
+}
+
+const EMPTY_SPLIT: SplitClassNames = {};
+const splitClassCache = new Map<string, SplitClassNames>();
 
 const RADIUS_MAP: Record<string, number> = {
   'rounded-none': 0,
@@ -52,6 +59,7 @@ const NAMED_BG_COLORS: Record<string, string> = {
 };
 
 const LAYOUT_EXACT_TOKENS = new Set([
+  'hidden',
   'flex',
   'inline-flex',
   'flex-1',
@@ -151,22 +159,30 @@ function setBoundedCache<V>(cache: Map<string, V>, key: string, value: V): void 
  * wrappers never duplicate visual classes like `bg-*`, `px-*`, `border*`, or `text-*`.
  */
 export function extractLayoutClassNames(className?: string): string | undefined {
-  if (!className) return undefined;
-  const cached = layoutClassCache.get(className);
-  if (cached !== undefined || layoutClassCache.has(className)) {
-    return cached;
+  return splitClassNames(className).layout;
+}
+
+/** The remaining classes, for the element measured inside that wrapper. */
+export function omitLayoutClassNames(className?: string): string | undefined {
+  return splitClassNames(className).rest;
+}
+
+function splitClassNames(className?: string): SplitClassNames {
+  if (!className) return EMPTY_SPLIT;
+  const cached = splitClassCache.get(className);
+  if (cached) return cached;
+
+  const layout: string[] = [];
+  const rest: string[] = [];
+  for (const token of className.trim().split(/\s+/)) {
+    (isLayoutToken(token) ? layout : rest).push(token);
   }
 
-  const tokens = className.trim().split(/\s+/);
-  const kept: string[] = [];
-  for (const token of tokens) {
-    if (isLayoutToken(token)) {
-      kept.push(token);
-    }
-  }
-
-  const result = kept.length > 0 ? kept.join(' ') : undefined;
-  setBoundedCache(layoutClassCache, className, result);
+  const result = {
+    layout: layout.join(' ') || undefined,
+    rest: rest.join(' ') || undefined,
+  };
+  setBoundedCache(splitClassCache, className, result);
   return result;
 }
 

@@ -36,7 +36,8 @@ export interface RNPrimitives {
   TextInput?: ComponentType<Record<string, unknown>>;
   ScrollView?: ComponentType<Record<string, unknown>>;
   StyleSheet: {
-    flatten: (style?: RNStyleProp) => RNStyle;
+    /** React Native returns `undefined` when there is no style. */
+    flatten: (style?: RNStyleProp) => RNStyle | undefined;
   };
   Animated: {
     View: ComponentType<Record<string, unknown>>;
@@ -54,7 +55,8 @@ export interface RNPrimitives {
   };
 }
 
-export type UniwindResolveHook = (className: string) => RNStyle;
+/** `object` rather than `RNStyle`, so Uniwind's own style type is accepted without a cast. */
+export type UniwindResolveHook = (className: string) => object | undefined;
 
 export interface ClassNameResolverRenderProps {
   className?: string;
@@ -101,6 +103,7 @@ export const INNER_HIDDEN_STYLE: RNStyle = Object.freeze({
 });
 
 const LAYOUT_KEYS = [
+  'display',
   'flex',
   'flexGrow',
   'flexShrink',
@@ -120,7 +123,24 @@ const LAYOUT_KEYS = [
   'marginLeft',
   'marginHorizontal',
   'marginVertical',
+  'marginStart',
+  'marginEnd',
+  'marginInline',
+  'marginInlineStart',
+  'marginInlineEnd',
+  'marginBlock',
+  'marginBlockStart',
+  'marginBlockEnd',
   'position',
+  'inset',
+  'insetInline',
+  'insetInlineStart',
+  'insetInlineEnd',
+  'insetBlock',
+  'insetBlockStart',
+  'insetBlockEnd',
+  'start',
+  'end',
   'top',
   'right',
   'bottom',
@@ -128,14 +148,32 @@ const LAYOUT_KEYS = [
   'zIndex',
 ] as const;
 
-export function extractLayoutStyle(flatStyle: RNStyle): RNStyle {
+export function extractLayoutStyle(flatStyle: RNStyle | undefined): RNStyle {
   const out: RNStyle = {};
+  if (!flatStyle) return out;
   for (const key of LAYOUT_KEYS) {
     if (flatStyle[key] !== undefined) {
       out[key] = flatStyle[key];
     }
   }
   return out;
+}
+
+/**
+ * The rest of the style, for an element measured inside a wrapper that already
+ * has the layout style. Keeping both would apply `width: '50%'` twice.
+ */
+export function omitLayoutStyle(flatStyle: RNStyle | undefined): RNStyle {
+  const out: RNStyle = { ...flatStyle };
+  for (const key of LAYOUT_KEYS) {
+    delete out[key];
+  }
+  return out;
+}
+
+/** `Pressable` also accepts a function of its press state as `style`. */
+export function resolveControlStyle(style: unknown): RNStyleProp {
+  return (typeof style === 'function' ? style({ pressed: false }) : style) as RNStyleProp;
 }
 
 export function getComponentLabel(type: unknown): string {

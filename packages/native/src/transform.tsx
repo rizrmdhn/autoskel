@@ -25,6 +25,8 @@ import {
   extractLayoutStyle,
   getComponentLabel,
   INNER_HIDDEN_STYLE,
+  omitLayoutStyle,
+  resolveControlStyle,
   toNumber,
   type RNLayoutEvent,
   type RNPrimitives,
@@ -32,7 +34,11 @@ import {
   type RNStyleProp,
   type ShimmerRenderer,
 } from './types.js';
-import { extractLayoutClassNames, parseUniwindClassHints } from './uniwind.js';
+import {
+  extractLayoutClassNames,
+  omitLayoutClassNames,
+  parseUniwindClassHints,
+} from './uniwind.js';
 
 export interface NativeTransformContext {
   /** Pure non-hook resolver override (optional; prefer `styleAdapter` on `<AutoSkeleton>`) */
@@ -180,6 +186,10 @@ export function createMeasuredComponents(
       () => extractLayoutStyle(rn.StyleSheet.flatten(style)),
       [style],
     );
+    const innerStyle = useMemo(
+      () => omitLayoutStyle(rn.StyleSheet.flatten(style)),
+      [style],
+    );
     const wrapperClassName = useMemo(
       () => extractLayoutClassNames(className),
       [className],
@@ -189,7 +199,7 @@ export function createMeasuredComponents(
     return (
       <rn.View
         className={wrapperClassName}
-        style={{ ...containerLayout, position: 'relative' }}
+        style={containerLayout}
         onLayout={handleLayout}
         pointerEvents="none"
         accessible={false}
@@ -199,8 +209,8 @@ export function createMeasuredComponents(
         {/* Keep original Text mounted invisibly so Yoga + Uniwind compute exact wrapping */}
         <rn.Text
           {...originalProps}
-          className={className}
-          style={[style, INNER_HIDDEN_STYLE]}
+          className={omitLayoutClassNames(className)}
+          style={[innerStyle, INNER_HIDDEN_STYLE]}
           accessible={false}
         />
         <rn.View
@@ -252,6 +262,10 @@ export function createMeasuredComponents(
       () => extractLayoutStyle(rn.StyleSheet.flatten(style)),
       [style],
     );
+    const innerStyle = useMemo(
+      () => omitLayoutStyle(rn.StyleSheet.flatten(style)),
+      [style],
+    );
     const wrapperClassName = useMemo(
       () => extractLayoutClassNames(className),
       [className],
@@ -265,7 +279,7 @@ export function createMeasuredComponents(
     return (
       <rn.View
         className={wrapperClassName}
-        style={{ ...layoutStyle, position: 'relative' }}
+        style={layoutStyle}
         pointerEvents="none"
         accessible={false}
         importantForAccessibility="no"
@@ -275,8 +289,8 @@ export function createMeasuredComponents(
         <SkeletonProvider value={suspendedConfig}>
           <ControlComponent
             {...originalProps}
-            className={className}
-            style={[style, INNER_HIDDEN_STYLE]}
+            className={omitLayoutClassNames(className)}
+            style={[innerStyle, INNER_HIDDEN_STYLE]}
             disabled={true}
             accessible={false}
           />
@@ -662,7 +676,7 @@ export function createTreeTransformer(
           key={element.key ?? undefined}
           ControlComponent={element.type as ComponentType<Record<string, unknown>>}
           className={className}
-          style={style}
+          style={resolveControlStyle(props.style)}
           originalProps={rest}
           overrideResolveClassName={ctx.resolveClassName}
           overrideRenderShimmer={ctx.renderShimmer}
