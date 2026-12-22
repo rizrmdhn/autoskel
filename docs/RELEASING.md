@@ -52,7 +52,7 @@ When adding a package, list it in `PACKAGES` in [`scripts/workspace.mjs`](../scr
 
 ## Demo site
 
-[`pages.yml`](../.github/workflows/pages.yml) deploys `apps/web-demo` on every push to `main`.
+[`pages.yml`](../.github/workflows/pages.yml) deploys `apps/web-demo` on every push to `main`, except pushes that only change documentation.
 
 ## When something fails
 
