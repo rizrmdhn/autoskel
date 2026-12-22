@@ -144,6 +144,7 @@
   border-radius: 14px;
   box-shadow: var(--vc-shadow);
   min-width: 0;
+  overflow: hidden;
 }
 
 .vc-thumb {
@@ -174,7 +175,20 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: auto;
+  margin: auto -16px -16px;
+  padding: 12px 16px;
+  background-color: var(--vc-surface-muted);
+  border-top: 1px solid var(--vc-border);
+}
+
+.vc-card-accent {
+  --vc-text-muted: #ccfbf1;
+  --vc-surface-muted: #115e59;
+  --vc-border: #14b8a6;
+  background-color: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
+  font-size: 13px;
 }
 
 .vc-btn {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   AutoSkeleton,
   SkeletonRepeat,
@@ -133,7 +133,7 @@ function ProductCard({
 }) {
   return (
     <article
-      className={`flex min-w-0 flex-col gap-4 rounded-2xl border p-4 shadow-sm ${
+      className={`flex min-w-0 flex-col gap-4 overflow-hidden rounded-2xl border px-4 pt-4 shadow-sm ${
         dark ? 'border-slate-700 bg-slate-900 text-slate-100' : 'border-slate-200 bg-white text-slate-900'
       }`}
     >
@@ -158,7 +158,11 @@ function ProductCard({
           {desc}
         </p>
       </div>
-      <div className="mt-auto flex flex-wrap items-center gap-3 pt-1">
+      <div
+        className={`-mx-4 mt-auto flex flex-wrap items-center gap-3 border-t px-4 py-3 ${
+          dark ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-slate-100'
+        }`}
+      >
         <img
           src={AVATAR_SVG}
           alt="Seller"
@@ -175,49 +179,39 @@ function ProductCard({
   );
 }
 
-const RN_CODE_EXAMPLE = `import { useResolveClassNames } from 'uniwind';
-import { StyleSheet } from 'react-native';
-import { AutoSkeleton, Skel, createUniwindAdapter } from '@rizrmdhn/autoskel-native/react-native';
-
-// Optional hook-safe adapter (call at module scope, NOT inside a component)
-const uniwind = createUniwindAdapter(useResolveClassNames);
-
-export function ProductCard({ item }: { item: Product }) {
+function PromoCard() {
   return (
-    // Custom components use Skel.* so loading context flows through without a Babel plugin
-    <Skel.View className="flex-col md:flex-row gap-4 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200">
-      <Skel.Image source={{ uri: item.image }} className="w-16 h-16 rounded-full" />
-      <Skel.View className="flex-1 gap-2">
-        <Skel.Text className="text-lg font-bold text-slate-900 dark:text-white">
-          {item.title}
-        </Skel.Text>
-        <Skel.Text numberOfLines={2} className="text-sm text-slate-500">
-          {item.description}
-        </Skel.Text>
-      </Skel.View>
-      <Skel.Pressable style={styles.cta}>
-        <Skel.Text style={styles.ctaLabel}>Buy</Skel.Text>
-      </Skel.Pressable>
-    </Skel.View>
+    <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl bg-blue-600 text-white shadow-sm">
+      <div className="p-5">
+        <h3 className="text-base font-semibold">Free shipping this week</h3>
+        <p className="mt-1.5 text-sm text-blue-100">
+          Colored cards keep their own background while loading.
+        </p>
+      </div>
+      <div className="mt-auto border-t border-blue-500 bg-blue-700 px-5 py-3 text-xs text-blue-100">
+        Ends Sunday
+      </div>
+    </article>
   );
 }
 
-export function FeedScreen({ isLoading, items }: Props) {
+function UpgradeCard() {
   return (
-    <AutoSkeleton
-      loading={isLoading}
-      styleAdapter={uniwind}
-      colorScheme="light"
-    >
-      <ProductCard item={items[0]} />
-    </AutoSkeleton>
+    <article className="min-w-0 rounded-2xl bg-linear-to-br from-violet-600 to-fuchsia-500 p-5 text-white shadow-sm">
+      <h3 className="text-base font-semibold">Upgrade to Pro</h3>
+      <p className="mt-1.5 text-sm text-violet-100">Gradients are kept as well.</p>
+      <button
+        type="button"
+        className="mt-4 rounded-lg bg-white px-4 py-2 text-xs font-semibold text-violet-700"
+      >
+        See plans
+      </button>
+    </article>
   );
 }
 
-const styles = StyleSheet.create({
-  cta: { backgroundColor: '#2563eb', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10 },
-  ctaLabel: { color: '#fff', fontSize: 13, fontWeight: '600' },
-});`;
+// Loaded with its tab, because the syntax highlighter is large.
+const NativeExample = lazy(() => import('./NativeExample'));
 
 function getWidthLabel(width: number): string {
   if (width < 576) return 'Mobile';
@@ -434,6 +428,11 @@ export function App() {
                     ))}
                   </SkeletonRepeat>
                 </div>
+
+                <div className="grid grid-cols-1 gap-5 @xl:grid-cols-2">
+                  <PromoCard />
+                  <UpgradeCard />
+                </div>
               </div>
             </AutoSkeleton>
           )}
@@ -496,6 +495,16 @@ export function App() {
                   </article>
                 </section>
 
+                <section className="vc-card vc-card-accent">
+                  <h3 className="vc-card-title">Colored Cards Keep Their Background</h3>
+                  <p className="vc-card-body">
+                    The card and its footer are drawn in their own colors while loading.
+                  </p>
+                  <div className="vc-card-footer">
+                    <span>Plain CSS, no extra attributes</span>
+                  </div>
+                </section>
+
                 <section className="vc-newsletter">
                   <h3 className="vc-card-title">Subscribe for Package Updates</h3>
                   <p className="vc-card-body">Form element example (input + button) styled with pure Vanilla CSS.</p>
@@ -517,9 +526,9 @@ export function App() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <pre className="max-w-full overflow-x-auto rounded-lg bg-slate-950 p-4 text-xs leading-relaxed text-slate-100">
-                  <code>{RN_CODE_EXAMPLE}</code>
-                </pre>
+                <Suspense>
+                  <NativeExample />
+                </Suspense>
               </CardContent>
             </Card>
           )}
