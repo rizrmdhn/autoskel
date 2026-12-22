@@ -16,6 +16,7 @@ export default defineConfig(({ command }) => ({
   ],
   resolve: {
     alias: [
+      { find: /^@\//, replacement: `${path.resolve(dir, 'src')}/` },
       {
         find: '@rizrmdhn/autoskel-core',
         replacement: path.resolve(dir, '../../packages/core/src/index.ts'),

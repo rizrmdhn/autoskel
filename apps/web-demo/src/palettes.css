@@ -1,0 +1,63 @@
+/*
+ * Extra token sets for the shadcn/ui tab. The default tokens are in styles.css;
+ * each palette only overrides the variables it changes.
+ */
+/* Stone */
+[data-palette='stone'] {
+  --foreground: oklch(0.147 0.004 49.25);
+  --card-foreground: oklch(0.147 0.004 49.25);
+  --primary: oklch(0.216 0.006 56.043);
+  --primary-foreground: oklch(0.985 0.001 106.423);
+  --secondary: oklch(0.97 0.001 106.424);
+  --secondary-foreground: oklch(0.216 0.006 56.043);
+  --muted: oklch(0.97 0.001 106.424);
+  --muted-foreground: oklch(0.553 0.013 58.071);
+  --border: oklch(0.923 0.003 48.717);
+  --input: oklch(0.923 0.003 48.717);
+}
+
+.dark [data-palette='stone'] {
+  --background: oklch(0.147 0.004 49.25);
+  --foreground: oklch(0.985 0.001 106.423);
+  --card: oklch(0.216 0.006 56.043);
+  --card-foreground: oklch(0.985 0.001 106.423);
+  --primary: oklch(0.923 0.003 48.717);
+  --primary-foreground: oklch(0.216 0.006 56.043);
+  --secondary: oklch(0.268 0.007 34.298);
+  --secondary-foreground: oklch(0.985 0.001 106.423);
+  --muted: oklch(0.268 0.007 34.298);
+  --muted-foreground: oklch(0.709 0.01 56.259);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+}
+
+/* A custom brand palette with tinted neutrals */
+[data-palette='violet'] {
+  --background: oklch(0.99 0.006 300);
+  --foreground: oklch(0.22 0.05 295);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.05 295);
+  --primary: oklch(0.54 0.24 293);
+  --primary-foreground: oklch(0.985 0.01 300);
+  --secondary: oklch(0.93 0.04 298);
+  --secondary-foreground: oklch(0.38 0.16 293);
+  --muted: oklch(0.93 0.04 298);
+  --muted-foreground: oklch(0.52 0.07 295);
+  --border: oklch(0.89 0.045 298);
+  --input: oklch(0.89 0.045 298);
+}
+
+.dark [data-palette='violet'] {
+  --background: oklch(0.17 0.035 292);
+  --foreground: oklch(0.97 0.012 300);
+  --card: oklch(0.22 0.05 292);
+  --card-foreground: oklch(0.97 0.012 300);
+  --primary: oklch(0.7 0.17 294);
+  --primary-foreground: oklch(0.17 0.035 292);
+  --secondary: oklch(0.32 0.08 292);
+  --secondary-foreground: oklch(0.95 0.03 300);
+  --muted: oklch(0.32 0.08 292);
+  --muted-foreground: oklch(0.75 0.06 297);
+  --border: oklch(0.36 0.08 292);
+  --input: oklch(0.4 0.08 292);
+}

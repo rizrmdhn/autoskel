@@ -21,7 +21,7 @@ Full architecture details and trade-off comparisons are available in [ARCHITECTU
 | `@rizrmdhn/autoskel-core` | `packages/core` | Platform-agnostic helpers, theme presets, context, and `SkeletonRepeat` |
 | `@rizrmdhn/autoskel-web` | `packages/web` | `<AutoSkeleton>` using DOM scanning, `ResizeObserver`, shadcn/ui `data-slot`, and CSS shimmer/pulse |
 | `@rizrmdhn/autoskel-native` | `packages/native` | `createNativeAutoSkeleton`, Uniwind adapter, `MeasuredTextBone` (`onLayout`), and `Skel.*` primitives |
-| `web-demo` | `apps/web-demo` | Interactive Vite + Tailwind CSS v4 + Pure Vanilla CSS demo (container queries + live width slider) |
+| `web-demo` | `apps/web-demo` | Interactive Vite demo with Tailwind CSS v4, shadcn/ui and Vanilla CSS (container queries + live width slider) |
 
 ## Install
 

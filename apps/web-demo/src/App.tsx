@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AutoSkeleton,
   SkeletonRepeat,
@@ -6,9 +6,40 @@ import {
   type SkeletonColorScheme,
   type SkeletonRect,
 } from '@rizrmdhn/autoskel-web';
+import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Slider } from '@/components/ui/slider';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { ShadcnDemo } from './ShadcnDemo';
 
-type DemoTab = 'tailwind' | 'vanilla' | 'native';
+type DemoTab = 'tailwind' | 'shadcn' | 'vanilla' | 'native';
 type PreviewMode = 'full' | 'custom';
+
+const TABS: ReadonlyArray<{ id: DemoTab; label: string }> = [
+  { id: 'tailwind', label: 'Tailwind CSS' },
+  { id: 'shadcn', label: 'shadcn/ui' },
+  { id: 'vanilla', label: 'Vanilla CSS' },
+  { id: 'native', label: 'React Native + Uniwind' },
+];
+
+const WIDTH_PRESETS = ['full', '1024', '720', '375'] as const;
+const MAX_WIDTH = 1152;
 
 const AVATAR_SVG =
   'data:image/svg+xml;utf8,' +
@@ -217,204 +248,145 @@ export function App() {
     return counts;
   }, [rects]);
 
-  const activeButtonClass = dark
-    ? 'bg-slate-100 text-slate-900'
-    : 'bg-slate-900 text-white';
-  const inactiveButtonClass = dark
-    ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-    : 'bg-slate-100 text-slate-600 hover:bg-slate-200';
+  // The `dark` class goes on <html> so shadcn popovers, which render in a portal, get it too.
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark);
+  }, [dark]);
 
-  const selectPreset = (preset: 'full' | 1024 | 720 | 375) => {
+  const selectPreset = (preset: string) => {
     if (preset === 'full') {
       setPreviewMode('full');
-    } else {
+    } else if (preset) {
       setPreviewMode('custom');
-      setCustomWidth(preset);
+      setCustomWidth(Number(preset));
     }
   };
 
+  const widthLabel =
+    previewMode === 'full' ? 'Full' : `${customWidth}px • ${getWidthLabel(customWidth)}`;
+
   return (
-    <div
-      className={`min-h-screen overflow-x-hidden transition-colors ${
-        dark ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'
-      }`}
-    >
-      <div className="mx-auto max-w-6xl px-3 py-5 sm:px-6 sm:py-8">
-        <header className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div className="min-h-screen overflow-x-hidden">
+      <Tabs
+        value={tab}
+        onValueChange={(next) => setTab(next as DemoTab)}
+        className="mx-auto max-w-6xl gap-5 px-3 py-5 sm:px-6 sm:py-8"
+      >
+        <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="min-w-0">
-            <span className="inline-flex rounded-full bg-blue-600/10 px-3 py-1 text-xs font-semibold text-blue-600">
-              @rizrmdhn/autoskel • Hybrid Layout-Preserving
-            </span>
+            <Badge variant="secondary">@rizrmdhn/autoskel • Hybrid Layout-Preserving</Badge>
             <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
               Auto Skeleton Generator Demo
             </h1>
-            <p className={`mt-1 text-sm ${dark ? 'text-slate-400' : 'text-slate-600'}`}>
+            <p className="mt-1 text-sm text-muted-foreground">
               Reads layout and responsive breakpoints directly from the Browser DOM / Yoga + Uniwind.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <Button
+              variant={loading ? 'default' : 'secondary'}
               onClick={() => setLoading((v) => !v)}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
-                loading
-                  ? 'bg-blue-600 text-white hover:bg-blue-700'
-                  : 'bg-emerald-600 text-white hover:bg-emerald-700'
-              }`}
             >
               {loading ? 'Mode: Skeleton (Loading)' : 'Mode: Live Content'}
-            </button>
+            </Button>
 
-            <select
+            <Select
               value={animation}
-              onChange={(e) => setAnimation(e.target.value as SkeletonAnimation)}
-              className={`rounded-lg border px-3 py-2 text-sm ${
-                dark ? 'border-slate-700 bg-slate-900 text-slate-100' : 'border-slate-300 bg-white text-slate-900'
-              }`}
-              aria-label="Animation"
+              onValueChange={(next) => setAnimation(next as SkeletonAnimation)}
             >
-              <option value="shimmer">Shimmer</option>
-              <option value="pulse">Pulse</option>
-              <option value="none">Static</option>
-            </select>
+              <SelectTrigger aria-label="Animation">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                <SelectItem value="shimmer">Shimmer</SelectItem>
+                <SelectItem value="pulse">Pulse</SelectItem>
+                <SelectItem value="none">Static</SelectItem>
+              </SelectContent>
+            </Select>
 
-            <button
-              type="button"
+            <Button
+              variant="outline"
               onClick={() => setColorScheme((s) => (s === 'light' ? 'dark' : 'light'))}
-              className={`rounded-lg border px-3 py-2 text-sm font-medium ${
-                dark ? 'border-slate-700 bg-slate-900 text-slate-100' : 'border-slate-300 bg-white text-slate-900'
-              }`}
             >
               {dark ? 'Light Theme' : 'Dark Theme'}
-            </button>
+            </Button>
           </div>
         </header>
 
         {/* Controls Bar */}
-        <div
-          className={`mb-5 flex flex-col gap-4 rounded-2xl border p-4 lg:flex-row lg:items-center lg:justify-between ${
-            dark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'
-          }`}
-        >
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                ['tailwind', 'Tailwind CSS'],
-                ['vanilla', 'Vanilla CSS'],
-                ['native', 'React Native + Uniwind'],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setTab(id)}
-                className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold transition ${
-                  tab === id
-                    ? 'bg-blue-600 text-white'
-                    : dark
-                      ? 'text-slate-300 hover:bg-slate-800'
-                      : 'text-slate-600 hover:bg-slate-100'
-                }`}
-              >
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <TabsList className="max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto">
+            {TABS.map(({ id, label }) => (
+              <TabsTrigger key={id} value={id} className="flex-none px-3 py-1">
                 {label}
-              </button>
+              </TabsTrigger>
             ))}
-          </div>
+          </TabsList>
 
           {tab !== 'native' && (
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className={`mr-1 text-xs font-medium ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Preview Width:
-                </span>
-                {(
-                  [
-                    ['full', 'Full'],
-                    [1024, '1024px'],
-                    [720, '720px'],
-                    [375, '375px'],
-                  ] as const
-                ).map(([preset, label]) => {
-                  const isActive =
-                    preset === 'full'
-                      ? previewMode === 'full'
-                      : previewMode === 'custom' && customWidth === preset;
-                  return (
-                    <button
-                      key={String(preset)}
-                      type="button"
-                      onClick={() => selectPreset(preset)}
-                      className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-                        isActive ? activeButtonClass : inactiveButtonClass
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex items-center gap-2 sm:ml-2">
-                <input
-                  type="range"
-                  min={320}
-                  max={1152}
-                  step={1}
-                  value={previewMode === 'full' ? 1152 : customWidth}
-                  onChange={(e) => {
-                    setPreviewMode('custom');
-                    setCustomWidth(Number(e.target.value));
-                  }}
-                  aria-label="Preview container width"
-                  className="h-1.5 w-full min-w-[120px] max-w-[180px] cursor-pointer accent-blue-600"
-                />
-                <span
-                  className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
-                    dark ? 'bg-slate-800 text-slate-200' : 'bg-slate-100 text-slate-700'
-                  }`}
-                >
-                  {previewMode === 'full'
-                    ? 'Full'
-                    : `${customWidth}px • ${getWidthLabel(customWidth)}`}
-                </span>
-              </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                size="sm"
+                spacing={0}
+                aria-label="Preview width"
+                value={previewMode === 'full' ? 'full' : String(customWidth)}
+                onValueChange={selectPreset}
+              >
+                {WIDTH_PRESETS.map((preset) => (
+                  <ToggleGroupItem key={preset} value={preset}>
+                    {preset === 'full' ? 'Full' : `${preset}px`}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              <Slider
+                className="w-36"
+                min={320}
+                max={MAX_WIDTH}
+                step={1}
+                value={[previewMode === 'full' ? MAX_WIDTH : customWidth]}
+                onValueChange={([next]) => {
+                  if (next === undefined) return;
+                  setPreviewMode('custom');
+                  setCustomWidth(next);
+                }}
+                aria-label="Preview container width"
+              />
+              <Badge variant="secondary" className="tabular-nums">
+                {widthLabel}
+              </Badge>
             </div>
           )}
         </div>
 
         {/* Live Scan Inspector */}
         {tab !== 'native' && (
-          <div
-            className={`mb-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border px-4 py-2.5 text-xs ${
-              dark ? 'border-slate-800 bg-slate-900/70 text-slate-300' : 'border-slate-200 bg-white text-slate-600'
-            }`}
-          >
-            <strong className={dark ? 'text-slate-100' : 'text-slate-900'}>DOM Scanner Inspector:</strong>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border px-4 py-2.5 text-xs text-muted-foreground">
+            <strong className="text-foreground">DOM Scanner Inspector:</strong>
             <span>Cards: <b>{stats.card}</b></span>
             <span>Text lines: <b>{stats.text}</b></span>
             <span>Media: <b>{stats.media}</b></span>
             <span>Controls / Badges: <b>{stats.control}</b></span>
             <span>Empty Blocks: <b>{stats.block}</b></span>
-            <span className="ml-auto opacity-75">Total rects: {rects.length}</span>
+            <span className="ml-auto">Total rects: {rects.length}</span>
           </div>
         )}
 
         {/* Active Demo Area (uses CSS container queries so slider/presets match real mobile/tablet layouts!) */}
-        <div
-          className={`@container mx-auto w-full ${
-            previewMode === 'custom'
-              ? dark
-                ? 'rounded-2xl border border-dashed border-slate-700 p-3 sm:p-4'
-                : 'rounded-2xl border border-dashed border-slate-300 p-3 sm:p-4'
-              : ''
-          }`}
+        <TabsContent
+          value={tab}
+          className={cn(
+            '@container mx-auto w-full',
+            previewMode === 'custom' && 'rounded-2xl border border-dashed p-3 sm:p-4',
+          )}
           style={previewMode === 'custom' ? { maxWidth: `${customWidth}px` } : undefined}
         >
           {previewMode === 'custom' && tab !== 'native' && (
-            <div className={`mb-3 flex items-center justify-between text-[11px] font-medium ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
+            <div className="mb-3 flex items-center justify-between text-xs font-medium text-muted-foreground">
               <span>Container Preview</span>
-              <span className="tabular-nums">{customWidth}px • {getWidthLabel(customWidth)}</span>
+              <span className="tabular-nums">{widthLabel}</span>
             </div>
           )}
 
@@ -466,6 +438,10 @@ export function App() {
                 </div>
               </div>
             </AutoSkeleton>
+          )}
+
+          {tab === 'shadcn' && (
+            <ShadcnDemo loading={loading} animation={animation} onScan={setRects} />
           )}
 
           {tab === 'vanilla' && (
@@ -535,22 +511,22 @@ export function App() {
           )}
 
           {tab === 'native' && (
-            <div
-              className={`min-w-0 rounded-2xl border p-4 sm:p-6 ${
-                dark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'
-              }`}
-            >
-              <h2 className="text-lg font-bold">React Native + Uniwind / StyleSheet Usage</h2>
-              <p className={`mt-1 text-sm ${dark ? 'text-slate-400' : 'text-slate-600'}`}>
-                Container <code>View</code> elements preserve Uniwind <code>className</code> and manual <code>style</code> so Yoga handles responsive layout natively. Use <code>Skel.*</code> inside custom components without a Babel plugin.
-              </p>
-              <pre className="mt-4 max-w-full overflow-x-auto rounded-xl bg-slate-950 p-4 text-xs leading-relaxed text-slate-100">
-                <code>{RN_CODE_EXAMPLE}</code>
-              </pre>
-            </div>
+            <Card>
+              <CardHeader>
+                <CardTitle>React Native + Uniwind / StyleSheet Usage</CardTitle>
+                <CardDescription>
+                  Container <code>View</code> elements preserve Uniwind <code>className</code> and manual <code>style</code> so Yoga handles responsive layout natively. Use <code>Skel.*</code> inside custom components without a Babel plugin.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <pre className="max-w-full overflow-x-auto rounded-lg bg-slate-950 p-4 text-xs leading-relaxed text-slate-100">
+                  <code>{RN_CODE_EXAMPLE}</code>
+                </pre>
+              </CardContent>
+            </Card>
           )}
-        </div>
-      </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

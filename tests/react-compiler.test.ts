@@ -66,6 +66,7 @@ const EXPECTED_COMPILED_FUNCTIONS: Record<string, string[]> = {
     'MetricCard',
     'ProductCard',
   ],
+  'apps/web-demo/src/ShadcnDemo.tsx': ['ShadcnDemo'],
 };
 
 interface CompilerEvent {
