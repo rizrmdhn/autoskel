@@ -271,6 +271,7 @@ export function AutoSkeleton({
     const contentEl = contentRef.current;
     if (contentEl) {
       if (loading) {
+        // Also ends the CSS-only skeleton of server-rendered markup, before the first scan.
         contentEl.setAttribute('inert', '');
       } else {
         contentEl.removeAttribute('inert');
@@ -435,7 +436,13 @@ export function AutoSkeleton({
       >
         <div
           ref={contentRef}
-          className={loading ? 'autoskel-content-hidden' : undefined}
+          className={
+            loading
+              ? animation === 'none'
+                ? 'autoskel-content-hidden'
+                : 'autoskel-content-hidden autoskel-content-animated'
+              : undefined
+          }
           style={loading ? LOADING_CONTENT_STYLE : undefined}
           aria-hidden={loading ? 'true' : undefined}
         >

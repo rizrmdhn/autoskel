@@ -111,6 +111,19 @@ describe('Node.js SSR compatibility', () => {
     expect(SUBPATH_SKELETON_CSS).toBe(SKELETON_CSS);
   });
 
+  it('lets the styles draw a skeleton until the browser makes the content inert', () => {
+    const render = (animation: 'shimmer' | 'none') =>
+      renderToString(
+        <AutoSkeleton loading animation={animation}>
+          <p>Text</p>
+        </AutoSkeleton>,
+      );
+    expect(render('shimmer')).toContain('class="autoskel-content-hidden autoskel-content-animated"');
+    expect(render('none')).toContain('class="autoskel-content-hidden"');
+    expect(render('shimmer')).not.toContain('inert');
+    expect(SKELETON_CSS).toContain('.autoskel-content-hidden:not([inert]) {\n  opacity: 1 !important;');
+  });
+
   it('renders @rizrmdhn/autoskel-native with a real React Hook in createUniwindAdapter during Node SSR without warnings', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});

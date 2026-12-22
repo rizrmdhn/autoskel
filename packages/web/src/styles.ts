@@ -1,6 +1,14 @@
 /** Marks the `<style>` element holding `SKELETON_CSS`, so it is not injected twice. */
 export const STYLE_ATTR = 'data-autoskel-styles';
 
+/**
+ * Matches the content only until `AutoSkeleton` runs in the browser, which makes it `inert`.
+ * React never runs a Suspense fallback sent by the server, so there it stays like this.
+ */
+const SERVER = '.autoskel-content-hidden:not([inert])';
+const SERVER_MEDIA = `${SERVER} :is(img, svg, video, canvas, [role="img"])`;
+const SERVER_BLOCK = `${SERVER} :is(button, input, textarea, select, [data-skeleton="circle"], [data-skeleton="block"], [data-skeleton="media"], [data-skeleton="control"], [data-slot="avatar"], [data-slot="button"], [data-slot="badge"], [data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="skeleton"])`;
+
 /** The skeleton styles. Put them in the server-rendered `<head>` to avoid a flash before hydration. */
 export const SKELETON_CSS = `
 @keyframes autoskel-shimmer {
@@ -30,6 +38,45 @@ export const SKELETON_CSS = `
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* A skeleton without JavaScript: bars over each line of text, and filled media and controls. */
+${SERVER} {
+  opacity: 1 !important;
+}
+
+${SERVER},
+${SERVER} * {
+  -webkit-text-fill-color: transparent !important;
+  text-decoration-line: line-through !important;
+  text-decoration-style: solid !important;
+  text-decoration-color: var(--autoskel-base) !important;
+  text-decoration-thickness: 0.82em !important;
+}
+
+${SERVER} *::marker,
+${SERVER} *::placeholder {
+  color: transparent !important;
+}
+
+${SERVER_MEDIA},
+${SERVER_BLOCK} {
+  background: var(--autoskel-base) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  text-decoration-line: none !important;
+  /* Moves the picture out of its box, which keeps its size. */
+  object-position: -9999px 0 !important;
+}
+
+${SERVER_MEDIA} *,
+${SERVER_BLOCK} *,
+${SERVER} [data-skeleton="ignore"] {
+  visibility: hidden !important;
+}
+
+${SERVER}.autoskel-content-animated > * {
+  animation: autoskel-pulse var(--autoskel-duration, 1400ms) ease-in-out infinite;
 }
 
 /* Added by createSkeleton() to an element it does not own, only while loading. */
@@ -108,7 +155,8 @@ export const SKELETON_CSS = `
     animation: none;
     display: none;
   }
-  .autoskel-pulse {
+  .autoskel-pulse,
+  ${SERVER}.autoskel-content-animated > * {
     animation: none;
   }
 }

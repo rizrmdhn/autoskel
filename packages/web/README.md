@@ -146,7 +146,7 @@ The second argument takes `animation`, `colorScheme`, `theme`, `defaultLines`, `
   [data-autoskel-cloak] { visibility: hidden; }
   ```
 
-- **React is optional**: package managers do not install it for this entry, and none of it ends up in your bundle.
+- **React is optional**: package managers do not install it for this entry, and none of it ends up in your bundle. Import from `/vanilla` only: the main `@rizrmdhn/autoskel-web` entry fails without React installed.
 
 ## Custom Bones
 
@@ -164,7 +164,7 @@ Define it outside your component, so bones are not remounted on every render. On
 
 ## SSR / Next.js App Router / TanStack Start
 
-Component modules carry `'use client'`, while style constants are pure and server-safe via the `@rizrmdhn/autoskel-web/styles` subpath (zero flash before hydration, idempotent client style injection):
+Component modules carry `'use client'`, while style constants are pure and server-safe via the `@rizrmdhn/autoskel-web/styles` subpath (zero flash before hydration, idempotent client style injection). They also draw a simpler skeleton until JavaScript runs:
 
 ```tsx
 import { SKELETON_CSS, STYLE_ATTR } from '@rizrmdhn/autoskel-web/styles';
@@ -209,7 +209,7 @@ export const Route = createFileRoute('/products')({
 
 In TanStack Start, add the styles to the root route: `head: () => ({ styles: [{ [STYLE_ATTR]: 'true', children: SKELETON_CSS }] })`.
 
-These show when navigating in the browser. When a page is opened directly, React does not run a fallback that was sent by the server, so in Next.js its space stays empty until the content arrives.
+When a page is opened directly, React does not run a fallback that was sent by the server. `SKELETON_CSS` then draws a simpler skeleton without JavaScript, so add it to your [root layout](#ssr--nextjs-app-router--tanstack-start).
 
 The [live demo](https://rizrmdhn.github.io/autoskel/) has complete files for each framework.
 
