@@ -48,10 +48,11 @@ function SectionTitle({ children }: { children: string }) {
 function Demo() {
   const [loading, setLoading] = useState(true);
   const [animation, setAnimation] = useState<SkeletonAnimation>('pulse');
+  const [customBones, setCustomBones] = useState(false);
   const insets = useSafeAreaInsets();
   const { theme } = useUniwind();
   const dark = theme === 'dark';
-  const demoProps = { loading, animation, dark };
+  const demoProps = { loading, animation, dark, customBones };
 
   return (
     <View className="flex-1 bg-slate-50 dark:bg-slate-950">
@@ -77,6 +78,11 @@ function Demo() {
               onPress={() => setAnimation(id)}
             />
           ))}
+          <Chip
+            label="Custom bones"
+            selected={customBones}
+            onPress={() => setCustomBones((value) => !value)}
+          />
           <Chip
             label="Dark"
             selected={dark}

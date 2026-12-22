@@ -1,10 +1,6 @@
 import { useState } from 'react';
-import {
-  AutoSkeleton,
-  SHADCN_THEME,
-  type SkeletonAnimation,
-  type SkeletonRect,
-} from '@rizrmdhn/autoskel-web';
+import type { SkeletonAnimation, SkeletonRect } from '@rizrmdhn/autoskel-web';
+import { AutoSkeleton } from '@/components/ui/auto-skeleton';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -49,6 +45,7 @@ export interface ShadcnDemoProps {
 
 export function ShadcnDemo({ loading, animation, onScan }: ShadcnDemoProps) {
   const [palette, setPalette] = useState<Palette>('neutral');
+  const [bones, setBones] = useState<'built-in' | 'skeleton'>('built-in');
 
   return (
     <div
@@ -57,29 +54,50 @@ export function ShadcnDemo({ loading, animation, onScan }: ShadcnDemoProps) {
     >
       <div className="mb-5 flex flex-col gap-3 @2xl:flex-row @2xl:items-center @2xl:justify-between">
         <p className="min-w-0 text-sm text-muted-foreground">
-          <code className="font-medium text-foreground">theme={'{SHADCN_THEME}'}</code> reads your
-          CSS variables, so switching tokens recolors the skeleton too.
+          Colors come from your CSS variables. Bones use the built-in animation, or your own{' '}
+          <code className="font-medium text-foreground">Skeleton</code> component.
         </p>
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          size="sm"
-          spacing={0}
-          aria-label="Token palette"
-          value={palette}
-          onValueChange={(next) => {
-            if (next) setPalette(next as Palette);
-          }}
-        >
-          {PALETTES.map(({ id, label }) => (
-            <ToggleGroupItem key={id} value={id}>
-              {label}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+        <div className="flex shrink-0 flex-wrap gap-3">
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            size="sm"
+            spacing={0}
+            aria-label="Bones"
+            value={bones}
+            onValueChange={(next) => {
+              if (next) setBones(next as typeof bones);
+            }}
+          >
+            <ToggleGroupItem value="built-in">Built-in</ToggleGroupItem>
+            <ToggleGroupItem value="skeleton">Skeleton component</ToggleGroupItem>
+          </ToggleGroup>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            size="sm"
+            spacing={0}
+            aria-label="Token palette"
+            value={palette}
+            onValueChange={(next) => {
+              if (next) setPalette(next as Palette);
+            }}
+          >
+            {PALETTES.map(({ id, label }) => (
+              <ToggleGroupItem key={id} value={id}>
+                {label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </div>
       </div>
 
-      <AutoSkeleton loading={loading} animation={animation} theme={SHADCN_THEME} onScan={onScan}>
+      <AutoSkeleton
+        loading={loading}
+        animation={animation}
+        {...(bones === 'built-in' && { boneComponent: undefined })}
+        onScan={onScan}
+      >
         <div className="grid grid-cols-1 gap-4">
           <div className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @3xl:grid-cols-3">
             {STATS.map((stat) => (

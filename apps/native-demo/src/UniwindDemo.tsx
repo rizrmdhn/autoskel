@@ -1,16 +1,7 @@
-import {
-  AutoSkeleton,
-  createUniwindAdapter,
-  SkeletonRepeat,
-  Skel,
-} from '@rizrmdhn/autoskel-native/react-native';
 import { View } from 'react-native';
-import { useResolveClassNames } from 'uniwind';
+import { AutoSkeleton, Skel, SkeletonRepeat } from '@/components/ui/auto-skeleton';
 import { PRODUCTS, type Product } from './data';
 import type { DemoProps } from './types';
-
-// Module scope, so the adapter keeps one identity across renders.
-const uniwind = createUniwindAdapter(useResolveClassNames);
 
 /** A custom component: `Skel.*` picks up the loading state from context. */
 function ProductCard({ product }: { product: Product }) {
@@ -42,16 +33,16 @@ function ProductCard({ product }: { product: Product }) {
   );
 }
 
-export function UniwindDemo({ loading, animation, dark }: DemoProps) {
+export function UniwindDemo({ loading, animation, dark, customBones }: DemoProps) {
   // Nothing to render yet while loading, as with a real request.
   const products = loading ? [] : PRODUCTS;
 
   return (
     <AutoSkeleton
+      {...(!customBones && { boneComponent: undefined })}
       loading={loading}
       animation={animation}
       colorScheme={dark ? 'dark' : 'light'}
-      styleAdapter={uniwind}
     >
       <View className="gap-4">
         <SkeletonRepeat
