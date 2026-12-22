@@ -264,6 +264,123 @@ describe('@rizrmdhn/autoskel-web AutoSkeleton & DOM scanner', () => {
     expect(separatorBone).toBeUndefined();
   });
 
+  it('outlines cards drawn with a ring and keeps a tinted card footer inside its card', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() =>
+      makeRect(0, 0, 340, 200),
+    );
+
+    // Same shape as a browser's computed value for Tailwind `ring-1 ring-foreground/10`
+    const noRing = 'rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 1px 3px 0px';
+    const ring = `${noRing}, oklab(0.145 0 0 / 0.1) 0px 0px 0px 1px`;
+    let scanned: SkeletonRect[] = [];
+
+    render(
+      <AutoSkeleton loading={true} onScan={(rects) => { scanned = rects; }}>
+        <div data-slot="card" style={{ boxShadow: ring }}>
+          <div data-slot="card-footer" style={{ backgroundColor: '#f5f5f5', borderTopWidth: '1px' }}>
+            <span data-slot="badge">Admin</span>
+          </div>
+        </div>
+        <div data-slot="card" style={{ boxShadow: noRing }}>
+          <div data-slot="card-footer" style={{ backgroundColor: '#f5f5f5' }}>Updated today</div>
+        </div>
+      </AutoSkeleton>,
+    );
+
+    const cards = scanned.filter((r) => r.role === 'card');
+    expect(cards.map((r) => r.borderWidth)).toEqual([1, undefined]);
+    // The badge only: a text-only footer must not turn into one large control bone.
+    expect(scanned.filter((r) => r.role === 'control')).toHaveLength(1);
+    expect(scanned.filter((r) => r.role === 'text')).toHaveLength(1);
+  });
+
+  it('scans the markup of every shadcn/ui base (Radix, Base UI, React Aria) the same way', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() =>
+      makeRect(0, 0, 40, 20),
+    );
+    const srOnly = {
+      position: 'absolute',
+      width: '1px',
+      height: '1px',
+      overflow: 'hidden',
+      clip: 'rect(0px, 0px, 0px, 0px)',
+      clipPath: 'inset(50%)',
+    } as const;
+    const count = (ui: React.ReactElement) => {
+      let scanned: SkeletonRect[] = [];
+      const { unmount } = render(
+        <AutoSkeleton loading={true} onScan={(rects) => { scanned = rects; }}>
+          {ui}
+        </AutoSkeleton>,
+      );
+      unmount();
+      const roles: Record<string, number> = {};
+      for (const { role } of scanned) roles[role] = (roles[role] ?? 0) + 1;
+      return roles;
+    };
+
+    // Radio: <button> in Radix, <span> in Base UI, <label> in React Aria
+    expect(
+      count(
+        <div data-slot="radio-group">
+          <button type="button" data-slot="radio-group-item" />
+          <input type="radio" aria-hidden="true" readOnly />
+        </div>,
+      ),
+    ).toEqual({ control: 1 });
+    expect(
+      count(
+        <div data-slot="radio-group">
+          <span data-slot="radio-group-item">
+            <span data-slot="radio-group-indicator"><span /></span>
+          </span>
+        </div>,
+      ),
+    ).toEqual({ control: 1 });
+    expect(
+      count(
+        <div data-slot="radio-group">
+          <label data-slot="radio-group-item">
+            <span style={srOnly}><input type="radio" /></span>
+          </label>
+        </div>,
+      ),
+    ).toEqual({ control: 1 });
+
+    // Progress: a single bar in Radix, label + value + track elsewhere
+    expect(
+      count(<div data-slot="progress"><div data-slot="progress-indicator" /></div>),
+    ).toEqual({ control: 1 });
+    expect(
+      count(
+        <div data-slot="progress">
+          <div data-slot="progress-label">Upload</div>
+          <div data-slot="progress-track"><div data-slot="progress-indicator" /></div>
+        </div>,
+      ),
+    ).toEqual({ text: 1, control: 1 });
+
+    // Input group: one control, not a card with an input inside
+    expect(
+      count(
+        <div data-slot="input-group" style={{ border: '1px solid #ccc' }}>
+          <input data-slot="input-group-control" readOnly />
+          <div data-slot="input-group-addon">https://</div>
+        </div>,
+      ),
+    ).toEqual({ control: 1 });
+
+    // Visually hidden content leaves no bones behind
+    expect(
+      count(
+        <div>
+          <span style={srOnly}>For screen readers</span>
+          <div style={srOnly}><label><select /></label></div>
+        </div>,
+      ),
+    ).toEqual({});
+  });
+
   it('frame-throttles rapid ResizeObserver updates without dropping rescan when container shrinks', () => {
     let resizeCallback: ResizeObserverCallback | null = null;
     const observeSpy = vi.fn();

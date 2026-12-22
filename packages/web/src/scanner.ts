@@ -1,5 +1,6 @@
 import {
   hasCardChrome,
+  isTransparentColor,
   mergeInlineTextRects,
   parseSkeletonRole,
   synthesizeTextLines,
@@ -25,13 +26,23 @@ const SHADCN_CONTROL_SLOTS = new Set([
   'button',
   'badge',
   'input',
+  'input-group',
   'textarea',
   'select-trigger',
   'checkbox',
+  'radio-group-item',
   'switch',
   'slider',
   'progress',
+  'progress-track',
   'tabs-trigger',
+]);
+// Sections of a shadcn card. A tinted footer or header is part of its card, not a card itself.
+const SHADCN_CARD_SECTION_SLOTS = new Set([
+  'card-header',
+  'card-content',
+  'card-footer',
+  'card-action',
 ]);
 const CONTAINER_TAGS = new Set([
   'DIV',
@@ -133,8 +144,11 @@ export function scanDomForSkeleton(
     };
   }
 
-  function isHidden(style: CSSStyleDeclaration): boolean {
-    return style.display === 'none' || style.visibility === 'hidden';
+  function isHidden(el: Element, style: CSSStyleDeclaration): boolean {
+    if (style.display === 'none' || style.visibility === 'hidden') return true;
+    // Native form control mirrored behind a custom one (Radix, Base UI, React Aria).
+    if (CONTROL_TAGS.has(el.tagName) && el.getAttribute('aria-hidden') === 'true') return true;
+    return isVisuallyHidden(style);
   }
 
   function hasBlockChild(el: Element): boolean {
@@ -210,7 +224,7 @@ export function scanDomForSkeleton(
         const childRole = parseSkeletonRole(childEl.getAttribute('data-skeleton'));
         if (childRole === 'ignore') continue;
         const childStyle = window.getComputedStyle(childEl);
-        if (isHidden(childStyle)) continue;
+        if (isHidden(childEl, childStyle)) continue;
         const childGroupId = !INLINE_DISPLAYS.has(childStyle.display)
           ? `g-${nextGroupId++}`
           : groupKey;
@@ -221,7 +235,7 @@ export function scanDomForSkeleton(
 
   function walkElement(el: Element, isRoot: boolean, inheritedGroupId: string): void {
     const style = window.getComputedStyle(el);
-    if (isHidden(style)) return;
+    if (isHidden(el, style)) return;
 
     const explicitRole = parseSkeletonRole(el.getAttribute('data-skeleton'));
     if (explicitRole === 'ignore') return;
@@ -350,7 +364,11 @@ export function scanDomForSkeleton(
         return;
       }
 
-      if (slot && SHADCN_CONTROL_SLOTS.has(slot)) {
+      // A progress with a label or value wraps them around its track, which is the actual bar.
+      const isProgressWrapper =
+        slot === 'progress' && el.querySelector('[data-slot="progress-track"]') !== null;
+
+      if (slot && SHADCN_CONTROL_SLOTS.has(slot) && !isProgressWrapper) {
         if (!hasArea) return;
         bones.push({
           id: `bone-${nextBoneId++}`,
@@ -367,16 +385,18 @@ export function scanDomForSkeleton(
     }
 
     // 3. Explicit card OR shadcn `data-slot="card"` OR auto-detected card container
+    const isCardSection = slot !== undefined && SHADCN_CARD_SECTION_SLOTS.has(slot);
     const isCardCandidate =
       !isRoot &&
       hasArea &&
       el.children.length > 0 &&
       (explicitRole === 'card' ||
         (!explicitRole && slot === 'card') ||
-        (CONTAINER_TAGS.has(tagName) && hasCardChrome(readChrome())));
+        (!isCardSection && CONTAINER_TAGS.has(tagName) && hasCardChrome(readChrome())));
 
     if (isCardCandidate) {
       const chrome = readChrome();
+      const outlineWidth = chrome.borderWidth || parseRingWidth(style.boxShadow);
       cards.push({
         id: `card-${nextCardId++}`,
         role: 'card',
@@ -386,7 +406,7 @@ export function scanDomForSkeleton(
         height: rel.height,
         borderRadius: parseBorderRadius(style, rel.width, rel.height, 0),
         zIndex: 1,
-        borderWidth: chrome.borderWidth > 0 ? chrome.borderWidth : undefined,
+        borderWidth: outlineWidth > 0 ? outlineWidth : undefined,
       });
     }
 
@@ -411,7 +431,7 @@ export function scanDomForSkeleton(
     }
 
     // 5. Interactive controls (button, input, textarea, select, button-like links, pills/badges)
-    const hasSurfaceChrome = hasCardChrome(readChrome());
+    const hasSurfaceChrome = !isCardSection && hasCardChrome(readChrome());
     const isButtonLikeLink = tagName === 'A' && hasSurfaceChrome && !hasBlockChild(el);
     const isBadgeOrPill =
       !isRoot &&
@@ -481,4 +501,32 @@ export function scanDomForSkeleton(
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+/**
+ * Screen-reader-only content (`sr-only`, React Aria and Base UI hidden inputs). It is
+ * clipped away, but its children still report their natural size.
+ */
+function isVisuallyHidden(style: CSSStyleDeclaration): boolean {
+  if (/^inset\((?:50|100)%/.test(style.clipPath || '')) return true;
+  return (
+    (style.position === 'absolute' || style.position === 'fixed') &&
+    /^rect\((?:[01](?:px)?[,\s]*){4}\)$/.test(style.clip || '')
+  );
+}
+
+/**
+ * Width of the outline drawn by a ring, i.e. a box-shadow layer with a spread but
+ * no offset or blur (Tailwind `ring-1`). Returns 0 when there is no visible ring.
+ */
+function parseRingWidth(boxShadow: string | null | undefined): number {
+  if (!boxShadow || boxShadow === 'none') return 0;
+  // Split layers on commas that are not inside a color function.
+  for (const layer of boxShadow.split(/,(?![^(]*\))/)) {
+    const match = layer.match(/^(.*?)\s*\b0px 0px 0px ([\d.]+)px/);
+    if (!match) continue;
+    const width = parseFloat(match[2] ?? '');
+    if (width > 0 && !isTransparentColor(match[1])) return round2(width);
+  }
+  return 0;
 }
