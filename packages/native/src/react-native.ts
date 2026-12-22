@@ -22,4 +22,4 @@ export {
   type NativeRuntimeValue,
 } from './runtimeContext.js';
 export { INNER_HIDDEN_STYLE, type ClassNameResolverRenderProps } from './types.js';
-export * from '@autoskel/core';
+export * from '@rizrmdhn/autoskel-core';

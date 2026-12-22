@@ -13,7 +13,7 @@ import {
 import { SkeletonRepeat } from './components.js';
 import { SkeletonProvider, DEFAULT_SKELETON_CONFIG } from './context.js';
 
-describe('@autoskel/core classify helpers', () => {
+describe('@rizrmdhn/autoskel-core classify helpers', () => {
   it('detects transparent colors across CSS syntaxes', () => {
     expect(isTransparentColor(undefined)).toBe(true);
     expect(isTransparentColor('')).toBe(true);
@@ -125,7 +125,7 @@ describe('@autoskel/core classify helpers', () => {
   });
 });
 
-describe('@autoskel/core SkeletonRepeat safety & lazy fallback', () => {
+describe('@rizrmdhn/autoskel-core SkeletonRepeat safety & lazy fallback', () => {
   afterEach(() => {
     cleanup();
   });

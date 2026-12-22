@@ -1,0 +1,26 @@
+# @rizrmdhn/autoskel-core
+
+Platform-agnostic core logic, types, theme presets, React context, and repeat/placeholder helpers for the `@rizrmdhn/autoskel-*` ecosystem.
+
+Most apps should install [`@rizrmdhn/autoskel-web`](https://www.npmjs.com/package/@rizrmdhn/autoskel-web) or [`@rizrmdhn/autoskel-native`](https://www.npmjs.com/package/@rizrmdhn/autoskel-native), both of which depend on and re-export `@rizrmdhn/autoskel-core`.
+
+## Install
+
+```bash
+pnpm add @rizrmdhn/autoskel-core
+```
+
+## Exports
+
+- **Classification & geometry**: `hasCardChrome`, `isTransparentColor`, `mergeInlineTextRects`, `areSkeletonRectsEqual`, `parseSkeletonRole`, `synthesizeTextLines`
+- **Themes**: `DEFAULT_LIGHT_THEME`, `DEFAULT_DARK_THEME`, `SHADCN_THEME`, `resolveTheme`
+- **Context & components**: `SkeletonProvider`, `SkeletonContext`, `SkeletonLoadingContext`, `useSkeleton`, `useSkeletonLoading`, `SkeletonRepeat`, `SkeletonPlaceholder`
+
+## Links
+
+- Live demo: https://rizrmdhn.github.io/autoskel/
+- Repository: https://github.com/rizrmdhn/autoskel
+
+## License
+
+MIT © Noor Rizki Ramadhan

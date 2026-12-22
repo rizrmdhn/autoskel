@@ -6,11 +6,28 @@ const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   resolve: {
-    alias: {
-      '@autoskel/core': path.resolve(rootDir, 'packages/core/src/index.ts'),
-      '@autoskel/web': path.resolve(rootDir, 'packages/web/src/index.ts'),
-      '@autoskel/native': path.resolve(rootDir, 'packages/native/src/index.ts'),
-    },
+    alias: [
+      {
+        find: '@rizrmdhn/autoskel-core',
+        replacement: path.resolve(rootDir, 'packages/core/src/index.ts'),
+      },
+      {
+        find: '@rizrmdhn/autoskel-web/styles',
+        replacement: path.resolve(rootDir, 'packages/web/src/styles.ts'),
+      },
+      {
+        find: '@rizrmdhn/autoskel-web',
+        replacement: path.resolve(rootDir, 'packages/web/src/index.ts'),
+      },
+      {
+        find: '@rizrmdhn/autoskel-native/react-native',
+        replacement: path.resolve(rootDir, 'packages/native/src/react-native.ts'),
+      },
+      {
+        find: '@rizrmdhn/autoskel-native',
+        replacement: path.resolve(rootDir, 'packages/native/src/index.ts'),
+      },
+    ],
   },
   test: {
     environment: 'happy-dom',

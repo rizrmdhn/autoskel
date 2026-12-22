@@ -18,7 +18,7 @@ import {
   SkeletonProvider,
   synthesizeTextLines,
   useSkeleton,
-} from '@autoskel/core';
+} from '@rizrmdhn/autoskel-core';
 import type { SkeletonBoneProps } from './bone.js';
 import { useNativeRuntime } from './runtimeContext.js';
 import {

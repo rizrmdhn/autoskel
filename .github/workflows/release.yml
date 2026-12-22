@@ -1,0 +1,92 @@
+name: Release
+
+# Pushed by `pnpm release`. See docs/RELEASING.md.
+on:
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm Trusted Publishing: no npm token is stored anywhere
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      # Trusted Publishing needs npm 11.5.1+, which ships with Node 24.
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages
+        run: pnpm run build:packages
+
+      - name: Typecheck workspace
+        run: pnpm typecheck
+
+      - name: Run tests
+        run: pnpm test
+
+      - name: Verify package exports and types
+        run: pnpm run verify:pack
+
+      - name: Publish packages
+        run: pnpm run publish:packages
+
+  github-release:
+    name: Create GitHub Release
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Prereleases list changes since the previous tag. Stable releases list
+      # everything since the previous stable one, including its prereleases.
+      - name: Find commits to include
+        id: range
+        run: |
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            exclude=()
+          else
+            exclude=(--exclude 'v*-*')
+            echo "GIT_CLIFF_IGNORE_TAGS=v.*-" >> "$GITHUB_ENV"
+          fi
+          previous=$(git describe --tags --abbrev=0 --match 'v*' "${exclude[@]}" HEAD^ 2>/dev/null || true)
+          echo "args=${previous:+$previous..HEAD}" >> "$GITHUB_OUTPUT"
+
+      - name: Generate release notes
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: ${{ steps.range.outputs.args }}
+        env:
+          OUTPUT: RELEASE_NOTES.md
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: RELEASE_NOTES.md
+          prerelease: ${{ contains(github.ref_name, '-') }}

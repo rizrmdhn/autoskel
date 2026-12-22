@@ -72,7 +72,7 @@ function UserCard({ name, bio }: { name: string; bio: string }) {
   );
 }
 
-describe('@autoskel/web AutoSkeleton & DOM scanner', () => {
+describe('@rizrmdhn/autoskel-web AutoSkeleton & DOM scanner', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();

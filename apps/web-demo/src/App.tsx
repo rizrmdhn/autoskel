@@ -5,7 +5,7 @@ import {
   type SkeletonAnimation,
   type SkeletonColorScheme,
   type SkeletonRect,
-} from '@autoskel/web';
+} from '@rizrmdhn/autoskel-web';
 
 type DemoTab = 'tailwind' | 'vanilla' | 'native';
 type PreviewMode = 'full' | 'custom';
@@ -146,7 +146,7 @@ function ProductCard({
 
 const RN_CODE_EXAMPLE = `import { useResolveClassNames } from 'uniwind';
 import { StyleSheet } from 'react-native';
-import { AutoSkeleton, Skel, createUniwindAdapter } from '@autoskel/native/react-native';
+import { AutoSkeleton, Skel, createUniwindAdapter } from '@rizrmdhn/autoskel-native/react-native';
 
 // Optional hook-safe adapter (call at module scope, NOT inside a component)
 const uniwind = createUniwindAdapter(useResolveClassNames);
@@ -243,7 +243,7 @@ export function App() {
         <header className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="min-w-0">
             <span className="inline-flex rounded-full bg-blue-600/10 px-3 py-1 text-xs font-semibold text-blue-600">
-              @autoskel PoC • Hybrid Layout-Preserving
+              @rizrmdhn/autoskel • Hybrid Layout-Preserving
             </span>
             <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
               Auto Skeleton Generator Demo

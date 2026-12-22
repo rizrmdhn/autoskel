@@ -108,7 +108,7 @@ function createMockRN() {
   return { rn, loopSpy, loopStart, loopStop, timingSpy };
 }
 
-describe('@autoskel/native (StyleSheet, Uniwind & Skel.* primitives)', () => {
+describe('@rizrmdhn/autoskel-native (StyleSheet, Uniwind & Skel.* primitives)', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();

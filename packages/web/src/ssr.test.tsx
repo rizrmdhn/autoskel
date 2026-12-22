@@ -4,12 +4,13 @@ import { Writable } from 'node:stream';
 import { renderToPipeableStream, renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AutoSkeleton, SKELETON_CSS, STYLE_ATTR, SkeletonRepeat } from './index.js';
+import { SKELETON_CSS as SUBPATH_SKELETON_CSS, STYLE_ATTR as SUBPATH_STYLE_ATTR } from '@rizrmdhn/autoskel-web/styles';
 import {
   createNativeAutoSkeleton,
   createUniwindAdapter,
   type RNPrimitives,
   type RNStyle,
-} from '@autoskel/native';
+} from '@rizrmdhn/autoskel-native';
 
 const MockThemeCtx = createContext('#ffffff');
 
@@ -68,7 +69,7 @@ describe('Node.js SSR compatibility', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders @autoskel/web in Node without warnings and emits zero-FOUC inline styles', () => {
+  it('renders @rizrmdhn/autoskel-web in Node without warnings and emits zero-FOUC inline styles', () => {
     expect(typeof window).toBe('undefined');
     expect(typeof document).toBe('undefined');
 
@@ -106,9 +107,11 @@ describe('Node.js SSR compatibility', () => {
 
     expect(STYLE_ATTR).toBe('data-autoskel-styles');
     expect(SKELETON_CSS).toContain('translate3d');
+    expect(SUBPATH_STYLE_ATTR).toBe(STYLE_ATTR);
+    expect(SUBPATH_SKELETON_CSS).toBe(SKELETON_CSS);
   });
 
-  it('renders @autoskel/native with a real React Hook in createUniwindAdapter during Node SSR without warnings', () => {
+  it('renders @rizrmdhn/autoskel-native with a real React Hook in createUniwindAdapter during Node SSR without warnings', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 

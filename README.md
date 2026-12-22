@@ -2,9 +2,10 @@
 
 Cross-platform auto-skeleton generator that reads layout and responsive breakpoints directly from the native layout engine (**Browser DOM** on Web & **Yoga + Uniwind** on React Native) — without re-implementing a CSS or Tailwind parser.
 
-- **React Web (`@autoskel/web`)**: supports **Tailwind CSS**, **Vanilla CSS**, CSS Modules, inline styles, and **shadcn/ui** (`data-slot`, `SHADCN_THEME`, `oklch()`), plus **SSR / Next.js App Router** (`'use client'` on component modules, `SKELETON_CSS` for zero-FOUC server styling) and **React Compiler** compatibility.
-- **React Native (`@autoskel/native`)**: supports **Uniwind** (`className` forwarded to Yoga + hook-safe `styleAdapter` wrapping `useResolveClassNames`) as well as manual **`StyleSheet.create` / inline styles**, with a single shared `Animated.Value` driver across all bones.
-- **Core (`@autoskel/core`)**: card chrome detection, block-scoped inline text rect merging, rect equality diffing (`areSkeletonRectsEqual`), empty-text line synthesis, light/dark/shadcn theme presets, split `SkeletonLoadingContext` / `SkeletonContext`, `SkeletonRepeat` (with lazy `fallback`), and `SkeletonPlaceholder`.
+- **Live Demo**: [rizrmdhn.github.io/autoskel](https://rizrmdhn.github.io/autoskel/)
+- **React Web (`@rizrmdhn/autoskel-web`)**: supports **Tailwind CSS**, **Vanilla CSS**, CSS Modules, inline styles, and **shadcn/ui** (`data-slot`, `SHADCN_THEME`, `oklch()`), plus **SSR / Next.js App Router** (`'use client'` on component modules, `@rizrmdhn/autoskel-web/styles` for zero-FOUC server styling) and **React Compiler** compatibility.
+- **React Native (`@rizrmdhn/autoskel-native`)**: supports **Uniwind** (`className` forwarded to Yoga + hook-safe `styleAdapter` wrapping `useResolveClassNames`) as well as manual **`StyleSheet.create` / inline styles**, with a single shared `Animated.Value` driver across all bones.
+- **Core (`@rizrmdhn/autoskel-core`)**: card chrome detection, block-scoped inline text rect merging, rect equality diffing (`areSkeletonRectsEqual`), empty-text line synthesis, light/dark/shadcn theme presets, split `SkeletonLoadingContext` / `SkeletonContext`, `SkeletonRepeat` (with lazy `fallback`), and `SkeletonPlaceholder`.
 
 Full architecture details and trade-off comparisons are available in [ARCHITECTURE.md](./ARCHITECTURE.md).
 
@@ -12,17 +13,25 @@ Full architecture details and trade-off comparisons are available in [ARCHITECTU
 
 | Package | Path | Description |
 | --- | --- | --- |
-| `@autoskel/core` | `packages/core` | Platform-agnostic helpers, theme presets, context, and `SkeletonRepeat` |
-| `@autoskel/web` | `packages/web` | `<AutoSkeleton>` using DOM scanning, `ResizeObserver`, shadcn/ui `data-slot`, and CSS shimmer/pulse |
-| `@autoskel/native` | `packages/native` | `createNativeAutoSkeleton`, Uniwind adapter, `MeasuredTextBone` (`onLayout`), and `Skel.*` primitives |
+| `@rizrmdhn/autoskel-core` | `packages/core` | Platform-agnostic helpers, theme presets, context, and `SkeletonRepeat` |
+| `@rizrmdhn/autoskel-web` | `packages/web` | `<AutoSkeleton>` using DOM scanning, `ResizeObserver`, shadcn/ui `data-slot`, and CSS shimmer/pulse |
+| `@rizrmdhn/autoskel-native` | `packages/native` | `createNativeAutoSkeleton`, Uniwind adapter, `MeasuredTextBone` (`onLayout`), and `Skel.*` primitives |
 | `web-demo` | `apps/web-demo` | Interactive Vite + Tailwind CSS v4 + Pure Vanilla CSS demo (container queries + live width slider) |
+
+## Install
+
+```bash
+pnpm add @rizrmdhn/autoskel-web
+# or for React Native
+pnpm add @rizrmdhn/autoskel-native
+```
 
 ## Quick Examples
 
 ### React Web (Tailwind / Vanilla CSS / shadcn/ui / Next.js App Router)
 
 ```tsx
-import { AutoSkeleton, SHADCN_THEME, SkeletonRepeat } from '@autoskel/web';
+import { AutoSkeleton, SHADCN_THEME, SkeletonRepeat } from '@rizrmdhn/autoskel-web';
 
 export function Dashboard({ isLoading, items }: Props) {
   return (
@@ -40,10 +49,10 @@ export function Dashboard({ isLoading, items }: Props) {
 }
 ```
 
-For Next.js App Router or TanStack Start SSR with zero flash before hydration, you can optionally embed `SKELETON_CSS` in a root layout / `head()` — component modules include `'use client'` while pure constants like `SKELETON_CSS`, `STYLE_ATTR`, and `SHADCN_THEME` remain Server-Component-safe:
+For Next.js App Router or TanStack Start SSR with zero flash before hydration, embed `SKELETON_CSS` in a root layout / `head()` using the server-safe `./styles` subpath:
 
 ```tsx
-import { SKELETON_CSS, STYLE_ATTR } from '@autoskel/web';
+import { SKELETON_CSS, STYLE_ATTR } from '@rizrmdhn/autoskel-web/styles';
 
 <style {...{ [STYLE_ATTR]: 'true' }} dangerouslySetInnerHTML={{ __html: SKELETON_CSS }} />
 ```
@@ -52,7 +61,7 @@ import { SKELETON_CSS, STYLE_ATTR } from '@autoskel/web';
 
 ```tsx
 import { useResolveClassNames } from 'uniwind';
-import { AutoSkeleton, Skel, createUniwindAdapter } from '@autoskel/native/react-native';
+import { AutoSkeleton, Skel, createUniwindAdapter } from '@rizrmdhn/autoskel-native/react-native';
 
 // Call at module scope — wraps `useResolveClassNames` inside a hook-safe React component
 const uniwind = createUniwindAdapter(useResolveClassNames);
@@ -71,13 +80,37 @@ export function FeedScreen({ isLoading }: { isLoading: boolean }) {
 }
 ```
 
+## Documentation
+
+- [`@rizrmdhn/autoskel-web`](./packages/web/README.md): setup, SSR, props and `data-skeleton` hints
+- [`@rizrmdhn/autoskel-native`](./packages/native/README.md): setup, Uniwind, props and Jest
+- [`@rizrmdhn/autoskel-core`](./packages/core/README.md): theme presets and shared helpers
+- [Architecture](./ARCHITECTURE.md): how scanning and measuring work, and the trade-offs
+- [Releasing](./docs/RELEASING.md): versioning, npm publishing and the demo site
+
 ## Development
 
 ```bash
 pnpm install
-pnpm dev:web     # Run the interactive web demo
-pnpm build       # Build @autoskel/core, @autoskel/web, @autoskel/native, and apps/web-demo
-pnpm typecheck   # Typecheck the workspace (run after build)
-pnpm test        # Run unit, SSR/streaming SSR, integration & React Compiler tests
+pnpm dev:web       # Run the interactive web demo
+pnpm build         # Build @rizrmdhn/autoskel-core, @rizrmdhn/autoskel-web, @rizrmdhn/autoskel-native, and apps/web-demo
+pnpm typecheck     # Typecheck the workspace (run after build)
+pnpm test          # Run unit, SSR/streaming SSR, integration & React Compiler tests
 pnpm test:compiler # Run real babel-plugin-react-compiler static verification
+pnpm verify:pack   # Run publint & arethetypeswrong across publishable packages
 ```
+
+## Releasing
+
+All three packages share one version. From a clean `main`:
+
+```bash
+pnpm release minor --dry-run   # Print the plan, change nothing
+pnpm release minor             # Bump, commit, tag and push; CI publishes to npm
+```
+
+The first release and the npm setup need a few extra steps, described in [docs/RELEASING.md](./docs/RELEASING.md).
+
+## License
+
+[MIT](./LICENSE) © Noor Rizki Ramadhan

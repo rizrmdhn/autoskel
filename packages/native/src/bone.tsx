@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useSkeleton, type SkeletonRole } from '@autoskel/core';
+import { useSkeleton, type SkeletonRole } from '@rizrmdhn/autoskel-core';
 import { useNativeRuntime } from './runtimeContext.js';
 import type {
   RNAnimatedValue,

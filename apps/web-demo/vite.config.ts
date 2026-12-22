@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  base: process.env.VITE_BASE_PATH ?? (command === 'build' ? './' : '/'),
   plugins: [
     react({
       babel: {
@@ -16,9 +17,19 @@ export default defineConfig({
     tailwindcss(),
   ],
   resolve: {
-    alias: {
-      '@autoskel/core': path.resolve(dir, '../../packages/core/src/index.ts'),
-      '@autoskel/web': path.resolve(dir, '../../packages/web/src/index.ts'),
-    },
+    alias: [
+      {
+        find: '@rizrmdhn/autoskel-core',
+        replacement: path.resolve(dir, '../../packages/core/src/index.ts'),
+      },
+      {
+        find: '@rizrmdhn/autoskel-web/styles',
+        replacement: path.resolve(dir, '../../packages/web/src/styles.ts'),
+      },
+      {
+        find: '@rizrmdhn/autoskel-web',
+        replacement: path.resolve(dir, '../../packages/web/src/index.ts'),
+      },
+    ],
   },
-});
+}));

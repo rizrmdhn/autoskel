@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, type ComponentType, type ReactNode } from 'react';
-import { hasCardChrome, useSkeletonLoading } from '@autoskel/core';
+import { hasCardChrome, useSkeletonLoading } from '@rizrmdhn/autoskel-core';
 import type { SkeletonBoneProps } from './bone.js';
 import { useNativeRuntime } from './runtimeContext.js';
 import { createMeasuredComponents, type MeasuredComponents } from './transform.js';

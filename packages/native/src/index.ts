@@ -41,4 +41,4 @@ export {
   type UniwindResolveHook,
 } from './types.js';
 
-export * from '@autoskel/core';
+export * from '@rizrmdhn/autoskel-core';

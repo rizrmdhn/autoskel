@@ -5,7 +5,7 @@ import {
   synthesizeTextLines,
   type RawTextRect,
   type SkeletonRect,
-} from '@autoskel/core';
+} from '@rizrmdhn/autoskel-core';
 
 export interface ScanOptions {
   /** Fallback line count when an explicit text element is empty */

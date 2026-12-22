@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from 'react';
-import type { SkeletonAnimation, SkeletonRole, SkeletonTheme } from '@autoskel/core';
+import type { SkeletonAnimation, SkeletonRole, SkeletonTheme } from '@rizrmdhn/autoskel-core';
 
 export type RNStyle = Record<string, unknown>;
 export type RNStyleProp = RNStyle | RNStyle[] | false | null | undefined;

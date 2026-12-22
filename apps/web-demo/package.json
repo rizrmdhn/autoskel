@@ -10,8 +10,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@autoskel/core": "workspace:*",
-    "@autoskel/web": "workspace:*",
+    "@rizrmdhn/autoskel-core": "workspace:*",
+    "@rizrmdhn/autoskel-web": "workspace:*",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

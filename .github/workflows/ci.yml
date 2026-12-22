@@ -38,3 +38,6 @@ jobs:
 
       - name: Run tests
         run: pnpm test
+
+      - name: Verify package exports and types
+        run: pnpm run verify:pack

@@ -8,7 +8,7 @@ import {
   type SkeletonColorScheme,
   type SkeletonConfig,
   type SkeletonTheme,
-} from '@autoskel/core';
+} from '@rizrmdhn/autoskel-core';
 import { createSkeletonBone } from './bone.js';
 import { createSkelPrimitives } from './primitives.js';
 import { NativeRuntimeProvider, type NativeRuntimeValue } from './runtimeContext.js';
@@ -51,7 +51,7 @@ interface NativeAutoSkeletonBindings {
 const bindingsCache = new WeakMap<RNPrimitives, NativeAutoSkeletonBindings>();
 
 /**
- * Factory binding `@autoskel/native` to a concrete React Native module (`react-native`
+ * Factory binding `@rizrmdhn/autoskel-native` to a concrete React Native module (`react-native`
  * in apps, or a lightweight mock module in Node/Vitest tests).
  *
  * Results are cached per `rn` module reference so component identities stay stable.

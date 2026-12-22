@@ -20,7 +20,7 @@ import {
   type SkeletonConfig,
   type SkeletonRect,
   type SkeletonTheme,
-} from '@autoskel/core';
+} from '@rizrmdhn/autoskel-core';
 import { scanDomForSkeleton } from './scanner.js';
 import { ensureSkeletonStyles } from './styles.js';
 
