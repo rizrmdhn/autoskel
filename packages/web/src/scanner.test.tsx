@@ -201,6 +201,31 @@ describe('@rizrmdhn/autoskel-web AutoSkeleton & DOM scanner', () => {
     expect(mockElementRect).toBeDefined();
   });
 
+  it('repeats the template prop while loading, then renders children', () => {
+    // Undefined while loading, as with a data hook, so children must stay lazy.
+    const tree = (items: string[] | undefined) => (
+      <AutoSkeleton loading={!items}>
+        <SkeletonRepeat count={2} template={<p data-testid="template-item">Sample</p>}>
+          {() => items!.map((label) => <p key={label}>{label}</p>)}
+        </SkeletonRepeat>
+        <SkeletonRepeat count={2} template={(i) => <p>Row {i}</p>}>
+          <p>Done</p>
+        </SkeletonRepeat>
+      </AutoSkeleton>
+    );
+
+    const { rerender } = render(tree(undefined));
+    expect(screen.getAllByTestId('template-item')).toHaveLength(2);
+    expect(screen.getByText('Row 1')).toBeTruthy();
+    expect(screen.queryByText('Done')).toBeNull();
+
+    rerender(tree(['Alpha', 'Beta']));
+    expect(screen.queryAllByTestId('template-item')).toHaveLength(0);
+    expect(screen.queryByText('Row 1')).toBeNull();
+    expect(screen.getByText('Alpha')).toBeTruthy();
+    expect(screen.getByText('Done')).toBeTruthy();
+  });
+
   it('handles shadcn/ui data-slot components accurately (card, avatar fallback, asChild button, badge, input, separator)', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       const slot = this.getAttribute('data-slot');

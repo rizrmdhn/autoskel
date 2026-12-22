@@ -424,16 +424,14 @@ export function App() {
                 <div className="grid grid-cols-1 gap-5 @xl:grid-cols-2 @4xl:grid-cols-3">
                   <SkeletonRepeat
                     count={3}
-                    fallback={() =>
-                      PRODUCTS.map((p) => (
-                        <ProductCard key={p.id} {...p} dark={dark} />
-                      ))
-                    }
-                  >
-                    {(idx) => {
+                    template={(idx) => {
                       const sample = PRODUCTS[idx % PRODUCTS.length] ?? PRODUCTS[0]!;
                       return <ProductCard {...sample} dark={dark} />;
                     }}
+                  >
+                    {PRODUCTS.map((p) => (
+                      <ProductCard key={p.id} {...p} dark={dark} />
+                    ))}
                   </SkeletonRepeat>
                 </div>
               </div>

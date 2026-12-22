@@ -56,11 +56,11 @@ export function UniwindDemo({ loading, animation, dark }: DemoProps) {
       <View className="gap-4">
         <SkeletonRepeat
           count={3}
-          fallback={() =>
-            products.map((product) => <ProductCard key={product.id} product={product} />)
-          }
+          template={(index) => <ProductCard product={PRODUCTS[index % PRODUCTS.length]!} />}
         >
-          {(index) => <ProductCard product={PRODUCTS[index % PRODUCTS.length]!} />}
+          {products.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
         </SkeletonRepeat>
       </View>
     </AutoSkeleton>

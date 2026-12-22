@@ -44,7 +44,7 @@ flowchart TD
 
 Workspace layout in this monorepo:
 
-- `packages/core` (`@rizrmdhn/autoskel-core`): platform-agnostic logic — transparent color & card chrome detection, strict two-phase inline text rect merging (`mergeInlineTextRects`), rect diffing (`areSkeletonRectsEqual`), empty text line synthesis (`synthesizeTextLines`), light/dark/shadcn themes, split `SkeletonLoadingContext` / `SkeletonContext`, `SkeletonProvider`, `SkeletonRepeat` (supports lazy `fallback`), and `SkeletonPlaceholder`.
+- `packages/core` (`@rizrmdhn/autoskel-core`): platform-agnostic logic — transparent color & card chrome detection, strict two-phase inline text rect merging (`mergeInlineTextRects`), rect diffing (`areSkeletonRectsEqual`), empty text line synthesis (`synthesizeTextLines`), light/dark/shadcn themes, split `SkeletonLoadingContext` / `SkeletonContext`, `SkeletonProvider`, `SkeletonRepeat` (repeats a `template` while loading), and `SkeletonPlaceholder`.
 - `packages/web` (`@rizrmdhn/autoskel-web`): `<AutoSkeleton>` for React Web with automatic DOM scanning, zero CLS, GPU compositor-only `transform: translate3d(...)` CSS shimmer/pulse (`prefers-reduced-motion` aware), and SSR / Next.js App Router support (`SKELETON_CSS`, `STYLE_ATTR`, `@rizrmdhn/autoskel-web/styles`, `useIsomorphicLayoutEffect`).
 - `packages/native` (`@rizrmdhn/autoskel-native`): `createNativeAutoSkeleton` (cached per `rn` module via `WeakMap`, plus `./react-native` entry), hook-safe `createUniwindAdapter` (`styleAdapter`), cached & frozen fallback hint parser `parseUniwindClassHints`, `extractLayoutClassNames`, single shared `Animated.Value` driver (`NativeRuntimeProvider`), `MeasuredTextBone`, `MeasuredControlBone`, and drop-in primitives `Skel.View`, `Skel.Text`, `Skel.Image`, `Skel.Pressable`.
 - `apps/web-demo`: interactive Vite + React + Tailwind CSS v4 + pure Vanilla CSS demo with a Live DOM Scanner Inspector, container-query width slider, and React Native + Uniwind usage preview.
@@ -98,7 +98,7 @@ React Native has no DOM or `getComputedStyle()`, so `@rizrmdhn/autoskel-native` 
 | Challenge | Solution in `@rizrmdhn/autoskel` |
 | --- | --- |
 | **1. Custom components as black boxes** | Automatically expanded in the DOM on Web. On React Native, handled via `Skel.*` + `SkeletonContext` (no Babel plugin required). |
-| **2. Empty data (`[]` / `undefined`) while loading** | Use `<SkeletonRepeat count={3} fallback={realList}>` for lists and `data-skeleton-lines="3"` (Web) / `skeletonLines={3}` (RN) for empty text. |
+| **2. Empty data (`[]` / `undefined`) while loading** | Use `<SkeletonRepeat count={3} template={<Item />}>` for lists and `data-skeleton-lines="3"` (Web) / `skeletonLines={3}` (RN) for empty text. |
 | **3. Interaction & Accessibility** | Web: `aria-busy="true"`, `role="status"`, hidden wrapper marked `aria-hidden="true"` + `inert`, and `@media (prefers-reduced-motion: reduce)`. RN: `pointerEvents="none"`, `accessible={false}`, `importantForAccessibility="no"`, controls `disabled={true}`. |
 
 ---
