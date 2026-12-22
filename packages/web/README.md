@@ -125,6 +125,8 @@ export function RootHead() {
 | `ariaLabel` | `string` | `'Loading content'` | Label announced while loading |
 | `onScan` | `(rects: SkeletonRect[]) => void` | | Called after a scan whose result changed |
 
+Cards, headers and footers keep their own background and border colors while loading, including gradients. To draw every card in one color instead, set `cardBackgroundColor` or `cardBorderColor`. On colored cards, bones are tinted with the card's text color; set `baseColor` to use your own color everywhere.
+
 `theme` accepts any subset of `baseColor`, `highlightColor`, `cardBackgroundColor`, `cardBorderColor`, `borderRadius` and `animationDurationMs`.
 
 ## Empty Data

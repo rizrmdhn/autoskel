@@ -19,9 +19,9 @@ export interface SkeletonTheme {
   baseColor: string;
   /** Color of the moving highlight in the `shimmer` animation. */
   highlightColor: string;
-  /** Background of card outlines. */
+  /** Background of cards. On the web, cards keep their own background unless you set this. */
   cardBackgroundColor: string;
-  /** Border of card outlines. */
+  /** Border of cards. On the web, cards keep their own border color unless you set this. */
   cardBorderColor: string;
   /** Corner radius in pixels, for elements without their own. */
   borderRadius: number;
@@ -38,8 +38,18 @@ export interface SkeletonConfig {
   defaultLines: number;
 }
 
+/** Colors and borders copied from the real element. All values are CSS values. */
+export interface SkeletonSurface {
+  backgroundColor?: string;
+  /** Gradients only. */
+  backgroundImage?: string;
+  borderColor?: string;
+  /** Top, right, bottom and left widths in pixels. */
+  borderWidths?: readonly [number, number, number, number];
+}
+
 /** One measured bone, in pixels relative to the skeleton's wrapper. */
-export interface SkeletonRect {
+export interface SkeletonRect extends SkeletonSurface {
   id: string;
   role: Exclude<SkeletonRole, 'ignore'>;
   x: number;
@@ -48,7 +58,20 @@ export interface SkeletonRect {
   height: number;
   borderRadius: number | string;
   zIndex: number;
+  /** The widest side of a card's border. `borderWidths` has each side. */
   borderWidth?: number;
+  /** Shimmer color of a bone on a colored card. The theme's is used when left out. */
+  highlightColor?: string;
+  /** Tinted or bordered parts of a card, such as its header or footer. */
+  sections?: SkeletonCardSection[];
+}
+
+/** Part of a card with its own surface, in pixels relative to the card. */
+export interface SkeletonCardSection extends SkeletonSurface {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 export interface RawTextRect {
@@ -58,6 +81,8 @@ export interface RawTextRect {
   height: number;
   borderRadius: number;
   groupKey: string;
+  backgroundColor?: string;
+  highlightColor?: string;
   fontSize: number;
 }
 

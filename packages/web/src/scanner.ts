@@ -6,7 +6,9 @@ import {
   synthesizeTextLines,
   type RawTextRect,
   type SkeletonRect,
+  type SkeletonSurface,
 } from '@rizrmdhn/autoskel-core';
+import { blend, isColoredSurface, looksAlike, parseColor, type ParsedColor } from './color.js';
 
 export interface ScanOptions {
   /** Fallback line count when an explicit text element is empty */
@@ -15,6 +17,10 @@ export interface ScanOptions {
   minSize?: number;
   /** Default corner radius used when computed radius is 0 on text bones */
   defaultRadius?: number;
+  /** Computed bone color. Bones are then adjusted to stay visible on the surface behind them */
+  boneColor?: string;
+  /** Keep `boneColor` on colored cards, instead of tinting bones with the card's text color */
+  keepBoneColor?: boolean;
 }
 
 const ELEMENT_NODE = 1;
@@ -58,6 +64,8 @@ const CONTAINER_TAGS = new Set([
   'FIELDSET',
   'CARD',
 ]);
+// Elements that draw as a single bone, or sit inside a line of text.
+const NON_SECTION_TAGS = new Set([...MEDIA_TAGS, ...CONTROL_TAGS, 'A', 'SPAN', 'LABEL']);
 const INLINE_DISPLAYS = new Set(['inline', 'inline-block', 'inline-flex', 'inline-grid']);
 
 /**
@@ -83,6 +91,10 @@ export function scanDomForSkeleton(
 
   const sharedRange =
     typeof document.createRange === 'function' ? document.createRange() : null;
+
+  const boneColor = parseColor(options.boneColor);
+  let surfaceColor: ParsedColor | null = null;
+  let boneTint: { backgroundColor: string; highlightColor: string } | undefined;
 
   let nextGroupId = 0;
   let nextCardId = 0;
@@ -207,6 +219,7 @@ export function scanDomForSkeleton(
         borderRadius: textRadius,
         groupKey,
         fontSize,
+        ...boneTint,
       });
     }
   }
@@ -233,7 +246,98 @@ export function scanDomForSkeleton(
     }
   }
 
-  function walkElement(el: Element, isRoot: boolean, inheritedGroupId: string): void {
+  function addBones(...items: SkeletonRect[]): void {
+    for (const item of items) {
+      bones.push(boneTint ? { ...item, ...boneTint } : item);
+    }
+  }
+
+  function readSurface(style: CSSStyleDeclaration): SkeletonSurface {
+    const surface: SkeletonSurface = {};
+    if (!isTransparentColor(style.backgroundColor)) {
+      surface.backgroundColor = style.backgroundColor;
+    }
+    const gradient = readGradient(style);
+    if (gradient) surface.backgroundImage = gradient;
+
+    const colors = [
+      style.borderTopColor,
+      style.borderRightColor,
+      style.borderBottomColor,
+      style.borderLeftColor,
+    ];
+    const sides = [
+      style.borderTopWidth,
+      style.borderRightWidth,
+      style.borderBottomWidth,
+      style.borderLeftWidth,
+    ].map((width, i) => (colors[i] && isTransparentColor(colors[i]) ? 0 : parsePx(width)));
+
+    if (sides.some((width) => width > 0)) {
+      surface.borderWidths = sides as [number, number, number, number];
+      if (colors.every(Boolean)) {
+        surface.borderColor = new Set(colors).size === 1 ? colors[0] : colors.join(' ');
+      }
+    }
+    return surface;
+  }
+
+  /**
+   * A header, footer or row of a card reaches both of its sides. An inset or fully
+   * rounded panel is a card of its own.
+   */
+  function isEdgeToEdge(
+    style: CSSStyleDeclaration,
+    rel: ReturnType<typeof toRelativeRect>,
+    card: SkeletonRect,
+  ): boolean {
+    const isRounded = [
+      style.borderTopLeftRadius,
+      style.borderTopRightRadius,
+      style.borderBottomRightRadius,
+      style.borderBottomLeftRadius,
+    ].every((radius) => parsePx(radius) > 0);
+    const [, right, , left] = card.borderWidths ?? [0, 0, 0, 0];
+    return (
+      !isRounded &&
+      rel.x <= card.x + left + 1 &&
+      rel.x + rel.width >= card.x + card.width - right - 1 &&
+      rel.y >= card.y - 1 &&
+      rel.y < card.y + card.height
+    );
+  }
+
+  /** Tracks the color behind upcoming bones, so they never blend into it. */
+  function enterSurface(surface: SkeletonSurface, textColor: string): void {
+    const own = parseColor(surface.backgroundColor);
+    if (!own && !surface.backgroundImage) return;
+    // A gradient has no single color, so treat it as a colored surface.
+    surfaceColor = own && !surface.backgroundImage ? blend(own, surfaceColor) : null;
+    boneTint = undefined;
+    if (!boneColor) return;
+
+    if (surfaceColor && looksAlike(surfaceColor, boneColor)) {
+      boneTint = {
+        backgroundColor: `color-mix(in oklab, var(--autoskel-base) 90%, ${textColor})`,
+        highlightColor: `color-mix(in oklab, var(--autoskel-base) 78%, ${textColor})`,
+      };
+    } else if (
+      !options.keepBoneColor &&
+      (!surfaceColor || isColoredSurface(surfaceColor, boneColor))
+    ) {
+      boneTint = {
+        backgroundColor: `color-mix(in oklab, ${textColor} 25%, transparent)`,
+        highlightColor: `color-mix(in oklab, ${textColor} 45%, transparent)`,
+      };
+    }
+  }
+
+  function walkElement(
+    el: Element,
+    isRoot: boolean,
+    inheritedGroupId: string,
+    parentCard?: SkeletonRect,
+  ): void {
     const style = window.getComputedStyle(el);
     if (isHidden(el, style)) return;
 
@@ -273,7 +377,7 @@ export function scanDomForSkeleton(
     // 1. Explicit overrides
     if (explicitRole === 'circle' || explicitRole === 'block') {
       if (!hasArea) return;
-      bones.push({
+      addBones({
         id: `bone-${nextBoneId++}`,
         role: explicitRole,
         x: rel.x,
@@ -292,7 +396,7 @@ export function scanDomForSkeleton(
     if (explicitRole === 'text') {
       const fontSize = parsePx(style.fontSize, 14);
       if (hasExplicitLines) {
-        bones.push(
+        addBones(
           ...synthesizeTextLines(
             rel,
             requestedLines,
@@ -304,7 +408,7 @@ export function scanDomForSkeleton(
       }
       const trimmed = el.textContent?.trim() ?? '';
       if (!trimmed) {
-        bones.push(
+        addBones(
           ...synthesizeTextLines(
             rel,
             options.defaultLines ?? 1,
@@ -321,7 +425,7 @@ export function scanDomForSkeleton(
     // 2. Empty element with explicit `data-skeleton-lines`
     if (hasExplicitLines && !(el.textContent?.trim()) && el.children.length === 0) {
       const fontSize = parsePx(style.fontSize, 14);
-      bones.push(
+      addBones(
         ...synthesizeTextLines(
           rel,
           requestedLines,
@@ -336,7 +440,7 @@ export function scanDomForSkeleton(
     if (!explicitRole) {
       if (slot === 'avatar') {
         if (!hasArea) return;
-        bones.push({
+        addBones({
           id: `bone-${nextBoneId++}`,
           role: 'media',
           x: rel.x,
@@ -351,7 +455,7 @@ export function scanDomForSkeleton(
 
       if (slot === 'skeleton') {
         if (!hasArea) return;
-        bones.push({
+        addBones({
           id: `bone-${nextBoneId++}`,
           role: 'block',
           x: rel.x,
@@ -370,7 +474,7 @@ export function scanDomForSkeleton(
 
       if (slot && SHADCN_CONTROL_SLOTS.has(slot) && !isProgressWrapper) {
         if (!hasArea) return;
-        bones.push({
+        addBones({
           id: `bone-${nextBoneId++}`,
           role: 'control',
           x: rel.x,
@@ -385,19 +489,55 @@ export function scanDomForSkeleton(
     }
 
     // 3. Explicit card OR shadcn `data-slot="card"` OR auto-detected card container
-    const isCardSection = slot !== undefined && SHADCN_CARD_SECTION_SLOTS.has(slot);
+    const isCardSection =
+      (slot !== undefined && SHADCN_CARD_SECTION_SLOTS.has(slot)) ||
+      (!explicitRole &&
+        slot !== 'card' &&
+        parentCard !== undefined &&
+        hasArea &&
+        !NON_SECTION_TAGS.has(tagName) &&
+        (el.children.length > 0 || Boolean(el.textContent?.trim())) &&
+        isEdgeToEdge(style, rel, parentCard));
     const isCardCandidate =
       !isRoot &&
       hasArea &&
       el.children.length > 0 &&
       (explicitRole === 'card' ||
         (!explicitRole && slot === 'card') ||
-        (!isCardSection && CONTAINER_TAGS.has(tagName) && hasCardChrome(readChrome())));
+        (!isCardSection &&
+          CONTAINER_TAGS.has(tagName) &&
+          (hasCardChrome(readChrome()) || readGradient(style) !== undefined)));
+
+    let card = parentCard;
+    const outerSurfaceColor = surfaceColor;
+    const outerBoneTint = boneTint;
+    if (isCardSection && !isCardCandidate && parentCard && hasArea) {
+      const surface = readSurface(style);
+      if (Object.keys(surface).length > 0) {
+        (parentCard.sections ??= []).push({
+          x: round2(rel.x - parentCard.x),
+          y: round2(rel.y - parentCard.y),
+          width: rel.width,
+          height: rel.height,
+          ...surface,
+        });
+        enterSurface(surface, style.color);
+      }
+    }
 
     if (isCardCandidate) {
-      const chrome = readChrome();
-      const outlineWidth = chrome.borderWidth || parseRingWidth(style.boxShadow);
-      cards.push({
+      const surface = readSurface(style);
+      const ring = surface.borderWidths ? null : parseRing(style.boxShadow);
+      if (ring) {
+        surface.borderWidths = [ring.width, ring.width, ring.width, ring.width];
+        surface.borderColor = ring.color;
+      }
+      // An outlined card without a background shows what is behind it. Only a card
+      // with no look of its own falls back to the theme.
+      if (!surface.backgroundColor && (surface.backgroundImage || hasCardChrome(readChrome()))) {
+        surface.backgroundColor = 'transparent';
+      }
+      card = {
         id: `card-${nextCardId++}`,
         role: 'card',
         x: rel.x,
@@ -406,8 +546,13 @@ export function scanDomForSkeleton(
         height: rel.height,
         borderRadius: parseBorderRadius(style, rel.width, rel.height, 0),
         zIndex: 1,
-        borderWidth: outlineWidth > 0 ? outlineWidth : undefined,
-      });
+        borderWidth: surface.borderWidths ? Math.max(...surface.borderWidths) : undefined,
+        ...surface,
+      };
+      cards.push(card);
+      if (surface.backgroundColor !== 'transparent' || surface.backgroundImage) {
+        enterSurface(surface, style.color);
+      }
     }
 
     // 4. Media leaves
@@ -417,7 +562,7 @@ export function scanDomForSkeleton(
       ariaRole === 'img'
     ) {
       if (!hasArea) return;
-      bones.push({
+      addBones({
         id: `bone-${nextBoneId++}`,
         role: 'media',
         x: rel.x,
@@ -449,7 +594,7 @@ export function scanDomForSkeleton(
       isBadgeOrPill
     ) {
       if (!hasArea) return;
-      bones.push({
+      addBones({
         id: `bone-${nextBoneId++}`,
         role: 'control',
         x: rel.x,
@@ -470,7 +615,7 @@ export function scanDomForSkeleton(
       !(el.textContent?.trim()) &&
       hasSurfaceChrome
     ) {
-      bones.push({
+      addBones({
         id: `bone-${nextBoneId++}`,
         role: 'block',
         x: rel.x,
@@ -488,9 +633,11 @@ export function scanDomForSkeleton(
       if (child.nodeType === TEXT_NODE) {
         pushTextNode(child as Text, el, style, groupId);
       } else if (child.nodeType === ELEMENT_NODE) {
-        walkElement(child as Element, false, groupId);
+        walkElement(child as Element, false, groupId, card);
       }
     }
+    surfaceColor = outerSurfaceColor;
+    boneTint = outerBoneTint;
   }
 
   walkElement(container, true, 'g-root');
@@ -515,18 +662,25 @@ function isVisuallyHidden(style: CSSStyleDeclaration): boolean {
   );
 }
 
+/** The element's gradient background. Photos are left out, and so are gradient text fills. */
+function readGradient(style: CSSStyleDeclaration): string | undefined {
+  const image = style.backgroundImage;
+  if (!image || !image.includes('gradient(') || image.includes('url(')) return undefined;
+  return style.backgroundClip?.includes('text') ? undefined : image;
+}
+
 /**
- * Width of the outline drawn by a ring, i.e. a box-shadow layer with a spread but
- * no offset or blur (Tailwind `ring-1`). Returns 0 when there is no visible ring.
+ * The outline drawn by a ring, i.e. a box-shadow layer with a spread but no offset
+ * or blur (Tailwind `ring-1`). Returns null when there is no visible ring.
  */
-function parseRingWidth(boxShadow: string | null | undefined): number {
-  if (!boxShadow || boxShadow === 'none') return 0;
+function parseRing(boxShadow: string | null | undefined): { width: number; color: string } | null {
+  if (!boxShadow || boxShadow === 'none') return null;
   // Split layers on commas that are not inside a color function.
   for (const layer of boxShadow.split(/,(?![^(]*\))/)) {
     const match = layer.match(/^(.*?)\s*\b0px 0px 0px ([\d.]+)px/);
-    if (!match) continue;
-    const width = parseFloat(match[2] ?? '');
-    if (width > 0 && !isTransparentColor(match[1])) return round2(width);
+    const color = match?.[1]?.trim();
+    const width = parseFloat(match?.[2] ?? '');
+    if (color && width > 0 && !isTransparentColor(color)) return { width: round2(width), color };
   }
-  return 0;
+  return null;
 }

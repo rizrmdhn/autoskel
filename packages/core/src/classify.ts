@@ -1,9 +1,11 @@
 import type {
   ChromeDescriptor,
   RawTextRect,
+  SkeletonCardSection,
   SkeletonColorScheme,
   SkeletonRect,
   SkeletonRole,
+  SkeletonSurface,
   SkeletonTheme,
 } from './types.js';
 
@@ -201,6 +203,7 @@ export function mergeInlineTextRects(
       const sorted = band.rects.sort((a, b) => a.x - b.x);
       const first = sorted[0];
       if (!first) continue;
+      const { backgroundColor, highlightColor } = first;
 
       let current = {
         x: first.x,
@@ -235,6 +238,7 @@ export function mergeInlineTextRects(
             height: round2(current.bottom - current.y),
             borderRadius: current.borderRadius,
             zIndex: 2,
+            ...(backgroundColor && { backgroundColor, highlightColor }),
           });
           current = {
             x: next.x,
@@ -256,6 +260,7 @@ export function mergeInlineTextRects(
         height: round2(current.bottom - current.y),
         borderRadius: current.borderRadius,
         zIndex: 2,
+        ...(backgroundColor && { backgroundColor, highlightColor }),
       });
     }
   }
@@ -287,13 +292,45 @@ export function areSkeletonRectsEqual(
       left.height !== right.height ||
       left.borderRadius !== right.borderRadius ||
       left.zIndex !== right.zIndex ||
-      left.borderWidth !== right.borderWidth
+      left.borderWidth !== right.borderWidth ||
+      left.highlightColor !== right.highlightColor ||
+      !areSurfacesEqual(left, right) ||
+      !areSectionsEqual(left.sections, right.sections)
     ) {
       return false;
     }
   }
 
   return true;
+}
+
+function areSectionsEqual(
+  a: readonly SkeletonCardSection[] = [],
+  b: readonly SkeletonCardSection[] = [],
+): boolean {
+  return (
+    a.length === b.length &&
+    a.every((left, i) => {
+      const right = b[i];
+      return (
+        right !== undefined &&
+        left.x === right.x &&
+        left.y === right.y &&
+        left.width === right.width &&
+        left.height === right.height &&
+        areSurfacesEqual(left, right)
+      );
+    })
+  );
+}
+
+function areSurfacesEqual(a: SkeletonSurface, b: SkeletonSurface): boolean {
+  return (
+    a.backgroundColor === b.backgroundColor &&
+    a.backgroundImage === b.backgroundImage &&
+    a.borderColor === b.borderColor &&
+    a.borderWidths?.join() === b.borderWidths?.join()
+  );
 }
 
 /**

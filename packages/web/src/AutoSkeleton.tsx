@@ -14,11 +14,13 @@ import {
 import {
   areSkeletonRectsEqual,
   resolveTheme,
+  SHADCN_THEME,
   SkeletonProvider,
   type SkeletonAnimation,
   type SkeletonColorScheme,
   type SkeletonConfig,
   type SkeletonRect,
+  type SkeletonSurface,
   type SkeletonTheme,
 } from '@rizrmdhn/autoskel-core';
 import { scanDomForSkeleton } from './scanner.js';
@@ -34,21 +36,43 @@ const HIDDEN_CONTENT_STYLE: CSSProperties = {
   WebkitUserSelect: 'none',
 };
 
+/** Lets the scan read the bone color with `var()` and `color-mix()` resolved. Never visible. */
+const LOADING_CONTENT_STYLE: CSSProperties = {
+  ...HIDDEN_CONTENT_STYLE,
+  outlineStyle: 'none',
+  outlineColor: 'var(--autoskel-base)',
+};
+
 const EMPTY_RECTS: SkeletonRect[] = [];
 
 interface SkeletonOverlayProps {
   rects: SkeletonRect[];
   animClass: string;
+  /** Draw every card in the theme's color instead of its own. */
+  themedBackground: boolean;
+  themedBorder: boolean;
 }
 
 const SkeletonOverlay = memo(function SkeletonOverlay({
   rects,
   animClass,
+  themedBackground,
+  themedBorder,
 }: SkeletonOverlayProps) {
+  const surfaceStyle = (surface: SkeletonSurface): CSSProperties => ({
+    ...(!themedBackground && {
+      backgroundColor: surface.backgroundColor,
+      backgroundImage: surface.backgroundImage,
+    }),
+    ...(!themedBorder && { borderColor: surface.borderColor }),
+    borderWidth: surface.borderWidths?.map((width) => `${width}px`).join(' ') ?? 0,
+  });
+
   return (
     <div className="autoskel-overlay" aria-hidden="true">
       {rects.map((rect) => {
         if (rect.role === 'card') {
+          const [borderTop, , , borderLeft] = rect.borderWidths ?? [0, 0, 0, 0];
           return (
             <div
               key={rect.id}
@@ -60,10 +84,25 @@ const SkeletonOverlay = memo(function SkeletonOverlay({
                 width: rect.width,
                 height: rect.height,
                 borderRadius: rect.borderRadius,
-                borderWidth: rect.borderWidth ?? 0,
+                ...surfaceStyle(rect),
                 zIndex: rect.zIndex,
               }}
-            />
+            >
+              {rect.sections?.map((section, index) => (
+                <div
+                  key={index}
+                  className="autoskel-card-section"
+                  style={{
+                    // Absolute children start inside the card's border.
+                    left: section.x - borderLeft,
+                    top: section.y - borderTop,
+                    width: section.width,
+                    height: section.height,
+                    ...surfaceStyle(section),
+                  }}
+                />
+              ))}
+            </div>
           );
         }
 
@@ -79,6 +118,8 @@ const SkeletonOverlay = memo(function SkeletonOverlay({
               height: rect.height,
               borderRadius: rect.borderRadius,
               zIndex: rect.zIndex,
+              backgroundColor: rect.backgroundColor,
+              ...(rect.highlightColor && { '--autoskel-highlight': rect.highlightColor }),
             }}
           />
         );
@@ -148,6 +189,14 @@ export function AutoSkeleton({
   const borderRadius = themeOverrides?.borderRadius;
   const animationDurationMs = themeOverrides?.animationDurationMs;
 
+  // SHADCN_THEME only names the defaults, so a tinted shadcn card still keeps its color.
+  const themedBackground =
+    cardBackgroundColor !== undefined && cardBackgroundColor !== SHADCN_THEME.cardBackgroundColor;
+  const themedBorder =
+    cardBorderColor !== undefined && cardBorderColor !== SHADCN_THEME.cardBorderColor;
+
+  const themedBones = baseColor !== undefined && baseColor !== SHADCN_THEME.baseColor;
+
   const resolvedTheme = useMemo(() => {
     const overrides: Partial<SkeletonTheme> = {};
     if (baseColor !== undefined) overrides.baseColor = baseColor;
@@ -184,6 +233,8 @@ export function AutoSkeleton({
     const scanned = scanDomForSkeleton(contentEl, {
       defaultLines,
       defaultRadius: resolvedTheme.borderRadius,
+      boneColor: themedBackground ? undefined : window.getComputedStyle(contentEl).outlineColor,
+      keepBoneColor: themedBones,
     });
     if (areSkeletonRectsEqual(lastRectsRef.current, scanned)) {
       return;
@@ -191,7 +242,8 @@ export function AutoSkeleton({
     lastRectsRef.current = scanned;
     setRects(scanned);
     onScanRef.current?.(scanned);
-  }, [defaultLines, resolvedTheme.borderRadius]);
+    // `baseColor` is read through the computed style above.
+  }, [defaultLines, resolvedTheme.borderRadius, resolvedTheme.baseColor, themedBackground, themedBones]);
 
   // Synchronous layout scan, `inert` attribute management, style injection, and observers.
   useIsomorphicLayoutEffect(() => {
@@ -286,6 +338,15 @@ export function AutoSkeleton({
         attributeFilter: ['class', 'data-theme', 'style'],
       });
     }
+    if (document.body) {
+      mutationObserver?.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class', 'data-theme'],
+      });
+    }
+    // Cards keep their computed colors, so read them again when the system theme changes.
+    const darkQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
+    darkQuery?.addEventListener?.('change', scheduleScan);
 
     let disposed = false;
     const fonts = document.fonts;
@@ -306,6 +367,7 @@ export function AutoSkeleton({
       }
       resizeObserver?.disconnect();
       mutationObserver?.disconnect();
+      darkQuery?.removeEventListener?.('change', scheduleScan);
       contentEl.removeEventListener('transitionend', scheduleScan);
       contentEl.removeEventListener('load', scheduleScan, true);
       window.removeEventListener('resize', scheduleScan);
@@ -353,13 +415,20 @@ export function AutoSkeleton({
         <div
           ref={contentRef}
           className={loading ? 'autoskel-content-hidden' : undefined}
-          style={loading ? HIDDEN_CONTENT_STYLE : undefined}
+          style={loading ? LOADING_CONTENT_STYLE : undefined}
           aria-hidden={loading ? 'true' : undefined}
         >
           {children}
         </div>
 
-        {loading && <SkeletonOverlay rects={rects} animClass={animClass} />}
+        {loading && (
+          <SkeletonOverlay
+            rects={rects}
+            animClass={animClass}
+            themedBackground={themedBackground}
+            themedBorder={themedBorder}
+          />
+        )}
       </div>
     </SkeletonProvider>
   );

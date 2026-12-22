@@ -1,9 +1,15 @@
-import { StrictMode } from 'react';
+import { cloneElement, StrictMode, type CSSProperties, type ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { AutoSkeleton, SkeletonRepeat, type SkeletonRect } from './index.js';
+import {
+  AutoSkeleton,
+  scanDomForSkeleton,
+  SHADCN_THEME,
+  SkeletonRepeat,
+  type SkeletonRect,
+} from './index.js';
 
 function makeRect(left: number, top: number, width: number, height: number): DOMRect {
   return {
@@ -302,7 +308,7 @@ describe('@rizrmdhn/autoskel-web AutoSkeleton & DOM scanner', () => {
     render(
       <AutoSkeleton loading={true} onScan={(rects) => { scanned = rects; }}>
         <div data-slot="card" style={{ boxShadow: ring }}>
-          <div data-slot="card-footer" style={{ backgroundColor: '#f5f5f5', borderTopWidth: '1px' }}>
+          <div data-slot="card-footer" style={{ backgroundColor: '#f5f5f5', borderTop: '1px solid #e5e5e5' }}>
             <span data-slot="badge">Admin</span>
           </div>
         </div>
@@ -314,9 +320,120 @@ describe('@rizrmdhn/autoskel-web AutoSkeleton & DOM scanner', () => {
 
     const cards = scanned.filter((r) => r.role === 'card');
     expect(cards.map((r) => r.borderWidth)).toEqual([1, undefined]);
+    expect(cards.map((r) => r.sections?.length)).toEqual([1, 1]);
+    expect(cards[0]?.sections?.[0]).toMatchObject({
+      x: 0,
+      y: 0,
+      width: 340,
+      height: 200,
+      borderWidths: [1, 0, 0, 0],
+    });
+    const sections = document.querySelectorAll<HTMLElement>('.autoskel-card > .autoskel-card-section');
+    expect(sections).toHaveLength(2);
+    expect(sections[0]?.style.backgroundColor).toBeTruthy();
     // The badge only: a text-only footer must not turn into one large control bone.
     expect(scanned.filter((r) => r.role === 'control')).toHaveLength(1);
     expect(scanned.filter((r) => r.role === 'text')).toHaveLength(1);
+  });
+
+  describe('plain CSS cards', () => {
+    const PlainCard = ({ footer = {} }: { footer?: CSSProperties }) => (
+      <div
+        data-testid="card"
+        style={{ backgroundColor: 'rgb(37, 99, 235)', border: '1px solid rgb(29, 78, 216)' }}
+      >
+        <p data-testid="body">Body</p>
+        <div
+          data-testid="footer"
+          style={{ backgroundColor: 'rgb(226, 232, 240)', borderTop: '2px solid rgb(1, 2, 3)', ...footer }}
+        >
+          Updated today
+        </div>
+      </div>
+    );
+
+    function scan(ui: ReactElement, footerRect = makeRect(1, 150, 338, 49)) {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        const id = this.getAttribute('data-testid');
+        if (id === 'footer' || id === 'inner') return footerRect;
+        if (id === 'body') return makeRect(17, 17, 200, 20);
+        return makeRect(0, 0, 340, 200);
+      });
+      let scanned: SkeletonRect[] = [];
+      render(cloneElement(ui, { onScan: (rects: SkeletonRect[]) => { scanned = rects; } }));
+      return scanned;
+    }
+
+    const cardEl = () => document.querySelector<HTMLElement>('.autoskel-card')!;
+
+    it('keeps the colors of a card and of an edge-to-edge footer', () => {
+      const scanned = scan(<AutoSkeleton loading><PlainCard /></AutoSkeleton>);
+      const cards = scanned.filter((r) => r.role === 'card');
+
+      expect(cards).toHaveLength(1);
+      expect(cards[0]).toMatchObject({ backgroundColor: 'rgb(37, 99, 235)', borderWidth: 1 });
+      expect(cards[0]?.sections).toHaveLength(1);
+      expect(cards[0]?.sections?.[0]).toMatchObject({
+        x: 1,
+        y: 150,
+        backgroundColor: 'rgb(226, 232, 240)',
+        borderWidths: [2, 0, 0, 0],
+      });
+      expect(cardEl().style.backgroundColor).toBe('rgb(37, 99, 235)');
+      // The footer's text is a line, not one large control bone.
+      expect(scanned.filter((r) => r.role === 'control')).toHaveLength(0);
+      expect(scanned.filter((r) => r.role === 'text')).toHaveLength(2);
+    });
+
+    it('treats an inset or fully rounded panel as its own card, in its own color', () => {
+      const panel = (style?: CSSProperties) => (
+        <AutoSkeleton loading>
+          <div data-testid="card" style={{ backgroundColor: 'rgb(255, 255, 255)' }}>
+            <div data-testid="footer" style={{ backgroundColor: 'rgb(1, 2, 3)', ...style }}>
+              <p data-testid="body">Panel</p>
+            </div>
+          </div>
+        </AutoSkeleton>
+      );
+      const backgrounds = (rects: SkeletonRect[]) =>
+        rects.filter((r) => r.role === 'card').map((r) => r.backgroundColor);
+      const expected = ['rgb(255, 255, 255)', 'rgb(1, 2, 3)'];
+
+      expect(backgrounds(scan(panel(), makeRect(16, 100, 308, 60)))).toEqual(expected);
+      cleanup();
+      vi.restoreAllMocks();
+      expect(backgrounds(scan(panel({ borderRadius: '8px' })))).toEqual(expected);
+    });
+
+    it('uses an explicit cardBackgroundColor for every card, but not the SHADCN_THEME default', () => {
+      scan(<AutoSkeleton loading theme={{ cardBackgroundColor: '#fff' }}><PlainCard /></AutoSkeleton>);
+      expect(cardEl().style.backgroundColor).toBe('');
+      cleanup();
+      vi.restoreAllMocks();
+      scan(<AutoSkeleton loading theme={SHADCN_THEME}><PlainCard /></AutoSkeleton>);
+      expect(cardEl().style.backgroundColor).toBe('rgb(37, 99, 235)');
+    });
+
+    it('tints bones on colored surfaces and bones that would blend in', () => {
+      const container = document.createElement('div');
+      document.body.append(container);
+      const { unmount } = render(<PlainCard />, { container });
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        const id = this.getAttribute('data-testid');
+        if (id === 'footer') return makeRect(1, 150, 338, 49);
+        if (id === 'body') return makeRect(17, 17, 200, 20);
+        return makeRect(0, 0, 340, 200);
+      });
+      const tints = (keepBoneColor: boolean) =>
+        scanDomForSkeleton(container, { boneColor: 'rgb(226, 232, 240)', keepBoneColor })
+          .filter((r) => r.role === 'text')
+          .map((r) => r.backgroundColor?.match(/transparent|--autoskel-base/)?.[0]);
+      // Blue card: translucent text color. Footer in the bone color: darker bones.
+      expect(tints(false)).toEqual(['transparent', '--autoskel-base']);
+      expect(tints(true)).toEqual([undefined, '--autoskel-base']);
+      unmount();
+      container.remove();
+    });
   });
 
   it('scans the markup of every shadcn/ui base (Radix, Base UI, React Aria) the same way', () => {

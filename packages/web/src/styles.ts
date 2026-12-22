@@ -43,7 +43,15 @@ export const SKELETON_CSS = `
 .autoskel-card {
   position: absolute;
   box-sizing: border-box;
+  overflow: hidden;
   background-color: var(--autoskel-card-bg);
+  border-style: solid;
+  border-color: var(--autoskel-card-border);
+}
+
+.autoskel-card-section {
+  position: absolute;
+  box-sizing: border-box;
   border-style: solid;
   border-color: var(--autoskel-card-border);
 }

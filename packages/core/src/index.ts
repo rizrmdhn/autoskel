@@ -3,10 +3,12 @@ export type {
   ClassNameResolver,
   RawTextRect,
   SkeletonAnimation,
+  SkeletonCardSection,
   SkeletonColorScheme,
   SkeletonConfig,
   SkeletonRect,
   SkeletonRole,
+  SkeletonSurface,
   SkeletonTheme,
   StyleObject,
 } from './types.js';
