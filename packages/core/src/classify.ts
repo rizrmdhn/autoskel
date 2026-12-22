@@ -7,6 +7,7 @@ import type {
   SkeletonTheme,
 } from './types.js';
 
+/** Used when `colorScheme` is `light`, the default. */
 export const DEFAULT_LIGHT_THEME: SkeletonTheme = {
   baseColor: '#e2e8f0',
   highlightColor: '#f8fafc',
@@ -16,6 +17,7 @@ export const DEFAULT_LIGHT_THEME: SkeletonTheme = {
   animationDurationMs: 1400,
 };
 
+/** Used when `colorScheme` is `dark`. */
 export const DEFAULT_DARK_THEME: SkeletonTheme = {
   baseColor: '#334155',
   highlightColor: '#475569',
@@ -25,6 +27,10 @@ export const DEFAULT_DARK_THEME: SkeletonTheme = {
   animationDurationMs: 1400,
 };
 
+/**
+ * Colors from shadcn/ui's CSS variables, so they follow your theme and dark mode.
+ * Web only: React Native has no CSS variables.
+ */
 export const SHADCN_THEME: SkeletonTheme = {
   baseColor: 'var(--muted, #e2e8f0)',
   highlightColor:
@@ -47,6 +53,7 @@ const VALID_ROLES = new Set<SkeletonRole>([
 
 const SYNTHETIC_LINE_WIDTHS = [1, 0.94, 0.72, 0.88, 0.65] as const;
 
+/** Merges `overrides` into the preset for `colorScheme`. */
 export function resolveTheme(
   colorScheme: SkeletonColorScheme = 'light',
   overrides?: Partial<SkeletonTheme>,
@@ -55,6 +62,7 @@ export function resolveTheme(
   return overrides ? { ...base, ...overrides } : base;
 }
 
+/** True for a CSS color that is missing or fully transparent. */
 export function isTransparentColor(color?: string | null): boolean {
   if (!color) return true;
   const normalized = color.trim().toLowerCase();
@@ -118,6 +126,7 @@ export function isTransparentColor(color?: string | null): boolean {
   return false;
 }
 
+/** True if a visible background, border or shadow makes an element look like a card. */
 export function hasCardChrome(chrome: ChromeDescriptor): boolean {
   const hasVisibleBg = !isTransparentColor(chrome.backgroundColor);
   const hasVisibleBorder =
@@ -129,6 +138,7 @@ export function hasCardChrome(chrome: ChromeDescriptor): boolean {
   return hasVisibleBg || hasVisibleBorder || hasShadow;
 }
 
+/** Reads a `data-skeleton` value. Unknown values give `undefined`. */
 export function parseSkeletonRole(value?: string | null): SkeletonRole | undefined {
   if (!value) return undefined;
   const normalized = value.trim().toLowerCase() as SkeletonRole;

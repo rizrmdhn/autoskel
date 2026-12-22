@@ -1,5 +1,7 @@
+/** Marks the `<style>` element holding `SKELETON_CSS`, so it is not injected twice. */
 export const STYLE_ATTR = 'data-autoskel-styles';
 
+/** The skeleton styles. Put them in the server-rendered `<head>` to avoid a flash before hydration. */
 export const SKELETON_CSS = `
 @keyframes autoskel-shimmer {
   0% {

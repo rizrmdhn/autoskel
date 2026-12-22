@@ -10,7 +10,7 @@ Cross-platform auto-skeleton generator that reads layout and responsive breakpoi
 - **Live Demo**: [rizrmdhn.github.io/autoskel](https://rizrmdhn.github.io/autoskel/)
 - **React Web (`@rizrmdhn/autoskel-web`)**: supports **Tailwind CSS**, **Vanilla CSS**, CSS Modules, inline styles, and **shadcn/ui** (`data-slot`, `SHADCN_THEME`, `oklch()`), plus **SSR / Next.js App Router** (`'use client'` on component modules, `@rizrmdhn/autoskel-web/styles` for zero-FOUC server styling) and **React Compiler** compatibility.
 - **React Native (`@rizrmdhn/autoskel-native`)**: supports **Uniwind** (`className` forwarded to Yoga + hook-safe `styleAdapter` wrapping `useResolveClassNames`) as well as manual **`StyleSheet.create` / inline styles**, with a single shared `Animated.Value` driver across all bones.
-- **Core (`@rizrmdhn/autoskel-core`)**: card chrome detection, block-scoped inline text rect merging, rect equality diffing (`areSkeletonRectsEqual`), empty-text line synthesis, light/dark/shadcn theme presets, split `SkeletonLoadingContext` / `SkeletonContext`, `SkeletonRepeat` (with lazy `fallback`), and `SkeletonPlaceholder`.
+- **Core (`@rizrmdhn/autoskel-core`)**: card chrome detection, block-scoped inline text rect merging, rect equality diffing (`areSkeletonRectsEqual`), empty-text line synthesis, light/dark/shadcn theme presets, split `SkeletonLoadingContext` / `SkeletonContext`, `SkeletonRepeat` (repeats a `template` while loading), and `SkeletonPlaceholder`.
 
 Full architecture details and trade-off comparisons are available in [ARCHITECTURE.md](./ARCHITECTURE.md).
 
@@ -39,23 +39,25 @@ pnpm add @rizrmdhn/autoskel-native
 ### React Web (Tailwind / Vanilla CSS / shadcn/ui / Next.js App Router)
 
 ```tsx
-import { AutoSkeleton, SHADCN_THEME, SkeletonRepeat } from '@rizrmdhn/autoskel-web';
+import { AutoSkeleton, SkeletonRepeat } from '@rizrmdhn/autoskel-web';
+
+// Sample data of a realistic length, so the skeleton gets the right size
+const placeholderItem = { id: 'placeholder', title: 'Product name', price: '$000' };
 
 export function Dashboard({ isLoading, items }: Props) {
   return (
-    <AutoSkeleton loading={isLoading} theme={SHADCN_THEME} animation="shimmer">
+    <AutoSkeleton loading={isLoading}>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <SkeletonRepeat
-          count={3}
-          fallback={() => items.map((item) => <ProductCard key={item.id} item={item} />)}
-        >
-          {() => <ProductCard item={placeholderItem} />}
+        <SkeletonRepeat count={3} template={<ProductCard item={placeholderItem} />}>
+          {items.map((item) => <ProductCard key={item.id} item={item} />)}
         </SkeletonRepeat>
       </div>
     </AutoSkeleton>
   );
 }
 ```
+
+Only `loading` is required. With shadcn/ui, [set the theme once](./packages/web/README.md#shadcnui) to use your own color tokens.
 
 For Next.js App Router or TanStack Start SSR with zero flash before hydration, embed `SKELETON_CSS` in a root layout / `head()` using the server-safe `./styles` subpath:
 

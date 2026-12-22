@@ -88,19 +88,36 @@ const SkeletonOverlay = memo(function SkeletonOverlay({
 });
 
 export interface AutoSkeletonProps {
+  /** Show the skeleton instead of the content. */
   loading: boolean;
+  /** @default 'shimmer' */
   animation?: SkeletonAnimation;
+  /** Preset that `theme` builds on. @default 'light' */
   colorScheme?: SkeletonColorScheme;
+  /** Overrides on top of the preset. With shadcn/ui, use `SHADCN_THEME`. */
   theme?: Partial<SkeletonTheme>;
+  /** Lines to draw for text elements that are empty. @default 1 */
   defaultLines?: number;
+  /** Applied to the wrapper element, as is `style`. */
   className?: string;
   style?: CSSProperties;
+  /** Announced by screen readers while loading. @default 'Loading content' */
   ariaLabel?: string;
   /** Callback fired after every DOM scan whose result changed (useful for tests and layout inspectors) */
   onScan?: (rects: SkeletonRect[]) => void;
+  /** The real layout. It stays mounted but hidden while loading, so it can be measured. */
   children: ReactNode;
 }
 
+/**
+ * Draws a skeleton that matches the layout of its children while `loading`.
+ *
+ * ```tsx
+ * <AutoSkeleton loading={isLoading}>
+ *   <ProfileCard user={user ?? placeholderUser} />
+ * </AutoSkeleton>
+ * ```
+ */
 export function AutoSkeleton({
   loading,
   animation = 'shimmer',

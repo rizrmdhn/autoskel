@@ -72,7 +72,9 @@ export interface NativeStyleAdapter {
 }
 
 export interface SkeletonMetaProps {
+  /** Override what this element is detected as. */
   skeletonRole?: SkeletonRole;
+  /** Number of text lines to draw, instead of measuring them. */
   skeletonLines?: number;
   className?: string;
   style?: RNStyleProp;
@@ -89,6 +91,7 @@ export interface ShimmerRenderContext {
   style?: RNStyleProp;
 }
 
+/** Draws a single bone, for example with Reanimated and a gradient. */
 export type ShimmerRenderer = (ctx: ShimmerRenderContext) => ReactNode;
 
 export const INNER_HIDDEN_STYLE: RNStyle = Object.freeze({

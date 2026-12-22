@@ -20,6 +20,7 @@ export interface SkeletonProviderProps {
   children: ReactNode;
 }
 
+/** Sets the skeleton state for everything below it. `<AutoSkeleton>` already includes it. */
 export function SkeletonProvider({ value, children }: SkeletonProviderProps) {
   return (
     <SkeletonLoadingContext.Provider value={value.loading}>
@@ -30,10 +31,12 @@ export function SkeletonProvider({ value, children }: SkeletonProviderProps) {
   );
 }
 
+/** Settings of the nearest `<AutoSkeleton>`: loading state, animation and theme. */
 export function useSkeleton(): SkeletonConfig {
   return useContext(SkeletonContext);
 }
 
+/** Whether the nearest `<AutoSkeleton>` is loading. `false` outside of one. */
 export function useSkeletonLoading(): boolean {
   return useContext(SkeletonLoadingContext);
 }

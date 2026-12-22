@@ -21,10 +21,15 @@ import type {
 } from './types.js';
 
 export interface NativeAutoSkeletonProps {
+  /** Show the skeleton instead of the content. */
   loading: boolean;
+  /** `shimmer` also fades unless you pass `renderShimmer`. @default 'pulse' */
   animation?: SkeletonAnimation;
+  /** Preset that `theme` builds on. @default 'light' */
   colorScheme?: SkeletonColorScheme;
+  /** Overrides on top of the preset. */
   theme?: Partial<SkeletonTheme>;
+  /** Lines to draw for empty text without `skeletonLines`. @default 1 */
   defaultLines?: number;
   /**
    * Hook-safe Uniwind adapter created at module scope via `createUniwindAdapter(useResolveClassNames)`.
@@ -38,6 +43,7 @@ export interface NativeAutoSkeletonProps {
   resolveClassName?: (className?: string) => RNStyle;
   /** Optional custom shimmer renderer (e.g. Reanimated + LinearGradient) */
   renderShimmer?: ShimmerRenderer;
+  /** The real layout. Custom components inside it should use `Skel.*`. */
   children: ReactNode;
 }
 

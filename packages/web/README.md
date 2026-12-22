@@ -18,23 +18,81 @@ npm install @rizrmdhn/autoskel-web
 ## Quick Start
 
 ```tsx
-import { AutoSkeleton, SHADCN_THEME, SkeletonRepeat } from '@rizrmdhn/autoskel-web';
+import { AutoSkeleton, SkeletonRepeat } from '@rizrmdhn/autoskel-web';
+
+// Sample data of a realistic length, so the skeleton gets the right size
+const placeholderItem = { id: 'placeholder', title: 'Product name', price: '$000' };
 
 export function Dashboard({ isLoading, items }: Props) {
   return (
-    <AutoSkeleton loading={isLoading} theme={SHADCN_THEME} animation="shimmer">
+    <AutoSkeleton loading={isLoading}>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <SkeletonRepeat
-          count={3}
-          fallback={() => items.map((item) => <ProductCard key={item.id} item={item} />)}
-        >
-          {() => <ProductCard item={placeholderItem} />}
+        <SkeletonRepeat count={3} template={<ProductCard item={placeholderItem} />}>
+          {items.map((item) => <ProductCard key={item.id} item={item} />)}
         </SkeletonRepeat>
       </div>
     </AutoSkeleton>
   );
 }
 ```
+
+Only `loading` is required. In dark mode, pass `colorScheme="dark"`, or see below if you use shadcn/ui.
+
+## shadcn/ui
+
+Components are recognised by their `data-slot` attribute, so cards, avatars, buttons and inputs get matching bones without any changes to `components/ui`. This works with the Radix, Base UI and React Aria versions.
+
+Set the theme once in your own component, next to the others:
+
+```tsx
+// components/ui/auto-skeleton.tsx
+import {
+  AutoSkeleton as BaseAutoSkeleton,
+  SHADCN_THEME,
+  type AutoSkeletonProps,
+} from '@rizrmdhn/autoskel-web';
+
+export function AutoSkeleton(props: AutoSkeletonProps) {
+  return <BaseAutoSkeleton theme={SHADCN_THEME} {...props} />;
+}
+```
+
+Then import that one everywhere, with no `theme` to repeat:
+
+```tsx
+import { AutoSkeleton } from '@/components/ui/auto-skeleton';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+
+const placeholderUser = { name: 'Full name', bio: 'A short bio about this person.', avatar: undefined };
+
+export function ProfileCard({ user, isLoading }: Props) {
+  const { name, bio, avatar } = user ?? placeholderUser;
+
+  return (
+    <AutoSkeleton loading={isLoading}>
+      <Card>
+        <CardHeader>
+          <Avatar>
+            <AvatarImage src={avatar} alt="" />
+            <AvatarFallback>{name[0]}</AvatarFallback>
+          </Avatar>
+          <CardTitle>{name}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p>{bio}</p>
+          <Button>Follow</Button>
+        </CardContent>
+      </Card>
+    </AutoSkeleton>
+  );
+}
+```
+
+- **Dark mode**: `SHADCN_THEME` reads your `--muted`, `--foreground`, `--card` and `--border` variables, so it follows `.dark` and custom themes. `colorScheme` is not needed.
+- **Dialog, Sheet, Popover**: these render outside the page tree. Put `<AutoSkeleton>` inside `<DialogContent>`, not around `<Dialog>`.
+- **Changing one color**: pass `theme={{ ...SHADCN_THEME, baseColor: 'var(--accent)' }}`.
 
 ## SSR / Next.js App Router / TanStack Start
 
@@ -73,8 +131,10 @@ export function RootHead() {
 
 A skeleton needs something to measure. While data is still loading, give it a template:
 
-- `<SkeletonRepeat count={3} fallback={...}>` renders its children `count` times while loading, then `fallback`.
+- `<SkeletonRepeat count={3} template={<Item {...sample} />}>` repeats `template` while loading, then renders its children. `template` can also be a function that receives the index. If `items` is `undefined` while loading, pass the children as a function: `{() => items.map(...)}`.
 - `<SkeletonPlaceholder placeholder={...}>` renders `placeholder` while loading, then its children.
+
+The earlier form without `template` still works: children are the placeholder and `fallback` is the real content.
 
 ## Hints & Attributes
 

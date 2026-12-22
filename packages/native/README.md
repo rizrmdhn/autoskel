@@ -65,8 +65,10 @@ export function FeedScreen({ isLoading }: { isLoading: boolean }) {
 
 A skeleton needs something to measure. While data is still loading, give it a template:
 
-- `<SkeletonRepeat count={3} fallback={...}>` renders its children `count` times while loading, then `fallback`.
+- `<SkeletonRepeat count={3} template={<Item {...sample} />}>` repeats `template` while loading, then renders its children. `template` can also be a function that receives the index. If `items` is `undefined` while loading, pass the children as a function: `{() => items.map(...)}`.
 - `<SkeletonPlaceholder placeholder={...}>` renders `placeholder` while loading, then its children.
+
+The earlier form without `template` still works: children are the placeholder and `fallback` is the real content.
 
 ## Jest (CJS) Note
 

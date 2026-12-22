@@ -6,8 +6,11 @@ import type { RNPrimitives } from './types.js';
 
 const bindings = createNativeAutoSkeleton(RN as unknown as RNPrimitives);
 
+/** Replaces images, text and controls inside it with bones while `loading`. */
 export const AutoSkeleton = bindings.AutoSkeleton;
+/** `View`, `Text`, `Image` and `Pressable` that turn into bones inside a loading `<AutoSkeleton>`. */
 export const Skel = bindings.Skel;
+/** A single bone, for skeletons you draw yourself. */
 export const SkeletonBone = bindings.SkeletonBone;
 export const transformNativeTree = bindings.transformNativeTree;
 
