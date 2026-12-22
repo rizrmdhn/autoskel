@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -62,14 +62,16 @@ export function readSharedVersion() {
   return versions[0];
 }
 
+/** File name pnpm gives a packed package, e.g. `rizrmdhn-autoskel-web-0.1.2.tgz`. */
+export function tarballName(name, version) {
+  return `${name.replace('@', '').replace('/', '-')}-${version}.tgz`;
+}
+
 /** Packs with pnpm, which rewrites `workspace:*` to the real version. Returns the tarball path. */
-export function packPackage(name, parentDir) {
-  const outDir = path.join(parentDir, name.replace(/[^a-z0-9-]/gi, '_'));
+export function packPackage(name, outDir) {
   mkdirSync(outDir, { recursive: true });
   run('pnpm', ['--filter', name, 'pack', '--pack-destination', outDir]);
-  const tarballs = readdirSync(outDir).filter((file) => file.endsWith('.tgz'));
-  if (tarballs.length !== 1) {
-    throw new Error(`Expected 1 tarball for ${name}, found ${tarballs.length}`);
-  }
-  return path.join(outDir, tarballs[0]);
+  const tarball = path.join(outDir, tarballName(name, readSharedVersion()));
+  if (!existsSync(tarball)) throw new Error(`pnpm did not create ${tarball}`);
+  return tarball;
 }
