@@ -4,7 +4,8 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { shadcnRegistry } from './registry';
+import { nativeDemo } from './native-demo.ts';
+import { shadcnRegistry } from './registry.ts';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -15,6 +16,7 @@ export default defineConfig(({ command }) => ({
     babel({ presets: [reactCompilerPreset({ target: '19' })] }),
     tailwindcss(),
     shadcnRegistry(),
+    nativeDemo(),
   ],
   resolve: {
     alias: [

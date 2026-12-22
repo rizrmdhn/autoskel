@@ -1,7 +1,7 @@
 import type { SkeletonAnimation } from '@rizrmdhn/autoskel-native/react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Uniwind, useUniwind } from 'uniwind';
 import { StyleSheetDemo } from './StyleSheetDemo';
@@ -91,6 +91,7 @@ function Demo() {
         </View>
       </View>
       <ScrollView
+        showsVerticalScrollIndicator={Platform.OS !== 'web'}
         contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 16 }}
       >
         <SectionTitle>StyleSheet</SectionTitle>

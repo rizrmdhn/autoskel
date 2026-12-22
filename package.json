@@ -7,6 +7,7 @@
     "clean": "node -e \"import('node:fs').then(fs => ['packages/core/dist','packages/web/dist','packages/native/dist','apps/web-demo/dist'].forEach(p => fs.rmSync(p, { recursive: true, force: true })))\"",
     "build:packages": "pnpm --filter @rizrmdhn/autoskel-core build && pnpm --filter @rizrmdhn/autoskel-web build && pnpm --filter @rizrmdhn/autoskel-native build",
     "build": "pnpm run build:packages && pnpm --filter web-demo build",
+    "build:native-web": "pnpm run build:packages && pnpm --filter native-demo build:web",
     "typecheck": "pnpm --filter @rizrmdhn/autoskel-core typecheck && pnpm --filter @rizrmdhn/autoskel-web typecheck && pnpm --filter @rizrmdhn/autoskel-native typecheck && pnpm --filter web-demo typecheck && pnpm --filter native-demo typecheck",
     "test": "vitest run",
     "test:compiler": "vitest run tests/react-compiler.test.ts",

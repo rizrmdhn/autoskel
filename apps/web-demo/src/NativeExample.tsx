@@ -58,21 +58,36 @@ export default function NativeExample() {
   const lines = useHighlightedCode(RN_CODE_EXAMPLE, 'tsx');
 
   return (
-    <CodeBlock>
-      <CodeBlockHeader>
-        <CodeBlockTitle>
-          <FileCodeIcon />
-          FeedScreen.tsx
-        </CodeBlockTitle>
-        <CodeBlockActions>
-          <CodeBlockCopyButton value={RN_CODE_EXAMPLE} />
-        </CodeBlockActions>
-      </CodeBlockHeader>
-      <CodeBlockContent lineNumbers>
-        {lines.map((line, index) => (
-          <CodeBlockLine key={index}>{line}</CodeBlockLine>
-        ))}
-      </CodeBlockContent>
-    </CodeBlock>
+    <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-[auto_minmax(0,1fr)]">
+      <figure className="mx-auto w-full max-w-[375px]">
+        <iframe
+          src={`${import.meta.env.BASE_URL}native/`}
+          title="React Native demo"
+          className="h-[720px] w-full rounded-[2.5rem] border-8 border-foreground/80 bg-background"
+        />
+        <figcaption className="mt-3 text-center text-xs text-muted-foreground">
+          The Expo demo, running in your browser through react-native-web. Spacing can differ
+          slightly from Android and iOS.
+        </figcaption>
+      </figure>
+      <div className="min-w-0">
+        <CodeBlock>
+          <CodeBlockHeader>
+            <CodeBlockTitle>
+              <FileCodeIcon />
+              FeedScreen.tsx
+            </CodeBlockTitle>
+            <CodeBlockActions>
+              <CodeBlockCopyButton value={RN_CODE_EXAMPLE} />
+            </CodeBlockActions>
+          </CodeBlockHeader>
+          <CodeBlockContent lineNumbers>
+            {lines.map((line, index) => (
+              <CodeBlockLine key={index}>{line}</CodeBlockLine>
+            ))}
+          </CodeBlockContent>
+        </CodeBlock>
+      </div>
+    </div>
   );
 }

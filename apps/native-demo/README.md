@@ -18,6 +18,16 @@ pnpm dev:native
 
 Press `a` for an Android emulator, `i` for an iOS simulator, or scan the QR code with Expo Go.
 
+### In the browser
+
+```bash
+pnpm build:native-web
+```
+
+This builds the app with `react-native-web`. The React Native tab of `apps/web-demo` then shows it.
+
+## Notes
+
 The app uses the built packages. After editing `packages/core` or `packages/native`, run `pnpm build:packages`.
 
 ## Upgrading Expo

@@ -6,6 +6,8 @@
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "ios": { "supportsTablet": true },
-    "android": { "predictiveBackGestureEnabled": false }
+    "android": { "predictiveBackGestureEnabled": false },
+    "web": { "bundler": "metro", "output": "single" },
+    "experiments": { "baseUrl": "." }
   }
 }

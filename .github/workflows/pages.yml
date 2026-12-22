@@ -44,6 +44,9 @@ jobs:
         id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
+      - name: Build the React Native demo for the web
+        run: pnpm build:native-web
+
       - name: Build packages and demo
         env:
           VITE_BASE_PATH: "${{ steps.pages.outputs.base_path }}/"
