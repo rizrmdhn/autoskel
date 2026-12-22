@@ -57,7 +57,7 @@ export function Dashboard({ isLoading, items }: Props) {
 }
 ```
 
-Only `loading` is required. With shadcn/ui, [set the theme once](./packages/web/README.md#shadcnui) to use your own color tokens.
+Only `loading` is required. With shadcn/ui, [add the ready-made component](./packages/web/README.md#shadcnui) to use your own color tokens and `Skeleton`.
 
 For Next.js App Router or TanStack Start SSR with zero flash before hydration, embed `SKELETON_CSS` in a root layout / `head()` using the server-safe `./styles` subpath:
 

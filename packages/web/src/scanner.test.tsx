@@ -1,4 +1,4 @@
-import { cloneElement, StrictMode, type CSSProperties, type ReactElement } from 'react';
+import { cloneElement, StrictMode, type ComponentProps, type CSSProperties, type ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
@@ -412,6 +412,20 @@ describe('@rizrmdhn/autoskel-web AutoSkeleton & DOM scanner', () => {
       vi.restoreAllMocks();
       scan(<AutoSkeleton loading theme={SHADCN_THEME}><PlainCard /></AutoSkeleton>);
       expect(cardEl().style.backgroundColor).toBe('rgb(37, 99, 235)');
+    });
+
+    it('draws bones with boneComponent, and keeps the tint of colored cards', () => {
+      const Bone = (props: ComponentProps<'div'>) => <div data-slot="skeleton" {...props} />;
+      const scanned = scan(
+        <AutoSkeleton loading boneComponent={Bone}><PlainCard /></AutoSkeleton>,
+      );
+      const bones = document.querySelectorAll<HTMLElement>('.autoskel-overlay [data-slot="skeleton"]');
+
+      expect(bones).toHaveLength(scanned.filter((r) => r.role !== 'card').length);
+      expect(document.querySelector('.autoskel-bone')).toBeNull();
+      expect(bones[0]?.style.position).toBe('absolute');
+      expect(bones[0]?.style.width).toBe('200px');
+      expect(bones[0]?.dataset.skeletonRole).toBe('text');
     });
 
     it('tints bones on colored surfaces and bones that would blend in', () => {

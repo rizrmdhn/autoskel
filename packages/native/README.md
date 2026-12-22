@@ -38,6 +38,30 @@ export function FeedScreen({ isLoading }: { isLoading: boolean }) {
 }
 ```
 
+## React Native Reusables
+
+With Uniwind, add a ready-made component to your project:
+
+```bash
+npx shadcn@latest add https://rizrmdhn.github.io/autoskel/r/auto-skeleton-native.json
+```
+
+This creates `components/ui/auto-skeleton.tsx` with the Uniwind adapter set up and your own `Skeleton` as the bones. Import `AutoSkeleton` and `Skel` from there, with nothing to repeat on each screen.
+
+## Custom Bones
+
+`boneComponent` fills every bone with your own component. The bone already has the size and corners, so the component only has to cover it:
+
+```tsx
+function Bone() {
+  return <Skeleton className="absolute inset-0 rounded-none" />;
+}
+
+<AutoSkeleton loading={isLoading} boneComponent={Bone}>
+```
+
+Without Uniwind or NativeWind, use `StyleSheet.absoluteFill`. For full control over a bone's size and shape, use `renderShimmer`, which takes precedence.
+
 ## Usage with Manual `StyleSheet` or Custom/Mock RN
 
 - Use `@rizrmdhn/autoskel-native/react-native` for the pre-bound React Native entry (`AutoSkeleton`, `Skel`, `SkeletonBone`, `transformNativeTree`).
@@ -55,6 +79,7 @@ export function FeedScreen({ isLoading }: { isLoading: boolean }) {
 | `defaultLines` | `number` | `1` | Lines to draw for empty text without `skeletonLines` |
 | `styleAdapter` | `NativeStyleAdapter` | | Uniwind adapter from `createUniwindAdapter(useResolveClassNames)` |
 | `resolveClassName` | `(className?: string) => RNStyle` | | Plain, non-hook resolver; prefer `styleAdapter` for Uniwind |
+| `boneComponent` | `ComponentType` | | Fills each bone with your own color and animation |
 | `renderShimmer` | `ShimmerRenderer` | | Custom bone renderer, e.g. Reanimated with a gradient |
 
 `theme` accepts any subset of `baseColor`, `highlightColor`, `cardBackgroundColor`, `cardBorderColor`, `borderRadius` and `animationDurationMs`.

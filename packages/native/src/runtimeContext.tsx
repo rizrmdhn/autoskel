@@ -2,6 +2,7 @@
 
 import { createContext, useContext, type ComponentType, type ReactNode } from 'react';
 import type {
+  BoneComponent,
   ClassNameResolverRenderProps,
   RNAnimatedValue,
   RNStyle,
@@ -13,6 +14,7 @@ export interface NativeRuntimeValue {
   /** Pure non-hook className resolver (optional) */
   resolveClassName?: (className?: string) => RNStyle;
   renderShimmer?: ShimmerRenderer;
+  boneComponent?: BoneComponent;
   sharedOpacity: RNAnimatedValue | null;
 }
 

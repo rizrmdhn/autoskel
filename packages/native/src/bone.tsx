@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSkeleton, type SkeletonRole } from '@rizrmdhn/autoskel-core';
 import { useNativeRuntime } from './runtimeContext.js';
 import type {
+  BoneComponent,
   RNAnimatedValue,
   RNPrimitives,
   RNStyle,
@@ -28,6 +29,7 @@ interface BoneSurfaceProps {
   borderRadius: number;
   baseColor: string;
   opacity: number | RNAnimatedValue;
+  boneComponent?: BoneComponent;
   className?: string;
   style?: RNStyleProp;
 }
@@ -40,6 +42,7 @@ export function createSkeletonBone(rn: RNPrimitives) {
     borderRadius,
     baseColor,
     opacity,
+    boneComponent: Bone,
     className,
     style,
   }: BoneSurfaceProps) {
@@ -64,7 +67,9 @@ export function createSkeletonBone(rn: RNPrimitives) {
         importantForAccessibility="no"
         pointerEvents="none"
         data-skeleton-role={role}
-      />
+      >
+        {Bone && <Bone />}
+      </rn.Animated.View>
     );
   }
 
@@ -159,6 +164,22 @@ export function createSkeletonBone(rn: RNPrimitives) {
             style,
           })}
         </>
+      );
+    }
+
+    if (runtime.boneComponent) {
+      return (
+        <BoneSurface
+          role={role}
+          width={width}
+          height={height}
+          borderRadius={resolvedRadius}
+          baseColor="transparent"
+          opacity={1}
+          boneComponent={runtime.boneComponent}
+          className={className}
+          style={style}
+        />
       );
     }
 

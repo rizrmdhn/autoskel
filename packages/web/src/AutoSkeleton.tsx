@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentType,
   type CSSProperties,
   type ReactNode,
 } from 'react';
@@ -48,6 +49,7 @@ const EMPTY_RECTS: SkeletonRect[] = [];
 interface SkeletonOverlayProps {
   rects: SkeletonRect[];
   animClass: string;
+  boneComponent?: ComponentType<{ style?: CSSProperties }>;
   /** Draw every card in the theme's color instead of its own. */
   themedBackground: boolean;
   themedBorder: boolean;
@@ -56,6 +58,7 @@ interface SkeletonOverlayProps {
 const SkeletonOverlay = memo(function SkeletonOverlay({
   rects,
   animClass,
+  boneComponent: Bone,
   themedBackground,
   themedBorder,
 }: SkeletonOverlayProps) {
@@ -106,21 +109,33 @@ const SkeletonOverlay = memo(function SkeletonOverlay({
           );
         }
 
+        const boneStyle: CSSProperties = {
+          left: rect.x,
+          top: rect.y,
+          width: rect.width,
+          height: rect.height,
+          borderRadius: rect.borderRadius,
+          zIndex: rect.zIndex,
+          ...(rect.backgroundColor && { backgroundColor: rect.backgroundColor }),
+          ...(rect.highlightColor && { '--autoskel-highlight': rect.highlightColor }),
+        };
+
+        if (Bone) {
+          return (
+            <Bone
+              key={rect.id}
+              data-skeleton-role={rect.role}
+              style={{ position: 'absolute', boxSizing: 'border-box', ...boneStyle }}
+            />
+          );
+        }
+
         return (
           <div
             key={rect.id}
             className={animClass ? `autoskel-bone ${animClass}` : 'autoskel-bone'}
             data-skeleton-role={rect.role}
-            style={{
-              left: rect.x,
-              top: rect.y,
-              width: rect.width,
-              height: rect.height,
-              borderRadius: rect.borderRadius,
-              zIndex: rect.zIndex,
-              backgroundColor: rect.backgroundColor,
-              ...(rect.highlightColor && { '--autoskel-highlight': rect.highlightColor }),
-            }}
+            style={boneStyle}
           />
         );
       })}
@@ -133,6 +148,11 @@ export interface AutoSkeletonProps {
   loading: boolean;
   /** @default 'shimmer' */
   animation?: SkeletonAnimation;
+  /**
+   * Draws each bone instead of the built-in one, e.g. shadcn/ui's `Skeleton`. It must pass
+   * `style` to its element, and brings its own color and animation: `animation` is ignored.
+   */
+  boneComponent?: ComponentType<{ style?: CSSProperties }>;
   /** Preset that `theme` builds on. @default 'light' */
   colorScheme?: SkeletonColorScheme;
   /** Overrides on top of the preset. With shadcn/ui, use `SHADCN_THEME`. */
@@ -162,6 +182,7 @@ export interface AutoSkeletonProps {
 export function AutoSkeleton({
   loading,
   animation = 'shimmer',
+  boneComponent,
   colorScheme = 'light',
   theme: themeOverrides,
   defaultLines = 1,
@@ -425,6 +446,7 @@ export function AutoSkeleton({
           <SkeletonOverlay
             rects={rects}
             animClass={animClass}
+            boneComponent={boneComponent}
             themedBackground={themedBackground}
             themedBorder={themedBorder}
           />

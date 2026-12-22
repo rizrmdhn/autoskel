@@ -91,6 +91,9 @@ export interface ShimmerRenderContext {
   style?: RNStyleProp;
 }
 
+/** Fills one bone with its own color and animation. The bone has the size and rounded corners. */
+export type BoneComponent = ComponentType;
+
 /** Draws a single bone, for example with Reanimated and a gradient. */
 export type ShimmerRenderer = (ctx: ShimmerRenderContext) => ReactNode;
 

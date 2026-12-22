@@ -318,8 +318,8 @@ export function scanDomForSkeleton(
 
     if (surfaceColor && looksAlike(surfaceColor, boneColor)) {
       boneTint = {
-        backgroundColor: `color-mix(in oklab, var(--autoskel-base) 90%, ${textColor})`,
-        highlightColor: `color-mix(in oklab, var(--autoskel-base) 78%, ${textColor})`,
+        backgroundColor: `color-mix(in oklab, var(--autoskel-base) 95%, ${textColor})`,
+        highlightColor: `color-mix(in oklab, var(--autoskel-base) 84%, ${textColor})`,
       };
     } else if (
       !options.keepBoneColor &&

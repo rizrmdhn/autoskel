@@ -68,13 +68,15 @@ function createMockRN() {
   );
   Pressable.displayName = 'Pressable';
 
-  const AnimatedView = ({ style, className, ...rest }: Record<string, unknown>) => (
+  const AnimatedView = ({ children, style, className, ...rest }: Record<string, unknown>) => (
     <div
       data-rn="AnimatedView"
       data-classname={typeof className === 'string' ? className : undefined}
       data-style={style ? JSON.stringify(style) : undefined}
       data-skeleton-role={typeof rest['data-skeleton-role'] === 'string' ? rest['data-skeleton-role'] : undefined}
-    />
+    >
+      {children as React.ReactNode}
+    </div>
   );
 
   class MockValue {
@@ -113,6 +115,31 @@ describe('@rizrmdhn/autoskel-native (StyleSheet, Uniwind & Skel.* primitives)', 
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+  });
+
+  it('fills every bone with boneComponent and stops the built-in animation', () => {
+    const { rn, loopStart } = createMockRN();
+    const { AutoSkeleton, Skel } = createNativeAutoSkeleton(rn);
+    const Bone = () => <i data-testid="bone" />;
+
+    const { getAllByTestId } = render(
+      <AutoSkeleton loading boneComponent={Bone}>
+        <rn.Image style={{ width: 48, height: 48, borderRadius: 24 }} />
+        <Skel.Text>Hello</Skel.Text>
+      </AutoSkeleton>,
+    );
+
+    const bones = getAllByTestId('bone');
+    expect(bones).toHaveLength(2);
+    expect(JSON.parse(bones[0]!.parentElement!.dataset.style!)).toMatchObject({
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      overflow: 'hidden',
+      backgroundColor: 'transparent',
+      opacity: 1,
+    });
+    expect(loopStart).not.toHaveBeenCalled();
   });
 
   it('preserves manual StyleSheet layout chrome on View while converting Image, Text, and Pressable to bones', () => {

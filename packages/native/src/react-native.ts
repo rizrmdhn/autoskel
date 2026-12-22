@@ -24,5 +24,10 @@ export {
   useNativeRuntime,
   type NativeRuntimeValue,
 } from './runtimeContext.js';
-export { INNER_HIDDEN_STYLE, type ClassNameResolverRenderProps } from './types.js';
+export type { NativeAutoSkeletonProps } from './AutoSkeleton.js';
+export {
+  INNER_HIDDEN_STYLE,
+  type BoneComponent,
+  type ClassNameResolverRenderProps,
+} from './types.js';
 export * from '@rizrmdhn/autoskel-core';

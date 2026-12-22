@@ -42,22 +42,31 @@ Only `loading` is required. In dark mode, pass `colorScheme="dark"`, or see belo
 
 Components are recognised by their `data-slot` attribute, so cards, avatars, buttons and inputs get matching bones without any changes to `components/ui`. This works with the Radix, Base UI and React Aria versions.
 
-Set the theme once in your own component, next to the others:
+Add the component to your project:
+
+```bash
+npx shadcn@latest add https://rizrmdhn.github.io/autoskel/r/auto-skeleton.json
+```
+
+This installs the package and creates `components/ui/auto-skeleton.tsx`, which uses your color tokens and draws bones with your own `Skeleton`:
 
 ```tsx
 // components/ui/auto-skeleton.tsx
+'use client';
+
 import {
   AutoSkeleton as BaseAutoSkeleton,
   SHADCN_THEME,
   type AutoSkeletonProps,
 } from '@rizrmdhn/autoskel-web';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export function AutoSkeleton(props: AutoSkeletonProps) {
-  return <BaseAutoSkeleton theme={SHADCN_THEME} {...props} />;
+  return <BaseAutoSkeleton theme={SHADCN_THEME} boneComponent={Skeleton} {...props} />;
 }
 ```
 
-Then import that one everywhere, with no `theme` to repeat:
+Then import that one everywhere, with nothing to repeat:
 
 ```tsx
 import { AutoSkeleton } from '@/components/ui/auto-skeleton';
@@ -92,7 +101,22 @@ export function ProfileCard({ user, isLoading }: Props) {
 
 - **Dark mode**: `SHADCN_THEME` reads your `--muted`, `--foreground`, `--card` and `--border` variables, so it follows `.dark` and custom themes. `colorScheme` is not needed.
 - **Dialog, Sheet, Popover**: these render outside the page tree. Put `<AutoSkeleton>` inside `<DialogContent>`, not around `<Dialog>`.
+- **Built-in shimmer**: remove `boneComponent` from that file.
 - **Changing one color**: pass `theme={{ ...SHADCN_THEME, baseColor: 'var(--accent)' }}`.
+
+## Custom Bones
+
+`boneComponent` draws every bone with your own component. It has to pass `style` to its element, because that holds the position, size and corners. Color and animation are up to you, and `animation` is ignored:
+
+```tsx
+function Bone(props: React.ComponentProps<'div'>) {
+  return <div className="my-shimmer" {...props} />;
+}
+
+<AutoSkeleton loading={isLoading} boneComponent={Bone}>
+```
+
+Define it outside your component, so bones are not remounted on every render. On colored cards `style` also has a `backgroundColor`, and `var(--autoskel-highlight)` is the matching shimmer color. In Next.js, use `boneComponent` inside a `'use client'` file.
 
 ## SSR / Next.js App Router / TanStack Start
 
@@ -118,6 +142,7 @@ export function RootHead() {
 | `loading` | `boolean` | *(required)* | Show the skeleton instead of the content |
 | `children` | `ReactNode` | *(required)* | The real layout to measure |
 | `animation` | `'shimmer' \| 'pulse' \| 'none'` | `'shimmer'` | Bone animation |
+| `boneComponent` | `ComponentType<{ style?: CSSProperties }>` | | Draws each bone, e.g. shadcn/ui's `Skeleton` |
 | `colorScheme` | `'light' \| 'dark'` | `'light'` | Base theme preset |
 | `theme` | `Partial<SkeletonTheme>` | | Overrides on top of the preset, e.g. `SHADCN_THEME` |
 | `defaultLines` | `number` | `1` | Lines to draw for text elements that are empty |

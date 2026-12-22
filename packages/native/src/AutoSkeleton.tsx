@@ -14,6 +14,7 @@ import { createSkelPrimitives } from './primitives.js';
 import { NativeRuntimeProvider, type NativeRuntimeValue } from './runtimeContext.js';
 import { createMeasuredComponents, createTreeTransformer } from './transform.js';
 import type {
+  BoneComponent,
   NativeStyleAdapter,
   RNPrimitives,
   RNStyle,
@@ -43,6 +44,12 @@ export interface NativeAutoSkeletonProps {
   resolveClassName?: (className?: string) => RNStyle;
   /** Optional custom shimmer renderer (e.g. Reanimated + LinearGradient) */
   renderShimmer?: ShimmerRenderer;
+  /**
+   * Fills each bone instead of the built-in color and fade, e.g. with `Skeleton` from React
+   * Native Reusables. Position it with `absolute inset-0` or `StyleSheet.absoluteFill`.
+   * `animation` is then ignored.
+   */
+  boneComponent?: BoneComponent;
   /** The real layout. Custom components inside it should use `Skel.*`. */
   children: ReactNode;
 }
@@ -80,6 +87,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
     styleAdapter,
     resolveClassName,
     renderShimmer,
+    boneComponent,
     children,
   }: NativeAutoSkeletonProps) {
     const baseColor = themeOverrides?.baseColor;
@@ -121,7 +129,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
 
     // Single shared Animated.Value + loop for all descendant bones (zero per-bone loop overhead).
     const [sharedOpacity] = useState(() => new rn.Animated.Value(1));
-    const shouldAnimate = loading && animation !== 'none' && !renderShimmer;
+    const shouldAnimate = loading && animation !== 'none' && !renderShimmer && !boneComponent;
 
     useEffect(() => {
       if (!shouldAnimate) return;
@@ -157,9 +165,10 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
         StyleResolver,
         resolveClassName,
         renderShimmer,
+        boneComponent,
         sharedOpacity,
       }),
-      [StyleResolver, resolveClassName, renderShimmer, sharedOpacity],
+      [StyleResolver, resolveClassName, renderShimmer, boneComponent, sharedOpacity],
     );
 
     const content = useMemo(
