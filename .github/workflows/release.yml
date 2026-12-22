@@ -16,6 +16,9 @@ jobs:
   publish:
     name: Publish to npm
     runs-on: ubuntu-latest
+    # Only accepts `v*` tags, and npm only trusts jobs in this environment, so an
+    # edited copy of this workflow on another branch cannot publish.
+    environment: npm
     permissions:
       contents: read
       id-token: write # npm Trusted Publishing: no npm token is stored anywhere

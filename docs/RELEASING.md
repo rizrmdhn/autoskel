@@ -56,17 +56,33 @@ Publish **before** pushing the tag. The workflow then finds the versions already
 
 ## Trusted Publishing
 
-Releases from CI authenticate with [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers), so there is no `NPM_TOKEN` secret. Set it up for **each** of the three packages, under **Settings → Trusted Publisher → GitHub Actions**:
+Releases from CI authenticate with [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers), so there is no `NPM_TOKEN` secret. Set it up for all three packages from PowerShell, confirming with 2FA:
+
+```powershell
+foreach ($p in 'core','web','native') {
+  npm trust github "@rizrmdhn/autoskel-$p" --repo rizrmdhn/autoskel --file release.yml --env npm --allow-publish --yes
+}
+```
+
+Check the result with `npm trust list @rizrmdhn/autoskel-core`. The same settings are available on npmjs.com under each package's **Settings → Trusted Publisher → GitHub Actions**:
 
 | Field | Value |
 | --- | --- |
 | Organization or user | `rizrmdhn` |
 | Repository | `autoskel` |
 | Workflow filename | `release.yml` |
-| Environment name | *(empty)* |
+| Environment name | `npm` |
 | Allowed actions | Allow `npm publish` |
 
 Do this right before the second release: npm drops a new configuration that has no successful publish within 2 days. After that release works, set **Publishing access** to **Require two-factor authentication and disallow tokens**.
+
+### Who can release
+
+Three repository settings keep publishing limited to release tags:
+
+- The **`npm` environment** only accepts `v*` tags. npm trusts only jobs running in it.
+- The **Protect release tags** ruleset limits who can create, move or delete `v*` tags.
+- The **Protect main** ruleset blocks force pushes to `main` and its deletion.
 
 ## Demo site
 
