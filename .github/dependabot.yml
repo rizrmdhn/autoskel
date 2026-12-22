@@ -13,6 +13,13 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # React Compiler does not compile our sources under Babel 8 yet.
+      - dependency-name: '@babel/*'
+        update-types: ['version-update:semver-major']
+      # Needs its own migration.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
 
   # Keeps the pinned commit SHAs of GitHub Actions current.
   - package-ecosystem: github-actions
