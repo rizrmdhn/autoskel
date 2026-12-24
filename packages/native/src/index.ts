@@ -30,6 +30,7 @@ export {
   type BoneComponent,
   type ClassNameResolverRenderProps,
   type NativeStyleAdapter,
+  type RNAccessibilityInfo,
   type RNAnimatedComposite,
   type RNAnimatedValue,
   type RNLayoutEvent,

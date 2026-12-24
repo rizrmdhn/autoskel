@@ -10,6 +10,7 @@ import {
   extractLayoutStyle,
   resolveControlStyle,
   toNumber,
+  UNLABELLED_PROPS,
   type NativeStyleAdapter,
   type RNPrimitives,
   type RNStyle,
@@ -102,6 +103,7 @@ export function createSkelPrimitives(
       return (
         <rn.View
           {...rest}
+          {...UNLABELLED_PROPS}
           className={className}
           style={style}
           pointerEvents={containsKept(children) ? 'box-none' : 'none'}

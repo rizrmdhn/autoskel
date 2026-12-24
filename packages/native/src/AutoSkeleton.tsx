@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   resolveTheme,
   SkeletonProvider,
+  useSkeletonLoading,
   type SkeletonAnimation,
   type SkeletonColorScheme,
   type SkeletonConfig,
@@ -11,6 +12,7 @@ import {
 } from '@rizrmdhn/autoskel-core';
 import { createSkeletonBone } from './bone.js';
 import { createSkelPrimitives } from './primitives.js';
+import { createReduceMotionHook } from './reduceMotion.js';
 import { NativeRuntimeProvider, type NativeRuntimeValue } from './runtimeContext.js';
 import { createMeasuredComponents, createTreeTransformer } from './transform.js';
 import type {
@@ -24,7 +26,10 @@ import type {
 export interface NativeAutoSkeletonProps {
   /** Show the skeleton instead of the content. */
   loading: boolean;
-  /** `shimmer` also fades unless you pass `renderShimmer`. @default 'pulse' */
+  /**
+   * `shimmer` also fades unless you pass `renderShimmer`. Becomes `none` when Reduce Motion is on.
+   * @default 'pulse'
+   */
   animation?: SkeletonAnimation;
   /** Preset that `theme` builds on. @default 'light' */
   colorScheme?: SkeletonColorScheme;
@@ -50,6 +55,8 @@ export interface NativeAutoSkeletonProps {
    * `animation` is then ignored.
    */
   boneComponent?: BoneComponent;
+  /** Label for screen readers while loading. @default 'Loading content' */
+  ariaLabel?: string;
   /** The real layout. Custom components inside it should use `Skel.*`. */
   children: ReactNode;
 }
@@ -60,6 +67,9 @@ interface NativeAutoSkeletonBindings {
   SkeletonBone: ReturnType<typeof createSkeletonBone>;
   transformNativeTree: ReturnType<typeof createTreeTransformer>['transformNativeTree'];
 }
+
+/** Absolute, so it takes no space and adds no `gap` in the parent. */
+const STATUS_STYLE: RNStyle = { position: 'absolute', top: 0, left: 0, width: 1, height: 1 };
 
 const bindingsCache = new WeakMap<RNPrimitives, NativeAutoSkeletonBindings>();
 
@@ -73,6 +83,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
   const cached = bindingsCache.get(rn);
   if (cached) return cached;
 
+  const useReduceMotion = createReduceMotionHook(rn);
   const SkeletonBone = createSkeletonBone(rn);
   const measured = createMeasuredComponents(rn, SkeletonBone);
   const { transformNativeTree } = createTreeTransformer(rn, SkeletonBone, measured);
@@ -80,7 +91,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
 
   function AutoSkeleton({
     loading,
-    animation = 'pulse',
+    animation: requestedAnimation = 'pulse',
     colorScheme = 'light',
     theme: themeOverrides,
     defaultLines = 1,
@@ -88,8 +99,12 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
     resolveClassName,
     renderShimmer,
     boneComponent,
+    ariaLabel = 'Loading content',
     children,
   }: NativeAutoSkeletonProps) {
+    const insideLoading = useSkeletonLoading();
+    const reduceMotion = useReduceMotion();
+    const animation = reduceMotion ? 'none' : requestedAnimation;
     const baseColor = themeOverrides?.baseColor;
     const highlightColor = themeOverrides?.highlightColor;
     const cardBackgroundColor = themeOverrides?.cardBackgroundColor;
@@ -179,6 +194,17 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
     return (
       <SkeletonProvider value={config}>
         <NativeRuntimeProvider value={runtimeValue}>
+          {/* No wrapper around the content: it would change the layout. */}
+          {loading && !insideLoading && (
+            <rn.View
+              accessible={true}
+              role="status"
+              aria-label={ariaLabel}
+              aria-busy={true}
+              pointerEvents="none"
+              style={STATUS_STYLE}
+            />
+          )}
           {content}
         </NativeRuntimeProvider>
       </SkeletonProvider>

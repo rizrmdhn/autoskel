@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useSkeleton, type SkeletonBoneRole } from '@rizrmdhn/autoskel-core';
+import { createReduceMotionHook } from './reduceMotion.js';
 import { useNativeRuntime } from './runtimeContext.js';
 import type {
   BoneComponent,
@@ -35,6 +36,8 @@ interface BoneSurfaceProps {
 }
 
 export function createSkeletonBone(rn: RNPrimitives) {
+  const useReduceMotion = createReduceMotionHook(rn);
+
   function BoneSurface({
     role,
     width,
@@ -64,7 +67,7 @@ export function createSkeletonBone(rn: RNPrimitives) {
         className={className}
         style={mergedStyle}
         accessible={false}
-        importantForAccessibility="no"
+        aria-hidden={true}
         pointerEvents="none"
         data-skeleton-role={role}
       >
@@ -139,7 +142,9 @@ export function createSkeletonBone(rn: RNPrimitives) {
     style,
     renderShimmer,
   }: SkeletonBoneProps) {
-    const { animation, theme } = useSkeleton();
+    const { animation: requestedAnimation, theme } = useSkeleton();
+    const reduceMotion = useReduceMotion();
+    const animation = reduceMotion ? 'none' : requestedAnimation;
     const runtime = useNativeRuntime();
 
     const resolvedRadius =

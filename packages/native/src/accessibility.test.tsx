@@ -1,0 +1,156 @@
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { createNativeAutoSkeleton, type RNPrimitives, type RNStyle } from './index.js';
+
+type Props = Record<string, unknown>;
+
+/** Mocks that keep the accessibility props, so queries by role see what a screen reader would. */
+function setup(reduceMotion = false) {
+  const View = ({ children, role, accessible, accessibilityLabel, testID, style, ...rest }: Props) => (
+    <div
+      role={role as string}
+      data-testid={testID as string}
+      data-accessible={accessible as boolean}
+      aria-label={(rest['aria-label'] ?? accessibilityLabel) as string}
+      aria-busy={rest['aria-busy'] as boolean}
+      aria-hidden={rest['aria-hidden'] as boolean}
+      data-style={JSON.stringify(style)}
+    >
+      {children as ReactNode}
+    </div>
+  );
+  const loop = { start: vi.fn(), stop: vi.fn() };
+  let change: (enabled: boolean) => void = () => {};
+  const addEventListener = vi.fn((_event: string, handler: typeof change) => {
+    change = handler;
+  });
+  const rn: RNPrimitives = {
+    AccessibilityInfo: {
+      isReduceMotionEnabled: () => Promise.resolve(reduceMotion),
+      addEventListener,
+    },
+    View,
+    Text: ({ children }: Props) => <span>{children as ReactNode}</span>,
+    Image: () => <img alt="" />,
+    Pressable: ({ children }: Props) => <button type="button">{children as ReactNode}</button>,
+    StyleSheet: { flatten: (style) => (Array.isArray(style) ? Object.assign({}, ...style) : style) as RNStyle },
+    Animated: {
+      View,
+      Value: class {},
+      loop: () => loop,
+      sequence: () => loop,
+      timing: () => ({ start: vi.fn(), stop: vi.fn() }),
+    } as unknown as RNPrimitives['Animated'],
+  };
+  return { rn, loop, addEventListener, change: (on: boolean) => change(on), ...createNativeAutoSkeleton(rn) };
+}
+
+const settle = () => act(async () => {});
+
+describe('accessibility', () => {
+  afterEach(cleanup);
+
+  it('has one busy status with a label, only while loading', () => {
+    const { AutoSkeleton, Skel } = setup();
+    const ui = (loading: boolean, ariaLabel?: string) => (
+      <AutoSkeleton loading={loading} ariaLabel={ariaLabel}><Skel.Text>Name</Skel.Text></AutoSkeleton>
+    );
+    const { rerender } = render(ui(true));
+    const status = screen.getByRole('status', { name: 'Loading content' });
+    expect(status.getAttribute('aria-busy')).toBe('true');
+    expect(JSON.parse(status.dataset.style!).position).toBe('absolute');
+
+    rerender(ui(true, 'Loading orders'));
+    screen.getByRole('status', { name: 'Loading orders' });
+    rerender(ui(false));
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('does not repeat the status for a nested skeleton', () => {
+    const { AutoSkeleton, Skel } = setup();
+    render(
+      <AutoSkeleton loading>
+        <AutoSkeleton loading><Skel.Text>Name</Skel.Text></AutoSkeleton>
+      </AutoSkeleton>,
+    );
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+  });
+
+  it('keeps the content mounted when loading ends', () => {
+    const { AutoSkeleton } = setup();
+    const Screen = () => <i />;
+    const { rerender } = render(<AutoSkeleton loading><Screen /></AutoSkeleton>);
+    const node = document.querySelector('i');
+    rerender(<AutoSkeleton loading={false}><Screen /></AutoSkeleton>);
+    expect(document.querySelector('i')).toBe(node);
+  });
+
+  it('hides sample content and its controls, but not kept ones', () => {
+    const { AutoSkeleton, Skel, rn } = setup();
+    const Pressable = rn.Pressable!;
+    render(
+      <AutoSkeleton loading>
+        <rn.View>
+          <rn.Text>$120</rn.Text>
+          <Pressable><rn.Text>Buy</rn.Text></Pressable>
+          <Pressable skeletonRole="keep"><rn.Text>Refresh</rn.Text></Pressable>
+        </rn.View>
+        <Skel.Pressable><Skel.Text>Delete</Skel.Text></Skel.Pressable>
+      </AutoSkeleton>,
+    );
+    expect(screen.getByText('$120').closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Refresh']);
+  });
+
+  it('drops container labels made from sample data until loading ends', () => {
+    const { AutoSkeleton, Skel, rn } = setup();
+    const ui = (loading: boolean) => (
+      <AutoSkeleton loading={loading}>
+        <rn.View testID="plain" accessible accessibilityLabel="Full name"><rn.Text>A</rn.Text></rn.View>
+        <Skel.View testID="skel" accessible aria-label="Full name"><Skel.Text>B</Skel.Text></Skel.View>
+      </AutoSkeleton>
+    );
+    const { rerender } = render(ui(true));
+    for (const id of ['plain', 'skel']) {
+      expect(screen.getByTestId(id).getAttribute('aria-label')).toBeNull();
+      expect(screen.getByTestId(id).dataset.accessible).toBe('false');
+    }
+    rerender(ui(false));
+    expect(screen.getAllByLabelText('Full name')).toHaveLength(2);
+  });
+});
+
+describe('Reduce Motion', () => {
+  afterEach(cleanup);
+
+  it('stops the animation and tells renderShimmer', async () => {
+    const { AutoSkeleton, Skel, loop } = setup(true);
+    const renderShimmer = vi.fn(() => null);
+    const { rerender } = render(<AutoSkeleton loading><Skel.Text>A</Skel.Text></AutoSkeleton>);
+    await settle();
+    expect(loop.stop).toHaveBeenCalledTimes(loop.start.mock.calls.length);
+
+    rerender(<AutoSkeleton loading renderShimmer={renderShimmer}><Skel.Text>A</Skel.Text></AutoSkeleton>);
+    expect(renderShimmer).toHaveBeenLastCalledWith(expect.objectContaining({ animation: 'none' }));
+  });
+
+  it('follows changes with one listener for all skeletons', async () => {
+    const { AutoSkeleton, SkeletonBone, Skel, loop, addEventListener, change } = setup();
+    render(
+      <>
+        <AutoSkeleton loading><Skel.Text>A</Skel.Text></AutoSkeleton>
+        <SkeletonBone />
+      </>,
+    );
+    await settle();
+    expect(loop.start).toHaveBeenCalledTimes(2);
+    expect(loop.stop).not.toHaveBeenCalled();
+
+    act(() => change(true));
+    expect(loop.stop).toHaveBeenCalledTimes(2);
+    act(() => change(false));
+    expect(loop.start).toHaveBeenCalledTimes(4);
+    expect(addEventListener).toHaveBeenCalledOnce();
+  });
+});
