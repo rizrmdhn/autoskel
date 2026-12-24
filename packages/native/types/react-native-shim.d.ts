@@ -1,5 +1,6 @@
 declare module 'react-native' {
   export const AccessibilityInfo: unknown;
+  export const Appearance: unknown;
   export const View: unknown;
   export const Text: unknown;
   export const Image: unknown;

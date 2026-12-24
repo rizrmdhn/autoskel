@@ -1,6 +1,5 @@
 import {
   areSkeletonRectsEqual,
-  resolveTheme,
   SHADCN_THEME,
   watchForEmptySkeleton,
   type SkeletonAnimation,
@@ -18,6 +17,7 @@ import {
 } from './cover.js';
 import { scanDomForSkeleton } from './scanner.js';
 import { ensureSkeletonStyles } from './styles.js';
+import { resolveWebTheme } from './theme.js';
 
 export { DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME, SHADCN_THEME } from '@rizrmdhn/autoskel-core/utils';
 export type {
@@ -34,8 +34,11 @@ export interface CreateSkeletonOptions {
   minDuration?: number;
   /** @default 'shimmer' */
   animation?: SkeletonAnimation;
-  /** Preset that `theme` builds on. @default 'light' */
-  colorScheme?: SkeletonColorScheme;
+  /**
+   * Preset that `theme` builds on. `auto` follows the CSS `color-scheme` of the page.
+   * @default 'light'
+   */
+  colorScheme?: SkeletonColorScheme | 'auto';
   /** Overrides on top of the preset. With shadcn/ui, use `SHADCN_THEME`. */
   theme?: Partial<SkeletonTheme>;
   /** Lines to draw for text elements that are empty. @default 1 */
@@ -144,7 +147,7 @@ function mountSkeleton(
 ): MountedSkeleton {
   const { animation = 'shimmer', colorScheme = 'light', theme, defaultLines = 1, onScan } = options;
 
-  const resolvedTheme = resolveTheme(colorScheme, theme);
+  const resolvedTheme = resolveWebTheme(colorScheme, theme);
   // SHADCN_THEME only names the defaults, so a tinted shadcn card still keeps its color.
   const isCustom = (key: 'baseColor' | 'cardBackgroundColor' | 'cardBorderColor') =>
     theme?.[key] !== undefined && theme[key] !== SHADCN_THEME[key];

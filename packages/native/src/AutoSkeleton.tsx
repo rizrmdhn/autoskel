@@ -13,6 +13,7 @@ import {
   type SkeletonTheme,
 } from '@rizrmdhn/autoskel-core';
 import { createSkeletonBone } from './bone.js';
+import { createDarkModeHook } from './colorScheme.js';
 import { createSkelPrimitives } from './primitives.js';
 import { createReduceMotionHook } from './reduceMotion.js';
 import { NativeRuntimeProvider, useNativeRuntime, type NativeRuntimeValue } from './runtimeContext.js';
@@ -37,8 +38,11 @@ export interface NativeAutoSkeletonProps {
    * @default 'pulse'
    */
   animation?: SkeletonAnimation;
-  /** Preset that `theme` builds on. @default 'light' */
-  colorScheme?: SkeletonColorScheme;
+  /**
+   * Preset that `theme` builds on. `auto` follows the system, or `Appearance.setColorScheme`.
+   * @default 'light'
+   */
+  colorScheme?: SkeletonColorScheme | 'auto';
   /** Overrides on top of the preset. */
   theme?: Partial<SkeletonTheme>;
   /** Lines to draw for empty text without `skeletonLines`. @default 1 */
@@ -90,6 +94,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
   if (cached) return cached;
 
   const useReduceMotion = createReduceMotionHook(rn);
+  const useDarkMode = createDarkModeHook(rn);
   const SkeletonBone = createSkeletonBone(rn);
   const measured = createMeasuredComponents(rn, SkeletonBone);
   const { transformNativeTree } = createTreeTransformer(rn, SkeletonBone, measured);
@@ -100,7 +105,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
     delay = 0,
     minDuration = 0,
     animation: requestedAnimation = 'pulse',
-    colorScheme = 'light',
+    colorScheme: requestedColorScheme = 'light',
     theme: themeOverrides,
     defaultLines = 1,
     styleAdapter,
@@ -129,6 +134,9 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
     }, [loading]);
 
     const reduceMotion = useReduceMotion();
+    const isDarkMode = useDarkMode();
+    const autoColorScheme = isDarkMode ? 'dark' : 'light';
+    const colorScheme = requestedColorScheme === 'auto' ? autoColorScheme : requestedColorScheme;
     const animation = reduceMotion ? 'none' : requestedAnimation;
     const baseColor = themeOverrides?.baseColor;
     const highlightColor = themeOverrides?.highlightColor;

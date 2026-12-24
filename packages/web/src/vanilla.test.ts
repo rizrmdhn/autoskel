@@ -268,6 +268,7 @@ describe('createSkeleton', () => {
       'dev.ts',
       'scanner.ts',
       'styles.ts',
+      'theme.ts',
       'types.ts',
       'utils.ts',
       'vanilla.ts',

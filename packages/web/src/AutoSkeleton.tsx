@@ -14,7 +14,6 @@ import {
 } from 'react';
 import {
   areSkeletonRectsEqual,
-  resolveTheme,
   SHADCN_THEME,
   SkeletonProvider,
   useSkeletonTiming,
@@ -37,6 +36,7 @@ import {
 import { warnAboutKeptPlaceholders } from './dev.js';
 import { scanDomForSkeleton } from './scanner.js';
 import { ensureSkeletonStyles } from './styles.js';
+import { resolveWebTheme } from './theme.js';
 
 const useIsomorphicLayoutEffect =
   typeof window !== 'undefined' ? useLayoutEffect : useEffect;
@@ -173,8 +173,11 @@ export interface AutoSkeletonProps {
    * `style` to its element, and brings its own color and animation: `animation` is ignored.
    */
   boneComponent?: ComponentType<{ style?: CSSProperties }>;
-  /** Preset that `theme` builds on. @default 'light' */
-  colorScheme?: SkeletonColorScheme;
+  /**
+   * Preset that `theme` builds on. `auto` follows the CSS `color-scheme` of the page.
+   * @default 'light'
+   */
+  colorScheme?: SkeletonColorScheme | 'auto';
   /** Overrides on top of the preset. With shadcn/ui, use `SHADCN_THEME`. */
   theme?: Partial<SkeletonTheme>;
   /** Lines to draw for text elements that are empty. @default 1 */
@@ -250,7 +253,7 @@ export function AutoSkeleton({
     if (cardBorderColor !== undefined) overrides.cardBorderColor = cardBorderColor;
     if (borderRadius !== undefined) overrides.borderRadius = borderRadius;
     if (animationDurationMs !== undefined) overrides.animationDurationMs = animationDurationMs;
-    return resolveTheme(colorScheme, overrides);
+    return resolveWebTheme(colorScheme, overrides);
   }, [
     colorScheme,
     baseColor,

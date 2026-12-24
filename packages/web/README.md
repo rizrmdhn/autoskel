@@ -37,7 +37,7 @@ export function Dashboard({ isLoading, items }: Props) {
 }
 ```
 
-Only `loading` is required. In dark mode, pass `colorScheme="dark"`, or see below if you use shadcn/ui.
+Only `loading` is required. For dark mode, pass `colorScheme="auto"` to follow the CSS `color-scheme` of your page, or see below if you use shadcn/ui.
 
 ## shadcn/ui
 

@@ -35,7 +35,14 @@ export interface RNAccessibilityInfo {
   ) => unknown;
 }
 
+export interface RNAppearance {
+  getColorScheme: () => string | null | undefined;
+  addChangeListener: (listener: () => void) => { remove: () => void } | undefined;
+}
+
 export interface RNPrimitives {
+  /** Used by `colorScheme="auto"`. */
+  Appearance?: RNAppearance;
   /** Used to stop the built-in animation when Reduce Motion is on. */
   AccessibilityInfo?: RNAccessibilityInfo;
   View: ComponentType<Record<string, unknown>>;

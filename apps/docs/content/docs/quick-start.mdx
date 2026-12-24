@@ -62,10 +62,10 @@ Open the Code tab for the whole file. `SHADCN_THEME` makes the bones follow this
 
 ## Dark mode
 
-Without shadcn/ui, pass the color scheme yourself:
+Without shadcn/ui, set the color scheme. `auto` follows the [`color-scheme`](/docs/api/auto-skeleton#dark-mode) of your page:
 
 ```tsx
-<AutoSkeleton loading={isPending} colorScheme={isDark ? 'dark' : 'light'}>
+<AutoSkeleton loading={isPending} colorScheme="auto">
 ```
 
 With shadcn/ui, use the [ready-made component](/docs/installation#with-shadcnui) or `theme={SHADCN_THEME}`. It reads your CSS variables, so it follows `.dark` on its own.
