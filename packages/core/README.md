@@ -20,7 +20,7 @@ The first two are also available from `@rizrmdhn/autoskel-core/utils`, which doe
 
 ## Links
 
-- Documentation: https://rizrmdhn.github.io/autoskel/docs/
+- Documentation: https://autoskel.rizrmdhn.com/docs/
 - Repository: https://github.com/rizrmdhn/autoskel
 
 ## Contributing

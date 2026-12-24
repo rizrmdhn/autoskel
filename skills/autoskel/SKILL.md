@@ -12,7 +12,7 @@ description: Add loading skeletons with @rizrmdhn/autoskel-web (React, Next.js, 
 | Project | Install | Import |
 | --- | --- | --- |
 | React on the web | `@rizrmdhn/autoskel-web` | `AutoSkeleton` from `@rizrmdhn/autoskel-web` |
-| React with shadcn/ui | `pnpm dlx shadcn@latest add https://rizrmdhn.github.io/autoskel/r/auto-skeleton.json` | `AutoSkeleton` from `@/components/ui/auto-skeleton` |
+| React with shadcn/ui | `pnpm dlx shadcn@latest add https://autoskel.rizrmdhn.com/r/auto-skeleton.json` | `AutoSkeleton` from `@/components/ui/auto-skeleton` |
 | No React (plain HTML, Laravel, Rails, Django, Vue, Svelte) | `@rizrmdhn/autoskel-web` | `createSkeleton` from `@rizrmdhn/autoskel-web/vanilla` |
 | React Native or Expo | `@rizrmdhn/autoskel-native` | `AutoSkeleton`, `Skel` from `@rizrmdhn/autoskel-native/react-native` |
 
@@ -181,4 +181,4 @@ Use the props `skeletonRole` and `skeletonLines` instead of the `data-` attribut
 - Check that no kept element shows sample data.
 - Check the error state: `loading` must become `false` when the request fails.
 
-More: [docs](https://rizrmdhn.github.io/autoskel/docs/), [web](https://github.com/rizrmdhn/autoskel/blob/main/packages/web/README.md), [React Native](https://github.com/rizrmdhn/autoskel/blob/main/packages/native/README.md), [playground](https://rizrmdhn.github.io/autoskel/playground/).
+More: [docs](https://autoskel.rizrmdhn.com/docs/), [web](https://github.com/rizrmdhn/autoskel/blob/main/packages/web/README.md), [React Native](https://github.com/rizrmdhn/autoskel/blob/main/packages/native/README.md), [playground](https://autoskel.rizrmdhn.com/playground/).

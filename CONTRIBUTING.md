@@ -36,8 +36,8 @@ It uses the built packages. After editing `core` or `native`, run `pnpm build:pa
 | `packages/core` | Shared logic without any DOM or React Native code: themes, context, geometry helpers |
 | `packages/web` | DOM scanner and `<AutoSkeleton>` for React on the web |
 | `packages/native` | Tree transform, `Skel.*` primitives and the Uniwind adapter for React Native |
-| `apps/docs` | The [docs](https://rizrmdhn.github.io/autoskel/). Pages are in `content/docs`, live examples in `src/examples` |
-| `apps/playground` | The [playground](https://rizrmdhn.github.io/autoskel/playground/) |
+| `apps/docs` | The [docs](https://autoskel.rizrmdhn.com/). Pages are in `content/docs`, live examples in `src/examples` |
+| `apps/playground` | The [playground](https://autoskel.rizrmdhn.com/playground/) |
 | `apps/native-demo` | Expo demo app, see its [README](./apps/native-demo/README.md) |
 | `tests` | Tests that span packages, such as React Compiler checks |
 
