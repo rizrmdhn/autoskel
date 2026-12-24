@@ -48,7 +48,7 @@ export function ProductList() {
 - **A list**: `SkeletonRepeat`, as above. If the array can be `undefined`, pass a function: `{() => items.map(...)}`.
 - **A long list**: repeat about one screen of samples, not hundreds. With TanStack Virtual, set `count: isPending ? 10 : items.length`, render `items[row.index] ?? sampleItem`, skip `SkeletonRepeat`, and put `AutoSkeleton` inside the scroll container.
 - **Loading flag**: use "no data yet" (`isPending`), not "fetching" (`isFetching`). On a refetch, keep showing the old data.
-- **Only `loading` is required.** Do not add `theme`, `animation` or `colorScheme` unless asked. Without shadcn/ui, a dark page needs `colorScheme="dark"`.
+- **Only `loading` is required.** Do not add `theme`, `animation`, `colorScheme`, `delay` or `minDuration` unless asked. Without shadcn/ui, a dark page needs `colorScheme="dark"`.
 - **Dialog, Sheet, Popover**: put `AutoSkeleton` inside the content element, not around the root.
 
 ## Keep static parts visible
@@ -169,6 +169,7 @@ Use the props `skeletonRole` and `skeletonLines` instead of the `data-` attribut
 | Problem | Cause |
 | --- | --- |
 | Nothing is drawn | The content is empty while loading. Add sample data |
+| The skeleton flashes on fast loads | Set `delay={200} minDuration={400}` |
 | Bones are too narrow or too short | The sample data is too short |
 | Sample text shows after loading | `loading` became `false` before the data was set |
 | A React Native component shows its real text | It uses `Text` instead of `Skel.Text` |

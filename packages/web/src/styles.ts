@@ -132,6 +132,11 @@ ${SERVER}.autoskel-content-animated:has(${KEEP}) > * {
   contain: layout style paint;
 }
 
+/* Before the delay has passed. Cards look like the real ones, so they can already be shown. */
+.autoskel-waiting > :not(.autoskel-card) {
+  visibility: hidden !important;
+}
+
 .autoskel-card {
   position: absolute;
   box-sizing: border-box;

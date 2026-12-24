@@ -16,6 +16,8 @@ export interface NativeRuntimeValue {
   renderShimmer?: ShimmerRenderer;
   boneComponent?: BoneComponent;
   sharedOpacity: RNAnimatedValue | null;
+  /** `delay` has not passed yet: bones take up their space, but are invisible. */
+  waiting?: boolean;
 }
 
 export const DEFAULT_NATIVE_RUNTIME: NativeRuntimeValue = {
