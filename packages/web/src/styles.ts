@@ -1,4 +1,5 @@
 import { COVERED_ATTR, KEEP_SELECTOR as KEEP, OPEN_ATTR } from './cover.js';
+import { AUTO_COLORS_CSS } from './theme.js';
 
 /** Marks the `<style>` element holding `SKELETON_CSS`, so it is not injected twice. */
 export const STYLE_ATTR = 'data-autoskel-styles';
@@ -34,6 +35,13 @@ export const SKELETON_CSS = `
 
 .autoskel-root {
   position: relative;
+}
+
+@supports (color: light-dark(#000, #fff)) {
+  .autoskel-root,
+  .autoskel-overlay {
+    ${AUTO_COLORS_CSS}
+  }
 }
 
 .autoskel-content-hidden {

@@ -78,7 +78,7 @@ See both running in the <PlaygroundLink tab="native">playground</PlaygroundLink>
 | `delay` | `number` | `0` | Milliseconds to wait before drawing bones, so fast loads show none |
 | `minDuration` | `number` | `0` | Milliseconds the skeleton stays once drawn, so it does not flash |
 | `animation` | `'shimmer' \| 'pulse' \| 'none'` | `'pulse'` | `shimmer` and `pulse` both animate opacity. Use `renderShimmer` for a gradient. Becomes `none` when Reduce Motion is on |
-| `colorScheme` | `'light' \| 'dark'` | `'light'` | Base theme preset |
+| `colorScheme` | `'light' \| 'dark' \| 'auto'` | `'light'` | Base theme preset. `auto` follows the system, or what you pass to `Appearance.setColorScheme` |
 | `theme` | `Partial<SkeletonTheme>` | | Overrides on top of the preset |
 | `defaultLines` | `number` | `1` | Lines to draw for empty text without `skeletonLines` |
 | `styleAdapter` | `NativeStyleAdapter` | | Uniwind adapter from `createUniwindAdapter(useResolveClassNames)` |

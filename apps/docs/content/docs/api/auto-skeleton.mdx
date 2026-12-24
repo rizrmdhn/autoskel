@@ -23,7 +23,7 @@ For React Native, see [React Native](/docs/api/react-native).
 | `minDuration` | `number` | `0` | Milliseconds the skeleton stays once drawn, so it does not flash |
 | `animation` | `'shimmer' \| 'pulse' \| 'none'` | `'shimmer'` | Bone animation |
 | `boneComponent` | `ComponentType<{ style?: CSSProperties }>` | | Draws each bone, e.g. shadcn/ui's `Skeleton`. It has to pass `style` to its element |
-| `colorScheme` | `'light' \| 'dark'` | `'light'` | Base theme preset |
+| `colorScheme` | `'light' \| 'dark' \| 'auto'` | `'light'` | Base theme preset. `auto` follows [the page](#dark-mode) |
 | `theme` | `Partial<SkeletonTheme>` | | Overrides on top of the preset, e.g. `SHADCN_THEME` |
 | `defaultLines` | `number` | `1` | Lines to draw for text elements that are empty |
 | `className` | `string` | | Applied to the wrapper element |
@@ -71,6 +71,25 @@ When data often arrives quickly, a skeleton that shows for a moment looks like a
 | `animationDurationMs` | `1400` | `1400` | `1400` |
 
 To start from a preset, import it: `DEFAULT_LIGHT_THEME`, `DEFAULT_DARK_THEME` or `SHADCN_THEME`.
+
+### Dark mode
+
+`colorScheme="auto"` picks the preset from the CSS `color-scheme` of the page, so tell the browser which themes the page has:
+
+```css
+/* Follows the system */
+:root { color-scheme: light dark; }
+
+/* Or follows a theme button that sets a class */
+:root { color-scheme: light; }
+:root.dark { color-scheme: dark; }
+```
+
+- **Without `color-scheme`**, bones stay light, even if the page has dark styles. `next-themes` sets it for you.
+- **Server-rendered pages** have the right colors from the start, with [`SKELETON_CSS`](/docs/guides/ssr) in the page.
+- **Older browsers** without [`light-dark()`](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/light-dark) show the light preset.
+
+With `SHADCN_THEME` you do not need `colorScheme`, because it follows your color tokens.
 
 ### Colored cards
 

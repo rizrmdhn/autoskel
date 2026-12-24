@@ -43,7 +43,7 @@ Passed as the second argument, `createSkeleton(element, options)`:
 | `delay` | `number` | `0` | Milliseconds to wait before drawing bones, so fast loads show none |
 | `minDuration` | `number` | `0` | Milliseconds the skeleton stays once drawn, so it does not flash |
 | `animation` | `'shimmer' \| 'pulse' \| 'none'` | `'shimmer'` | Bone animation |
-| `colorScheme` | `'light' \| 'dark'` | `'light'` | Base theme preset |
+| `colorScheme` | `'light' \| 'dark' \| 'auto'` | `'light'` | Base theme preset. `auto` follows [the page](/docs/api/auto-skeleton#dark-mode) |
 | `theme` | `Partial<SkeletonTheme>` | | Overrides on top of the preset |
 | `defaultLines` | `number` | `1` | Lines to draw for text elements that are empty |
 | `ariaLabel` | `string` | `'Loading content'` | Label announced while loading |

@@ -3,6 +3,7 @@
 import {
   AccessibilityInfo,
   Animated,
+  Appearance,
   Image,
   Pressable,
   ScrollView,
@@ -19,6 +20,7 @@ import type { RNPrimitives } from './types.js';
 const bindings = createNativeAutoSkeleton({
   AccessibilityInfo,
   Animated,
+  Appearance,
   Image,
   Pressable,
   ScrollView,
