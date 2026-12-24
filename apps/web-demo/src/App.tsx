@@ -1,11 +1,12 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
-import { CodeIcon, EyeIcon } from 'lucide-react';
-import type { SkeletonAnimation, SkeletonColorScheme, SkeletonRect } from '@rizrmdhn/autoskel-web';
+import { lazy, Suspense, useState } from 'react';
+import { CodeIcon, EyeIcon, MoonIcon, SunIcon } from 'lucide-react';
+import type { SkeletonAnimation, SkeletonRect } from '@rizrmdhn/autoskel-web';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTab } from '@/hooks/use-tab';
 import { getWidthLabel, type PreviewWidth } from './controls/preview-width';
 import { PreviewControls } from './controls/PreviewControls';
@@ -39,18 +40,13 @@ const CodeView = lazy(() => import('./code/CodeView'));
 export function App() {
   const [loading, setLoading] = useState(true);
   const [animation, setAnimation] = useState<SkeletonAnimation>('shimmer');
-  const [colorScheme, setColorScheme] = useState<SkeletonColorScheme>('light');
+  const [colorScheme, setColorScheme] = useColorScheme();
   const [tab, setTab] = useTab(TAB_IDS);
   const [view, setView] = useState<View>('preview');
   const [width, setWidth] = useState<PreviewWidth>('full');
   const [rects, setRects] = useState<SkeletonRect[]>([]);
 
   const dark = colorScheme === 'dark';
-
-  // The `dark` class goes on <html> so shadcn popovers, which render in a portal, get it too.
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', dark);
-  }, [dark]);
 
   // The native demo has its own controls inside its frame.
   const hasControls = view === 'preview' && tab !== 'native';
@@ -81,9 +77,11 @@ export function App() {
             </Button>
             <Button
               variant="outline"
-              onClick={() => setColorScheme((s) => (s === 'light' ? 'dark' : 'light'))}
+              size="icon"
+              aria-label={dark ? 'Use light theme' : 'Use dark theme'}
+              onClick={() => setColorScheme(dark ? 'light' : 'dark')}
             >
-              {dark ? 'Light Theme' : 'Dark Theme'}
+              {dark ? <SunIcon /> : <MoonIcon />}
             </Button>
           </div>
         </header>
@@ -157,7 +155,7 @@ export function App() {
               )}
               {tab === 'vanilla' && <VanillaCssDemo {...demoProps} />}
               {tab === 'vanilla-js' && <VanillaJsDemo {...demoProps} />}
-              {tab === 'native' && <NativeDemo />}
+              {tab === 'native' && <NativeDemo colorScheme={colorScheme} />}
             </>
           )}
         </TabsContent>

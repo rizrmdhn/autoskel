@@ -5,6 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/src/favicon.svg" />
     <link rel="alternate" type="text/plain" title="Guide for AI agents" href="../llms.txt" />
+    <script>
+      // Before the first paint, so a dark page does not flash white. See use-color-scheme.ts.
+      (() => {
+        let theme = null;
+        try {
+          theme = localStorage.getItem('theme');
+        } catch {}
+        const isDark =
+          theme === 'dark' ||
+          (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', isDark);
+      })();
+    </script>
     <title>@rizrmdhn/autoskel — Playground</title>
   </head>
   <body>

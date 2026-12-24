@@ -65,6 +65,7 @@ const EXPECTED_COMPILED_FUNCTIONS: Record<string, string[]> = {
   'apps/web-demo/src/App.tsx': ['App'],
   'apps/web-demo/src/controls/PreviewControls.tsx': ['PreviewControls'],
   'apps/web-demo/src/controls/ScanInspector.tsx': ['ScanInspector'],
+  'apps/web-demo/src/hooks/use-color-scheme.ts': ['useColorScheme'],
   'apps/web-demo/src/hooks/use-tab.ts': ['useTab'],
   'apps/web-demo/src/demos/TailwindDemo.tsx': ['TailwindDemo', 'MetricCard', 'ProductCard'],
   'apps/web-demo/src/demos/VanillaCssDemo.tsx': ['VanillaCssDemo'],
