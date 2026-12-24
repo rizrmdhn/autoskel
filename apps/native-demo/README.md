@@ -1,6 +1,6 @@
 # Autoskel native demo
 
-An Expo app that shows `@rizrmdhn/autoskel-native` in two setups:
+An Expo app that shows `@rizrmdhn/autoskel-native` in different setups:
 
 - **StyleSheet**: a plain React Native card inside `<AutoSkeleton>`.
 - **Plain components**: custom components without `Skel.*`, using the Babel plugin in `babel.config.js`.
@@ -29,6 +29,10 @@ pnpm build:native-web
 This builds the app with `react-native-web`. The React Native tab of `apps/playground` then shows it.
 
 `pnpm test:native-web` opens that build in Chrome and presses every button. CI runs it too, so it needs Google Chrome installed.
+
+### Device tests
+
+`.github/workflows/native.yml` makes a release build, runs [`e2e/device.yaml`](./e2e/device.yaml) on an Android emulator and an iOS simulator with [Maestro](https://maestro.dev), and uploads the screenshots. It runs on pull requests that change native code. Start it by hand before a release.
 
 ## Notes
 

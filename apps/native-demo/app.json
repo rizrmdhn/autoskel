@@ -5,9 +5,8 @@
     "version": "0.1.0",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
-    "ios": { "supportsTablet": true },
-    "android": { "predictiveBackGestureEnabled": false },
-    "web": { "bundler": "metro", "output": "single" },
-    "experiments": { "baseUrl": "." }
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.rizrmdhn.autoskel.demo" },
+    "android": { "package": "com.rizrmdhn.autoskel.demo", "predictiveBackGestureEnabled": false },
+    "web": { "bundler": "metro", "output": "single" }
   }
 }
