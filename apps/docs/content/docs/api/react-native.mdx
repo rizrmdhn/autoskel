@@ -3,7 +3,7 @@ title: React Native
 description: AutoSkeleton and the Skel components for React Native and Expo.
 ---
 
-There is no DOM to read in React Native. Use `Skel.View`, `Skel.Text`, `Skel.Image`, `Skel.Pressable`, `Skel.TouchableOpacity` and `Skel.TextInput` in components inside `<AutoSkeleton>`. Plain React Native elements only work when written directly inside it, not inside another component.
+There is no DOM to read in React Native. Use `Skel.View`, `Skel.Text`, `Skel.Image`, `Skel.Pressable`, `Skel.TouchableOpacity` and `Skel.TextInput` in components inside `<AutoSkeleton>`. Plain React Native elements only work when written directly inside it, not inside another component, unless you add the [Babel plugin](#without-skel).
 
 ## With Uniwind
 
@@ -105,6 +105,43 @@ When you use `skeletonRole="keep"`:
 - Never keep sample data, or buttons that need the data.
 - A kept button can be pressed when it is written in the same JSX as the `Skel.View` around it. Inside another component it is visible, but touches are blocked.
 - Kept content is mounted again when loading ends, so do not keep a text input.
+
+## Without Skel
+
+<Callout type="warn" title="Experimental">
+  This may change in a minor version.
+</Callout>
+
+With the Babel plugin, your own components can keep using `View`, `Text`, `Image`, `Pressable`, `TouchableOpacity` and `TextInput` from `react-native`. It compiles the JSX of your app, but not of `node_modules`, so that these become their `Skel` versions. Your imports stay the same.
+
+If you have no `babel.config.js`, create one with `npx expo customize babel.config.js`. Then add the plugin:
+
+```js title="babel.config.js"
+module.exports = {
+  presets: ['babel-preset-expo'],
+  plugins: ['@rizrmdhn/autoskel-native/babel'],
+};
+```
+
+Restart with `npx expo start --clear`. For TypeScript, add a file so `skeletonRole` and `skeletonLines` are accepted on plain components:
+
+```ts title="autoskel-env.d.ts"
+/// <reference types="@rizrmdhn/autoskel-native/jsx/types" />
+```
+
+To try it in one file only, put this comment at the top instead of adding the plugin:
+
+```tsx
+/** @jsxImportSource @rizrmdhn/autoskel-native/jsx */
+```
+
+Good to know:
+
+- **React 19 is required**, which means React Native 0.78 or newer. In older versions, `ref` does not reach the component.
+- **Components from other packages** do not change, such as `expo-image` and icons. Give them a wrapper with `skeletonRole="block"`.
+- **An empty `View`** without a background or border stays empty space. Add `skeletonRole="block"` to draw a bone.
+- **Checks like `child.type === Text`** in your code no longer match.
+- **NativeWind** has its own JSX runtime, and a file can only use one. Keep using `Skel` there. Uniwind works.
 
 ## SkeletonBone
 
