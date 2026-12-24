@@ -1,6 +1,6 @@
 {
   "name": "@rizrmdhn/autoskel-native",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Layout-preserving auto-skeleton generator for React Native with Uniwind and StyleSheet support.",
   "keywords": [
     "skeleton",

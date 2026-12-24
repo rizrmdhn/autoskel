@@ -1,6 +1,6 @@
 {
   "name": "@rizrmdhn/autoskel-web",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "DOM-scanned layout-preserving auto-skeleton generator for React Web and vanilla JS, with Tailwind CSS, Vanilla CSS, shadcn/ui, and SSR.",
   "keywords": [
     "skeleton",
