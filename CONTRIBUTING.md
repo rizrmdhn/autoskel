@@ -55,6 +55,7 @@ It uses the built packages. After editing `core` or `native`, run `pnpm build:pa
    pnpm typecheck
    pnpm test
    pnpm verify:pack   # Checks exports and types of the published packages
+   pnpm build:native-web && pnpm test:native-web   # Presses every button of the native demo in Chrome
    ```
 
 5. Open a pull request against `main`.
