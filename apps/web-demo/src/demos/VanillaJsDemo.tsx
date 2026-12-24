@@ -1,24 +1,8 @@
 import { useLayoutEffect, useRef } from 'react';
-import type {
-  SkeletonAnimation,
-  SkeletonColorScheme,
-  SkeletonRect,
-} from '@rizrmdhn/autoskel-web/vanilla';
+import type { DemoProps } from './types';
 import { showLoading } from './vanilla-js';
 
-interface VanillaJsDemoProps {
-  loading: boolean;
-  animation: SkeletonAnimation;
-  colorScheme: SkeletonColorScheme;
-  onScan: (rects: SkeletonRect[]) => void;
-}
-
-export function VanillaJsDemo({
-  loading,
-  animation,
-  colorScheme,
-  onScan,
-}: VanillaJsDemoProps) {
+export function VanillaJsDemo({ loading, animation, colorScheme, onScan }: DemoProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   // React only provides the empty element and the controls above it.

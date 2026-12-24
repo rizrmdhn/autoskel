@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build && node scripts/assemble.mjs",
-    "preview": "serve out",
     "typecheck": "next typegen && tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
@@ -25,7 +24,6 @@
     "@types/node": "^26.0.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
-    "serve": "^14.2.0",
     "tailwindcss": "^4.1.0",
     "typescript": "^5.8.3"
   }
