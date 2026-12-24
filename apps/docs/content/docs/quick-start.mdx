@@ -1,0 +1,79 @@
+---
+title: Quick Start
+description: Turn an existing component into its own skeleton.
+---
+
+<Steps>
+<Step>
+
+### Wrap your component
+
+Put `<AutoSkeleton>` around the real layout and tell it when data is loading:
+
+```tsx
+import { AutoSkeleton } from '@rizrmdhn/autoskel-web';
+
+<AutoSkeleton loading={isPending}>
+  <ProfileCard user={user} />
+</AutoSkeleton>
+```
+
+Do not return early with a spinner or `null`. The component has to be rendered to be measured.
+
+</Step>
+<Step>
+
+### Give it sample data
+
+While there is no data yet, use a sample of a realistic length. It is never visible, it only gives the bones their size:
+
+```tsx
+const sampleUser = { name: 'Full name', bio: 'A short bio about this person.' };
+
+const { data, isPending } = useUser();
+const user = data ?? sampleUser;
+```
+
+</Step>
+<Step>
+
+### Repeat an item for lists
+
+An empty list has nothing to measure. `SkeletonRepeat` repeats a template while loading, then renders the real list:
+
+```tsx
+<AutoSkeleton loading={isPending}>
+  <SkeletonRepeat count={3} template={<ProductCard product={sampleProduct} />}>
+    {products.map((product) => (
+      <ProductCard key={product.id} product={product} />
+    ))}
+  </SkeletonRepeat>
+</AutoSkeleton>
+```
+
+</Step>
+</Steps>
+
+## Complete example
+
+Open the Code tab for the whole file. `SHADCN_THEME` makes the bones follow this site's color tokens:
+
+<Example name="product-list" />
+
+## Dark mode
+
+Without shadcn/ui, pass the color scheme yourself:
+
+```tsx
+<AutoSkeleton loading={isPending} colorScheme={isDark ? 'dark' : 'light'}>
+```
+
+With shadcn/ui, use the [ready-made component](/docs/installation#with-shadcnui) or `theme={SHADCN_THEME}`. It reads your CSS variables, so it follows `.dark` on its own.
+
+## Keep labels visible
+
+Mark text and controls that are already known with `data-skeleton="keep"`. Try the Refresh button while the rest is loading:
+
+<Example name="keep-labels" />
+
+Never keep sample data, because visitors would see made-up values. See [Partial Skeletons](/docs/guides/partial-skeletons) for the details.

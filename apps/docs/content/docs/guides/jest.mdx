@@ -1,0 +1,20 @@
+---
+title: Testing with Jest
+description: Set up Jest for React Native projects.
+---
+
+`@rizrmdhn/autoskel-native` ships ESM-only. If your React Native Jest setup runs in CJS mode, add `@rizrmdhn/autoskel-` to `transformIgnorePatterns`:
+
+```json
+{
+  "jest": {
+    "transformIgnorePatterns": [
+      "node_modules/(?!(@rizrmdhn/autoskel-|react-native|@react-native)/)"
+    ]
+  }
+}
+```
+
+## Mocked React Native
+
+`@rizrmdhn/autoskel-native/react-native` is bound to the real React Native. To pass a custom or mocked module instead, for example in unit tests or on a Node server, use `createNativeAutoSkeleton(rn)` from `@rizrmdhn/autoskel-native`.

@@ -1,0 +1,26 @@
+---
+title: Data Attributes
+description: Hints that change how one element is drawn.
+---
+
+Cards, images, buttons, inputs, badges and text are detected on their own. Add a hint only to keep something visible or to fix a wrong result.
+
+| Attribute | Effect while loading |
+| --- | --- |
+| `data-skeleton="keep"` | The element and everything inside stay visible and usable |
+| `data-skeleton="ignore"` | The element and everything inside are hidden, without bones |
+| `data-skeleton="card"` | Treated as a card |
+| `data-skeleton="text"` | Treated as text |
+| `data-skeleton="media"` | One bone, as for an image |
+| `data-skeleton="control"` | One bone, as for a button or input |
+| `data-skeleton="block"` | One bone for the whole element |
+| `data-skeleton="circle"` | One round bone |
+| `data-skeleton-lines="3"` | Draws 3 lines in an empty text element |
+
+They also work with [createSkeleton](/docs/api/create-skeleton). React Native uses [props](/docs/api/react-native#skel) instead.
+
+## Keep
+
+<Example name="keep-labels" />
+
+See [Partial Skeletons](/docs/guides/partial-skeletons) for when to use it, and what never to keep.

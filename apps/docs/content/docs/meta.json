@@ -1,0 +1,25 @@
+{
+  "pages": [
+    "---Getting Started---",
+    "index",
+    "installation",
+    "quick-start",
+    "---Guides---",
+    "guides/shadcn-ui",
+    "guides/ssr",
+    "guides/route-loading",
+    "guides/partial-skeletons",
+    "guides/custom-bones",
+    "guides/long-lists",
+    "guides/react-native-reusables",
+    "guides/jest",
+    "---API---",
+    "api/auto-skeleton",
+    "api/attributes",
+    "api/empty-data",
+    "api/create-skeleton",
+    "api/react-native",
+    "---Help---",
+    "troubleshooting"
+  ]
+}

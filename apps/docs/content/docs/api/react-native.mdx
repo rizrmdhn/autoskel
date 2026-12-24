@@ -1,0 +1,59 @@
+---
+title: React Native
+description: AutoSkeleton and the Skel components for React Native and Expo.
+---
+
+There is no DOM to read in React Native. Use `Skel.View`, `Skel.Text`, `Skel.Image` and `Skel.Pressable` in components inside `<AutoSkeleton>`. Plain React Native elements only work when written directly inside it, not inside another component.
+
+```tsx
+import { useResolveClassNames } from 'uniwind';
+import { AutoSkeleton, Skel, createUniwindAdapter } from '@rizrmdhn/autoskel-native/react-native';
+
+// Uniwind only. Call it at module scope, not in a component.
+const uniwind = createUniwindAdapter(useResolveClassNames);
+
+export function BalanceCard({ balance, isPending }: Props) {
+  return (
+    <AutoSkeleton loading={isPending} styleAdapter={uniwind}>
+      <Skel.View className="gap-2 rounded-2xl bg-white p-4">
+        <Skel.Text skeletonRole="keep">Balance</Skel.Text>
+        <Skel.Text className="text-2xl font-bold">{balance ?? '$0,000'}</Skel.Text>
+      </Skel.View>
+    </AutoSkeleton>
+  );
+}
+```
+
+With `StyleSheet` or inline styles, leave out `styleAdapter`.
+
+## AutoSkeleton
+
+| Name | Type | Default | Description |
+| --- | --- | --- | --- |
+| `loading` | `boolean` | *(required)* | Show the skeleton instead of the content |
+| `children` | `ReactNode` | *(required)* | The real layout to transform |
+| `animation` | `'shimmer' \| 'pulse' \| 'none'` | `'pulse'` | `shimmer` and `pulse` both animate opacity. Use `renderShimmer` for a gradient |
+| `colorScheme` | `'light' \| 'dark'` | `'light'` | Base theme preset |
+| `theme` | `Partial<SkeletonTheme>` | | Overrides on top of the preset |
+| `defaultLines` | `number` | `1` | Lines to draw for empty text without `skeletonLines` |
+| `styleAdapter` | `NativeStyleAdapter` | | Uniwind adapter from `createUniwindAdapter(useResolveClassNames)` |
+| `resolveClassName` | `(className?: string) => RNStyle` | | Plain, non-hook resolver. Prefer `styleAdapter` for Uniwind |
+| `boneComponent` | `ComponentType` | | Fills each bone with your own color and animation |
+| `renderShimmer` | `ShimmerRenderer` | | Custom bone renderer, e.g. Reanimated with a gradient. Takes precedence over `boneComponent` |
+
+`theme` has the same [fields](/docs/api/auto-skeleton#theme) as on the web.
+
+## Skel
+
+Each `Skel` component takes the props of the React Native component it replaces, plus:
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `skeletonRole` | `'keep' \| 'ignore' \| 'card' \| 'text' \| 'media' \| 'control' \| 'block' \| 'circle'` | Overrides what is detected. The values mean the same as the data attributes on the web |
+| `skeletonLines` | `number` | Lines to draw for text |
+
+When you use `skeletonRole="keep"`:
+
+- Never keep sample data, or buttons that need the data.
+- A kept button can be pressed when it is written in the same JSX as the `Skel.View` around it. Inside another component it is visible, but touches are blocked.
+- Kept content is mounted again when loading ends, so do not keep a text input.

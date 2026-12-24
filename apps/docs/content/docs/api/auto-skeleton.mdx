@@ -1,0 +1,45 @@
+---
+title: AutoSkeleton
+description: Props of the web component.
+---
+
+```tsx
+import { AutoSkeleton } from '@rizrmdhn/autoskel-web';
+
+<AutoSkeleton loading={isPending}>
+  <ProductCard product={product ?? sampleProduct} />
+</AutoSkeleton>
+```
+
+For React Native, see [React Native](/docs/api/react-native).
+
+## Props
+
+| Name | Type | Default | Description |
+| --- | --- | --- | --- |
+| `loading` | `boolean` | *(required)* | Show the skeleton instead of the content |
+| `children` | `ReactNode` | *(required)* | The real layout to measure |
+| `animation` | `'shimmer' \| 'pulse' \| 'none'` | `'shimmer'` | Bone animation |
+| `boneComponent` | `ComponentType<{ style?: CSSProperties }>` | | Draws each bone, e.g. shadcn/ui's `Skeleton`. It has to pass `style` to its element |
+| `colorScheme` | `'light' \| 'dark'` | `'light'` | Base theme preset |
+| `theme` | `Partial<SkeletonTheme>` | | Overrides on top of the preset, e.g. `SHADCN_THEME` |
+| `defaultLines` | `number` | `1` | Lines to draw for text elements that are empty |
+| `className` | `string` | | Applied to the wrapper element |
+| `style` | `CSSProperties` | | Applied to the wrapper element |
+| `ariaLabel` | `string` | `'Loading content'` | Label announced while loading |
+| `onScan` | `(rects: SkeletonRect[]) => void` | | Called after a scan whose result changed |
+
+## Theme
+
+`theme` accepts any subset of these. Any CSS color works, including `var(--token)`:
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `baseColor` | `string` | Color of the bones |
+| `highlightColor` | `string` | Color of the moving highlight in the `shimmer` animation |
+| `cardBackgroundColor` | `string` | Draws every card in this color instead of its own |
+| `cardBorderColor` | `string` | Draws every card border in this color instead of its own |
+| `borderRadius` | `number` | Corner radius in pixels, for elements without their own |
+| `animationDurationMs` | `number` | Length of one animation cycle in milliseconds |
+
+Cards, headers and footers keep their own background and border colors while loading, including gradients. On colored cards, bones are tinted with the card's text color. Set `baseColor` to use your own color everywhere.

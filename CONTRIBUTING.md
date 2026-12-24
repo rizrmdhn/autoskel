@@ -13,11 +13,13 @@ pnpm install
 pnpm build
 ```
 
-Then start the demo, which reads the package sources directly, so edits to `core` and `web` show up immediately:
+Then start the playground, which reads the package sources directly, so edits to `core` and `web` show up immediately:
 
 ```bash
 pnpm dev:web
 ```
+
+To edit the docs, run `pnpm dev:docs`. Its Playground link needs `pnpm dev:web` running as well.
 
 For `native`, start the Expo demo and open it in Expo Go or a simulator:
 
@@ -34,7 +36,8 @@ It uses the built packages. After editing `core` or `native`, run `pnpm build:pa
 | `packages/core` | Shared logic without any DOM or React Native code: themes, context, geometry helpers |
 | `packages/web` | DOM scanner and `<AutoSkeleton>` for React on the web |
 | `packages/native` | Tree transform, `Skel.*` primitives and the Uniwind adapter for React Native |
-| `apps/web-demo` | The [live demo](https://rizrmdhn.github.io/autoskel/) |
+| `apps/docs` | The [docs](https://rizrmdhn.github.io/autoskel/). Pages are in `content/docs`, live examples in `src/examples` |
+| `apps/web-demo` | The [playground](https://rizrmdhn.github.io/autoskel/playground/) |
 | `apps/native-demo` | Expo demo app, see its [README](./apps/native-demo/README.md) |
 | `tests` | Tests that span packages, such as React Compiler checks |
 
@@ -44,7 +47,7 @@ It uses the built packages. After editing `core` or `native`, run `pnpm build:pa
 
 1. Create a branch from `main`.
 2. Make the change and add a test for it. For a bug fix, the test should fail without the fix.
-3. Update the package README if you change a prop, hint or export.
+3. Update `apps/docs/content/docs` if you change a prop, hint or export.
 4. Run the same checks as CI:
 
    ```bash

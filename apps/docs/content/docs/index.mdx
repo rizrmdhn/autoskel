@@ -1,0 +1,32 @@
+---
+title: Introduction
+description: Loading skeletons drawn by measuring your real layout.
+---
+
+autoskel draws a loading skeleton from the component you already have. You render the real component with sample data and pass `loading`. There is no second skeleton component to write, and nothing to update when the layout changes.
+
+<Example name="product-list" />
+
+## How it works
+
+- **On the web**, the content stays mounted but invisible. autoskel measures its elements in the browser and draws a bone over each one. Tailwind CSS, plain CSS, CSS Modules and container queries all work, because the browser has already applied them.
+- **In React Native**, your `className` and `style` are kept, so Yoga lays out the skeleton exactly like the content.
+
+## Packages
+
+| Package | Use it for |
+| --- | --- |
+| `@rizrmdhn/autoskel-web` | React on the web, with or without shadcn/ui |
+| `@rizrmdhn/autoskel-web/vanilla` | Pages without React |
+| `@rizrmdhn/autoskel-native` | React Native and Expo |
+
+Both packages install `@rizrmdhn/autoskel-core` and export everything in it, so you do not need to add it yourself.
+
+## Next steps
+
+<Cards>
+  <Card title="Installation" href="/docs/installation" />
+  <Card title="Quick Start" href="/docs/quick-start" />
+</Cards>
+
+You can also try every option in the <PlaygroundLink>playground</PlaygroundLink>.

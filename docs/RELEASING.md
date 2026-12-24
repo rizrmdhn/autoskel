@@ -50,9 +50,11 @@ Packages are published from CI without a stored npm token, and only maintainers 
 
 When adding a package, list it in `PACKAGES` in [`scripts/workspace.mjs`](../scripts/workspace.mjs) after the packages it depends on, give it the same `version` as the others, and add it to the `build:packages`, `typecheck` and `clean` scripts in `package.json`. A maintainer has to publish its first version by hand.
 
-## Demo site
+## Site
 
-[`pages.yml`](../.github/workflows/pages.yml) deploys `apps/web-demo` on every push to `main`, except pushes that only change documentation.
+[`pages.yml`](../.github/workflows/pages.yml) deploys `apps/docs`, with `apps/web-demo` under `playground/`, on every push to `main`, except pushes that only change `.md` files. Docs pages are `.mdx`, so they do deploy.
+
+The shadcn registry (`r/*.json`) and `llms.txt` are built by `apps/web-demo` and moved to the site root. Keep those URLs: people install from them.
 
 ## When something fails
 

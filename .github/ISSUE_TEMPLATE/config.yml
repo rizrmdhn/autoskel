@@ -1,8 +1,8 @@
 blank_issues_enabled: true
 contact_links:
   - name: Documentation
-    url: https://github.com/rizrmdhn/autoskel#documentation
+    url: https://rizrmdhn.github.io/autoskel/docs/
     about: Setup, props, SSR and Uniwind guides
-  - name: Live demo
-    url: https://rizrmdhn.github.io/autoskel/
+  - name: Playground
+    url: https://rizrmdhn.github.io/autoskel/playground/
     about: Compare your result with the working examples

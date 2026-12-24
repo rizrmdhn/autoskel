@@ -1,0 +1,36 @@
+---
+title: Partial Skeletons
+description: Keep labels and controls visible while the data is loading.
+---
+
+Everything becomes a skeleton by default. When static and loading parts are separate, leave the static part outside:
+
+```tsx
+<h2>Orders</h2>
+<AutoSkeleton loading={isLoading}>...</AutoSkeleton>
+```
+
+## Keep
+
+When they are mixed in one card, form or table, mark what is already known with `data-skeleton="keep"`. It stays visible and usable:
+
+```tsx
+<AutoSkeleton loading={isLoading}>
+  <Card>
+    <CardTitle data-skeleton="keep">Total revenue</CardTitle>
+    <p>{data?.total ?? '$00,000'}</p>
+    <Button data-skeleton="keep" onClick={refetch}>Refresh</Button>
+  </Card>
+</AutoSkeleton>
+```
+
+<Example name="keep-labels" />
+
+## Rules
+
+- **Sample data**: never keep it, because visitors would see made-up values. The same goes for buttons that need the data.
+- **Where to put it**: on the outermost static element, such as a whole `<thead>`. It covers everything inside. For a button or link, mark the element itself and not its label.
+- **Text next to kept content**: give it its own element, as in `<b data-skeleton="keep">Total</b> <span>{total}</span>`. Loose text is made invisible, but screen readers still read it.
+- **Cost**: kept content is not measured, and changes inside it do not start a new scan. Without `keep`, nothing changes.
+
+It works with [createSkeleton](/docs/api/create-skeleton) and in the skeleton drawn before JavaScript runs too. React Native uses [`skeletonRole="keep"`](/docs/api/react-native#skel).

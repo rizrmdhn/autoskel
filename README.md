@@ -7,7 +7,8 @@
 
 Cross-platform auto-skeleton generator that reads layout and responsive breakpoints directly from the native layout engine (**Browser DOM** on Web & **Yoga + Uniwind** on React Native) — without re-implementing a CSS or Tailwind parser.
 
-- **Live Demo**: [rizrmdhn.github.io/autoskel](https://rizrmdhn.github.io/autoskel/)
+- **Documentation**: [rizrmdhn.github.io/autoskel](https://rizrmdhn.github.io/autoskel/)
+- **Playground**: [try every option](https://rizrmdhn.github.io/autoskel/playground/)
 - **React Web (`@rizrmdhn/autoskel-web`)**: supports **Tailwind CSS**, **Vanilla CSS**, CSS Modules, inline styles, and **shadcn/ui** (`data-slot`, `SHADCN_THEME`, `oklch()`), plus **SSR / Next.js App Router** (`'use client'` on component modules, `@rizrmdhn/autoskel-web/styles` for zero-FOUC server styling) and **React Compiler** compatibility.
 - **Vanilla JS (`@rizrmdhn/autoskel-web/vanilla`)**: `createSkeleton(element)` with `start()` and `stop()`, for plain HTML and server-rendered pages. React is not needed.
 - **React Native (`@rizrmdhn/autoskel-native`)**: supports **Uniwind** (`className` forwarded to Yoga + hook-safe `styleAdapter` wrapping `useResolveClassNames`) as well as manual **`StyleSheet.create` / inline styles**, with a single shared `Animated.Value` driver across all bones.
@@ -22,7 +23,8 @@ Full architecture details and trade-off comparisons are available in [ARCHITECTU
 | `@rizrmdhn/autoskel-core` | `packages/core` | Platform-agnostic helpers, theme presets, context, and `SkeletonRepeat` |
 | `@rizrmdhn/autoskel-web` | `packages/web` | `<AutoSkeleton>` using DOM scanning, `ResizeObserver`, shadcn/ui `data-slot`, and CSS shimmer/pulse |
 | `@rizrmdhn/autoskel-native` | `packages/native` | `createNativeAutoSkeleton`, Uniwind adapter, `MeasuredTextBone` (`onLayout`), and `Skel.*` primitives |
-| `web-demo` | `apps/web-demo` | Interactive Vite demo with Tailwind CSS v4, shadcn/ui, Vanilla CSS and Vanilla JS (container queries + live width slider) |
+| `docs` | `apps/docs` | Documentation site, built with Fumadocs |
+| `web-demo` | `apps/web-demo` | The playground: interactive Vite demo with Tailwind CSS v4, shadcn/ui, Vanilla CSS and Vanilla JS (container queries + live width slider) |
 | `native-demo` | `apps/native-demo` | Expo demo with plain `StyleSheet`, Uniwind and `Skel.*` components |
 
 ## Install
@@ -58,7 +60,7 @@ export function Dashboard({ isLoading, items }: Props) {
 }
 ```
 
-Only `loading` is required. With shadcn/ui, [add the ready-made component](./packages/web/README.md#shadcnui) to use your own color tokens and `Skeleton`.
+Only `loading` is required. With shadcn/ui, [add the ready-made component](https://rizrmdhn.github.io/autoskel/docs/guides/shadcn-ui/) to use your own color tokens and `Skeleton`.
 
 For Next.js App Router or TanStack Start SSR with zero flash before hydration, embed `SKELETON_CSS` in a root layout / `head()` using the server-safe `./styles` subpath:
 
@@ -81,7 +83,7 @@ renderProfile(profile, await fetchProfile());
 skeleton.stop();
 ```
 
-See [Vanilla JS](./packages/web/README.md#vanilla-js) for the options.
+See [Vanilla JS](https://rizrmdhn.github.io/autoskel/docs/api/create-skeleton/) for the options.
 
 ### React Native (Uniwind & Manual StyleSheet)
 
@@ -116,20 +118,22 @@ pnpm dlx skills add rizrmdhn/autoskel
 
 ## Documentation
 
-- [`@rizrmdhn/autoskel-web`](./packages/web/README.md): setup, SSR, props and `data-skeleton` hints
-- [`@rizrmdhn/autoskel-native`](./packages/native/README.md): setup, Uniwind, props and Jest
+- [Documentation site](https://rizrmdhn.github.io/autoskel/docs/): installation, guides and API
+- [`@rizrmdhn/autoskel-web`](./packages/web/README.md): React on the web and vanilla JS
+- [`@rizrmdhn/autoskel-native`](./packages/native/README.md): React Native and Expo
 - [`@rizrmdhn/autoskel-core`](./packages/core/README.md): theme presets and shared helpers
 - [Architecture](./ARCHITECTURE.md): how scanning and measuring work, and the trade-offs
 - [Contributing](./CONTRIBUTING.md): setup, checks and commit messages
-- [Releasing](./docs/RELEASING.md): versioning, npm publishing and the demo site
+- [Releasing](./docs/RELEASING.md): versioning, npm publishing and the site
 
 ## Development
 
 ```bash
 pnpm install
-pnpm dev:web       # Run the interactive web demo
+pnpm dev:docs      # Build the packages and start the docs
+pnpm dev:web       # Run the playground
 pnpm dev:native    # Build the packages and start the Expo demo
-pnpm build         # Build @rizrmdhn/autoskel-core, @rizrmdhn/autoskel-web, @rizrmdhn/autoskel-native, and apps/web-demo
+pnpm build         # Build @rizrmdhn/autoskel-core, @rizrmdhn/autoskel-web, @rizrmdhn/autoskel-native, the playground and the docs
 pnpm typecheck     # Typecheck the workspace (run after build)
 pnpm test          # Run unit, SSR/streaming SSR, integration & React Compiler tests
 pnpm test:compiler # Run real babel-plugin-react-compiler static verification
