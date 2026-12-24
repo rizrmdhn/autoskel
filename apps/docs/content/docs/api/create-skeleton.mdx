@@ -42,6 +42,7 @@ Passed as the second argument, `createSkeleton(element, options)`:
 | --- | --- | --- | --- |
 | `delay` | `number` | `0` | Milliseconds to wait before drawing bones, so fast loads show none |
 | `minDuration` | `number` | `0` | Milliseconds the skeleton stays once drawn, so it does not flash |
+| `fadeDuration` | `number` | `0` | Milliseconds the skeleton takes to fade out over the content |
 | `animation` | `'shimmer' \| 'pulse' \| 'none'` | `'shimmer'` | Bone animation |
 | `colorScheme` | `'light' \| 'dark' \| 'auto'` | `'light'` | Base theme preset. `auto` follows [the page](/docs/api/auto-skeleton#dark-mode) |
 | `theme` | `Partial<SkeletonTheme>` | | Overrides on top of the preset |
@@ -50,6 +51,8 @@ Passed as the second argument, `createSkeleton(element, options)`:
 | `onScan` | `(rects: SkeletonRect[]) => void` | | Called after a scan whose result changed, and with an empty list on `stop()` |
 
 With `minDuration`, `stop()` shows the content once that time has passed. During `delay` the content is hidden, but no bones are drawn. See [Timing](/docs/api/auto-skeleton#timing).
+
+With `fadeDuration`, the skeleton stays the last child of the element until it has [faded out](/docs/api/auto-skeleton#fade-out). Set the real content before `stop()`, because replacing it afterwards ends the fade.
 
 The [theme fields](/docs/api/auto-skeleton#theme) and [data attributes](/docs/api/attributes) are the same as in React.
 

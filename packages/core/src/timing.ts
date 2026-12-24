@@ -6,14 +6,17 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
  * - `waiting`: loading, but the bones are held back by `delay`.
  * - `fresh`: the skeleton appeared less than `minDuration` ago, so it stays even if loading ends.
  * - `settled`: it can be removed as soon as loading ends.
+ * - `fading`: loading ended and the content is shown, with the skeleton fading out over it.
  */
-type Phase = 'idle' | 'waiting' | 'fresh' | 'settled';
+type Phase = 'idle' | 'waiting' | 'fresh' | 'settled' | 'fading';
 
 export interface SkeletonTiming {
   /** The content is hidden. */
   active: boolean;
   /** `active`, but the bones are not drawn yet. */
   waiting: boolean;
+  /** No longer `active`, but the bones are still fading out. */
+  fading: boolean;
 }
 
 const subscribe = () => () => {};
@@ -27,24 +30,40 @@ function useIsServerMarkup(): boolean {
   );
 }
 
-function nextPhase(phase: Phase, loading: boolean, first: Phase): Phase {
-  if (loading) return phase === 'idle' ? first : phase;
-  return phase === 'fresh' ? 'fresh' : 'idle';
+interface PhaseOptions {
+  /** Phase of a new load. */
+  first: Phase;
+  /** Phase once the bones are drawn. */
+  shown: Phase;
+  canFade: boolean;
 }
 
-/** Applies `delay` and `minDuration` (in milliseconds) to `loading`. */
+function nextPhase(phase: Phase, loading: boolean, options: PhaseOptions): Phase {
+  if (loading) {
+    if (phase === 'idle') return options.first;
+    // Still on screen, so holding it back for `delay` would make it flash.
+    return phase === 'fading' ? options.shown : phase;
+  }
+  if (phase === 'settled' && options.canFade) return 'fading';
+  return phase === 'fresh' || phase === 'fading' ? phase : 'idle';
+}
+
+/** Applies `delay`, `minDuration` and `fadeDuration` (in milliseconds) to `loading`. */
 export function useSkeletonTiming(
   loading: boolean,
   delay = 0,
   minDuration = 0,
+  fadeDuration = 0,
 ): SkeletonTiming {
   const isServerMarkup = useIsServerMarkup();
   const shown: Phase = minDuration > 0 ? 'fresh' : 'settled';
   // Server markup already shows a skeleton. Hiding it again for `delay` would make it flash.
   const first: Phase = delay > 0 && !isServerMarkup ? 'waiting' : shown;
 
-  const [storedPhase, setPhase] = useState<Phase>(() => nextPhase('idle', loading, first));
-  const phase = nextPhase(storedPhase, loading, first);
+  const options = { first, shown, canFade: fadeDuration > 0 };
+
+  const [storedPhase, setPhase] = useState<Phase>(() => nextPhase('idle', loading, options));
+  const phase = nextPhase(storedPhase, loading, options);
   // During render, so `loading` never takes effect a frame late.
   if (phase !== storedPhase) setPhase(phase);
 
@@ -60,5 +79,12 @@ export function useSkeletonTiming(
     return () => clearTimeout(timer);
   }, [phase, minDuration]);
 
-  return { active: phase !== 'idle', waiting: phase === 'waiting' };
+  useEffect(() => {
+    if (phase !== 'fading') return;
+    const timer = setTimeout(() => setPhase('idle'), fadeDuration);
+    return () => clearTimeout(timer);
+  }, [phase, fadeDuration]);
+
+  const fading = phase === 'fading';
+  return { active: phase !== 'idle' && !fading, waiting: phase === 'waiting', fading };
 }

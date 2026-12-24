@@ -33,6 +33,12 @@ export const SKELETON_CSS = `
   }
 }
 
+@keyframes autoskel-fade {
+  to {
+    opacity: 0;
+  }
+}
+
 .autoskel-root {
   position: relative;
 }
@@ -140,6 +146,11 @@ ${SERVER}.autoskel-content-animated:has(${KEEP}) > * {
   contain: layout style paint;
 }
 
+/* Lies over the real content, which can already be used. */
+.autoskel-fading {
+  animation: autoskel-fade ease-out forwards;
+}
+
 /* Before the delay has passed. Cards look like the real ones, so they can already be shown. */
 .autoskel-waiting > :not(.autoskel-card) {
   visibility: hidden !important;
@@ -192,6 +203,9 @@ ${SERVER}.autoskel-content-animated:has(${KEEP}) > * {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .autoskel-fading {
+    display: none;
+  }
   .autoskel-shimmer::after {
     animation: none;
     display: none;

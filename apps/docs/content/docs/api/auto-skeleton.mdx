@@ -21,6 +21,7 @@ For React Native, see [React Native](/docs/api/react-native).
 | `children` | `ReactNode` | *(required)* | The real layout to measure |
 | `delay` | `number` | `0` | Milliseconds to wait before drawing bones, so fast loads show none |
 | `minDuration` | `number` | `0` | Milliseconds the skeleton stays once drawn, so it does not flash |
+| `fadeDuration` | `number` | `0` | Milliseconds the skeleton takes to fade out over the content |
 | `animation` | `'shimmer' \| 'pulse' \| 'none'` | `'shimmer'` | Bone animation |
 | `boneComponent` | `ComponentType<{ style?: CSSProperties }>` | | Draws each bone, e.g. shadcn/ui's `Skeleton`. It has to pass `style` to its element |
 | `colorScheme` | `'light' \| 'dark' \| 'auto'` | `'light'` | Base theme preset. `auto` follows [the page](#dark-mode) |
@@ -43,6 +44,21 @@ When data often arrives quickly, a skeleton that shows for a moment looks like a
 - **`minDuration` starts when the bones appear.** If loading ends sooner, the real content waits for the rest of it.
 - **Server-rendered skeletons skip the delay.** They are on screen before JavaScript runs, and hiding them again would flash.
 - **In a fallback**, such as `loading.tsx`, `minDuration` has no effect, because the framework removes the whole component. `delay` works when navigating.
+
+### Fade out
+
+By default the content replaces the skeleton at once. `fadeDuration` fades the skeleton out over the content instead:
+
+```tsx
+<AutoSkeleton loading={isPending} fadeDuration={200}>
+```
+
+- **The content is ready right away.** It can be clicked and read by screen readers during the fade.
+- **With reduced motion** turned on, there is no fade.
+- **Keep it short**, around 200. The bones do not move along if the real content has another size than the sample data.
+- **In a fallback**, such as `loading.tsx`, it has no effect, like `minDuration`.
+
+React Native does not have it.
 
 ## Theme
 

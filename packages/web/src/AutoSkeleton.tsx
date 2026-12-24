@@ -59,6 +59,8 @@ const EMPTY_RECTS: SkeletonRect[] = [];
 
 interface SkeletonOverlayProps {
   waiting: boolean;
+  /** Milliseconds, or `null` while not fading out. */
+  fadeDuration: number | null;
   rects: SkeletonRect[];
   animClass: string;
   boneComponent?: ComponentType<{ style?: CSSProperties }>;
@@ -69,6 +71,7 @@ interface SkeletonOverlayProps {
 
 const SkeletonOverlay = memo(function SkeletonOverlay({
   waiting,
+  fadeDuration,
   rects,
   animClass,
   boneComponent: Bone,
@@ -84,9 +87,14 @@ const SkeletonOverlay = memo(function SkeletonOverlay({
     borderWidth: surface.borderWidths?.map((width) => `${width}px`).join(' ') ?? 0,
   });
 
+  let overlayClass = 'autoskel-overlay';
+  if (waiting) overlayClass += ' autoskel-waiting';
+  if (fadeDuration !== null) overlayClass += ' autoskel-fading';
+
   return (
     <div
-      className={waiting ? 'autoskel-overlay autoskel-waiting' : 'autoskel-overlay'}
+      className={overlayClass}
+      style={fadeDuration === null ? undefined : { animationDuration: `${fadeDuration}ms` }}
       aria-hidden="true"
     >
       {rects.map((rect) => {
@@ -166,6 +174,8 @@ export interface AutoSkeletonProps {
   delay?: number;
   /** Milliseconds a skeleton stays once drawn, so it does not flash. @default 0 */
   minDuration?: number;
+  /** Milliseconds the skeleton takes to fade out over the content. @default 0 */
+  fadeDuration?: number;
   /** @default 'shimmer' */
   animation?: SkeletonAnimation;
   /**
@@ -206,6 +216,7 @@ export function AutoSkeleton({
   loading: requestedLoading,
   delay = 0,
   minDuration = 0,
+  fadeDuration = 0,
   animation = 'shimmer',
   boneComponent,
   colorScheme = 'light',
@@ -217,7 +228,8 @@ export function AutoSkeleton({
   onScan,
   children,
 }: AutoSkeletonProps) {
-  const { active: loading, waiting } = useSkeletonTiming(requestedLoading, delay, minDuration);
+  const timing = useSkeletonTiming(requestedLoading, delay, minDuration, fadeDuration);
+  const { active: loading, waiting, fading } = timing;
   const rootRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const coverRef = useRef<ContentCover | null>(null);
@@ -301,15 +313,19 @@ export function AutoSkeleton({
       contentEl?.removeAttribute('inert');
       if (lastRectsRef.current.length > 0) {
         lastRectsRef.current = EMPTY_RECTS;
-        setRects((prev) => (prev.length === 0 ? prev : EMPTY_RECTS));
         onScanRef.current?.(EMPTY_RECTS);
       }
+      if (!fading) setRects((prev) => (prev.length === 0 ? prev : EMPTY_RECTS));
       return;
     }
 
     if (!contentEl || typeof window === 'undefined') return;
 
     ensureSkeletonStyles();
+    // Bones of an unfinished fade. The scan below replaces them in the same render.
+    if (lastRectsRef.current.length === 0) {
+      setRects((prev) => (prev.length === 0 ? prev : EMPTY_RECTS));
+    }
     const cover = createContentCover(contentEl);
     coverRef.current = cover;
     // Either mark ends the CSS-only skeleton of server-rendered markup, before the first scan.
@@ -456,7 +472,7 @@ export function AutoSkeleton({
       contentEl.removeEventListener('load', onContentEvent, true);
       window.removeEventListener('resize', scheduleScan);
     };
-  }, [loading, runScan]);
+  }, [loading, fading, runScan]);
 
   useEffect(() => {
     if (loading && rootRef.current) {
@@ -517,9 +533,10 @@ export function AutoSkeleton({
           {children}
         </div>
 
-        {loading && (
+        {(loading || fading) && (
           <SkeletonOverlay
             waiting={waiting}
+            fadeDuration={fading ? fadeDuration : null}
             rects={rects}
             animClass={animClass}
             boneComponent={boneComponent}

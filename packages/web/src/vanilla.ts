@@ -32,6 +32,8 @@ export interface CreateSkeletonOptions {
   delay?: number;
   /** Milliseconds a skeleton stays once drawn, so it does not flash. @default 0 */
   minDuration?: number;
+  /** Milliseconds the skeleton takes to fade out over the content. @default 0 */
+  fadeDuration?: number;
   /** @default 'shimmer' */
   animation?: SkeletonAnimation;
   /**
@@ -63,6 +65,10 @@ export interface Skeleton {
 const CLOAK_ATTR = 'data-autoskel-cloak';
 const OVERLAY_CLASS = 'autoskel-overlay';
 const WAITING_CLASS = 'autoskel-waiting';
+const FADING_CLASS = 'autoskel-fading';
+
+/** Ends the fade on an element at once. */
+const fades = new WeakMap<HTMLElement, () => void>();
 
 /** The skeleton running on each element, so a second one takes over instead of stacking. */
 const running = new WeakMap<HTMLElement, { remove(): void }>();
@@ -88,7 +94,7 @@ export function createSkeleton(
     throw new TypeError('createSkeleton: the element was not found.');
   }
   const host = element;
-  const { delay = 0, minDuration = 0 } = options;
+  const { delay = 0, minDuration = 0, fadeDuration = 0 } = options;
   let mounted: MountedSkeleton | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   /** When the bones appeared, or `null` while `delay` holds them back. */
@@ -98,13 +104,13 @@ export function createSkeleton(
     shownAt = performance.now();
     mounted?.show();
   };
-  const remove = () => {
+  const remove = (fadeMs = 0) => {
     clearTimeout(timer);
     if (!mounted) return;
     const { teardown } = mounted;
     mounted = null;
     running.delete(host);
-    teardown();
+    teardown(fadeMs);
   };
 
   const skeleton: Skeleton = {
@@ -115,6 +121,7 @@ export function createSkeleton(
         return;
       }
       running.get(host)?.remove();
+      fades.get(host)?.();
       running.set(host, { remove });
       host.removeAttribute(CLOAK_ATTR);
       shownAt = null;
@@ -126,9 +133,11 @@ export function createSkeleton(
       host.removeAttribute(CLOAK_ATTR);
       if (!mounted) return;
       const remaining = shownAt === null ? 0 : shownAt + minDuration - performance.now();
-      if (remaining <= 0) return remove();
+      // Without bones on screen there is nothing to fade.
+      const fadeMs = shownAt === null ? 0 : fadeDuration;
+      if (remaining <= 0) return remove(fadeMs);
       clearTimeout(timer);
-      timer = setTimeout(remove, remaining);
+      timer = setTimeout(remove, remaining, fadeMs);
     },
   };
   return skeleton;
@@ -137,7 +146,8 @@ export function createSkeleton(
 interface MountedSkeleton {
   /** Draws the bones, if they were held back. */
   show(): void;
-  teardown(): void;
+  /** Shows the content. The skeleton fades out over it for `fadeMs`. */
+  teardown(fadeMs: number): void;
 }
 
 function mountSkeleton(
@@ -285,7 +295,7 @@ function mountSkeleton(
   host.addEventListener('load', onContentEvent, true);
   window.addEventListener('resize', scheduleScan);
 
-  const teardown = () => {
+  const teardown = (fadeMs: number) => {
     stopWatching();
     if (frame !== null) window.cancelAnimationFrame(frame);
     contentObserver.disconnect();
@@ -298,13 +308,28 @@ function mountSkeleton(
     window.removeEventListener('resize', scheduleScan);
 
     cover.clear();
-    for (const child of Array.from(host.children)) {
-      if (child.classList.contains(OVERLAY_CLASS)) child.remove();
-    }
-    overlay.remove();
-    host.classList.remove('autoskel-host', 'autoskel-host-static');
-    if (!host.classList.length) host.removeAttribute('class');
+    host.classList.remove('autoskel-host');
     restoreAttributes();
+    const removeOverlay = () => {
+      for (const child of Array.from(host.children)) {
+        if (child.classList.contains(OVERLAY_CLASS)) child.remove();
+      }
+      host.classList.remove('autoskel-host-static');
+      if (!host.classList.length) host.removeAttribute('class');
+    };
+    if (fadeMs > 0 && rects.length > 0) {
+      overlay.style.animationDuration = `${fadeMs}ms`;
+      overlay.classList.add(FADING_CLASS);
+      const endFade = () => {
+        clearTimeout(fadeTimer);
+        fades.delete(host);
+        removeOverlay();
+      };
+      const fadeTimer = setTimeout(endFade, fadeMs);
+      fades.set(host, endFade);
+    } else {
+      removeOverlay();
+    }
     if (rects.length > 0) onScan?.([]);
   };
   return { show: () => overlay.classList.remove(WAITING_CLASS), teardown };
