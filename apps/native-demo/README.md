@@ -27,6 +27,8 @@ pnpm build:native-web
 
 This builds the app with `react-native-web`. The React Native tab of `apps/playground` then shows it.
 
+`pnpm test:native-web` opens that build in Chrome and presses every button. CI runs it too, so it needs Google Chrome installed.
+
 ## Notes
 
 The app uses the built packages. After editing `packages/core` or `packages/native`, run `pnpm build:packages`.

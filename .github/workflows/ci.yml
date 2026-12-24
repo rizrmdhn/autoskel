@@ -53,5 +53,11 @@ jobs:
       - name: Run tests
         run: pnpm test
 
+      - name: Build the React Native demo for the web
+        run: pnpm --filter native-demo build:web
+
+      - name: Test the React Native demo in Chrome
+        run: pnpm test:native-web
+
       - name: Verify package exports and types
         run: pnpm run verify:pack

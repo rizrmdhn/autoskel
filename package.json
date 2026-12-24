@@ -10,6 +10,7 @@
     "build:native-web": "pnpm run build:packages && pnpm --filter native-demo build:web",
     "typecheck": "pnpm --filter @rizrmdhn/autoskel-core typecheck && pnpm --filter @rizrmdhn/autoskel-web typecheck && pnpm --filter @rizrmdhn/autoskel-native typecheck && pnpm --filter playground typecheck && pnpm --filter native-demo typecheck && pnpm --filter docs typecheck",
     "test": "vitest run",
+    "test:native-web": "pnpm --filter native-demo test:web",
     "test:compiler": "vitest run tests/react-compiler.test.ts",
     "verify:pack": "node scripts/verify-pack.mjs",
     "release": "node scripts/release.mjs",
