@@ -32,7 +32,7 @@ const isShown = (text) =>
 /** Where every section starts. */
 const titlePositions = () =>
   Promise.all(
-    ['StyleSheet', 'Plain components', 'Uniwind and Skel components'].map(
+    ['StyleSheet', 'Plain components', 'Other packages', 'Uniwind and Skel components'].map(
       async (title) => (await page.getByText(title, { exact: true }).boundingBox()).y,
     ),
   );
@@ -85,6 +85,21 @@ test('draws bones in the place of the content, and only then', async () => {
 
   await toggle('Loading');
   assert.ok((await boneCount()) > 20);
+  assert.deepEqual(problems, []);
+});
+
+test('covers components from other packages', async () => {
+  const card = page.getByTestId('packages');
+  assert.equal(await card.locator('img').count(), 0, 'the image is not loaded yet');
+  const roles = await card
+    .locator('[data-skeleton-role]')
+    .evaluateAll((nodes) => nodes.map((node) => node.dataset.skeletonRole));
+  assert.deepEqual(roles.toSorted(), ['block', 'block-wrapper', 'circle', 'text', 'text', 'text-wrapper', 'text-wrapper']);
+  const icon = await card.locator('[data-skeleton-role=block]').boundingBox();
+  assert.deepEqual([icon.width, icon.height], [24, 24]);
+
+  await toggle('Loading');
+  await card.locator('img').first().waitFor();
   assert.deepEqual(problems, []);
 });
 

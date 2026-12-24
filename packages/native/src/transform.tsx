@@ -50,7 +50,21 @@ export interface NativeTransformContext {
 export interface MeasuredComponents {
   MeasuredTextBone: ComponentType<MeasuredTextProps>;
   MeasuredControlBone: ComponentType<MeasuredControlProps>;
+  MeasuredBlockBone: ComponentType<MeasuredControlProps>;
 }
+
+/**
+ * - `media`: one bone with the size from `style`. The component is not mounted while loading.
+ * - `block`, `circle`: one bone. The component is mounted invisibly to measure it.
+ * - `card`: stays visible, and only what is inside turns into bones.
+ */
+export type WithSkeletonRole = 'media' | 'block' | 'circle' | 'card';
+
+/** Components from other packages, added with `withSkeleton`. */
+export type RegisteredComponents = Map<
+  unknown,
+  { role: WithSkeletonRole; SkelComponent: ComponentType<Record<string, unknown>> }
+>;
 
 const VIEW_NAMES = new Set(['View', 'RCTView', 'SafeAreaView', 'ScrollView', 'RCTScrollView']);
 const TEXT_NAMES = new Set(['Text', 'RCTText', 'AnimatedText']);
@@ -108,6 +122,18 @@ export interface MeasuredControlProps {
   resolvedStyle: RNStyle;
   originalProps: Record<string, unknown>;
   renderShimmer?: ShimmerRenderer;
+  /** Only for `MeasuredBlockBone`. */
+  isCircle?: boolean;
+}
+
+const FILL_STYLE: RNStyle = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };
+
+/** Whether the style decides the size, instead of the component itself. */
+function hasOwnSize(style: RNStyle): boolean {
+  return (
+    ['width', 'height', 'flex', 'flexGrow', 'aspectRatio'].some((key) => style[key] !== undefined) ||
+    style.position === 'absolute'
+  );
 }
 
 export function createMeasuredComponents(
@@ -317,7 +343,67 @@ export function createMeasuredComponents(
 
   MeasuredControlBone.displayName = 'MeasuredControlBone';
 
-  return { MeasuredTextBone, MeasuredControlBone };
+  /** For icons, charts and the like, which often have their size in other props than `style`. */
+  function MeasuredBlockBone({
+    ControlComponent: BlockComponent,
+    className,
+    style,
+    resolvedStyle,
+    originalProps,
+    renderShimmer,
+    isCircle,
+  }: MeasuredControlProps) {
+    const { theme } = useSkeleton();
+    const runtime = useNativeRuntime();
+    const [layout, setLayout] = useState<{ width: number; height: number } | null>(null);
+    const { onLayout, size } = originalProps;
+
+    const handleLayout = useCallback(
+      (event: RNLayoutEvent) => {
+        const { width, height } = event.nativeEvent.layout;
+        setLayout((prev) =>
+          prev?.width === width && prev.height === height ? prev : { width, height },
+        );
+        if (typeof onLayout === 'function') onLayout(event);
+      },
+      [onLayout],
+    );
+
+    // Icons are text, which is as wide as its parent. Their `size` is what you see.
+    const measured = typeof size === 'number' ? { width: size, height: size } : layout;
+    const fills = hasOwnSize(resolvedStyle) || !measured || !(measured.width > 0 && measured.height > 0);
+
+    return (
+      <rn.View
+        className={extractLayoutClassNames(className)}
+        style={extractLayoutStyle(rn.StyleSheet.flatten(style))}
+        pointerEvents="none"
+        accessible={false}
+        aria-hidden={true}
+        data-skeleton-role="block-wrapper"
+      >
+        <KeptContent>
+          <BlockComponent
+            {...originalProps}
+            onLayout={handleLayout}
+            className={omitLayoutClassNames(className)}
+            style={[omitLayoutStyle(rn.StyleSheet.flatten(style)), INNER_HIDDEN_STYLE]}
+            accessible={false}
+          />
+        </KeptContent>
+        <SkeletonBone
+          role={isCircle ? 'circle' : 'block'}
+          borderRadius={isCircle ? 9999 : toNumber(resolvedStyle.borderRadius, theme.borderRadius)}
+          renderShimmer={renderShimmer ?? runtime.renderShimmer}
+          style={fills ? FILL_STYLE : { position: 'absolute', top: 0, left: 0, ...measured }}
+        />
+      </rn.View>
+    );
+  }
+
+  MeasuredBlockBone.displayName = 'MeasuredBlockBone';
+
+  return { MeasuredTextBone, MeasuredControlBone, MeasuredBlockBone };
 }
 
 interface ResolvedNodeCommonProps {
@@ -331,6 +417,7 @@ export function createTreeTransformer(
   rn: RNPrimitives,
   SkeletonBone: ComponentType<SkeletonBoneProps>,
   measured?: MeasuredComponents,
+  registered?: RegisteredComponents,
 ) {
   const { MeasuredTextBone, MeasuredControlBone } =
     measured ?? createMeasuredComponents(rn, SkeletonBone);
@@ -650,6 +737,20 @@ export function createTreeTransformer(
           overrideResolveClassName={ctx.resolveClassName}
           overrideRenderShimmer={ctx.renderShimmer}
         />
+      );
+    }
+
+    const known = registered?.get(element.type);
+    if (known) {
+      const { SkelComponent, role } = known;
+      const children =
+        role === 'card'
+          ? transformNativeTree(props.children as ReactNode, ctx)
+          : (props.children as ReactNode);
+      return (
+        <SkelComponent key={element.key ?? undefined} {...props}>
+          {children}
+        </SkelComponent>
       );
     }
 

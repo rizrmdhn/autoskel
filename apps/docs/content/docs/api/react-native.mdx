@@ -135,6 +135,38 @@ When you use `skeletonRole="keep"`:
 - A kept button can be pressed when it is written in the same JSX as the `Skel.View` around it. Inside another component it is visible, but touches are blocked.
 - Kept content is mounted again when loading ends, so do not keep a text input.
 
+## Components from other packages
+
+`withSkeleton` makes a `Skel` version of a component that does not come from `react-native`:
+
+```tsx title="components/skeletons.ts"
+import { Ionicons } from '@expo/vector-icons';
+import { withSkeleton } from '@rizrmdhn/autoskel-native/react-native';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+
+export const SkelImage = withSkeleton(Image, 'media');
+export const SkelIcon = withSkeleton(Ionicons, 'block');
+export const SkelGradient = withSkeleton(LinearGradient, 'card');
+```
+
+Use `SkelImage` in place of `Image`. It takes the same props, plus `skeletonRole`. The second argument says what to draw:
+
+| Role | For | While loading |
+| --- | --- | --- |
+| `'media'` | Images and videos | One bone with the size from `style` or `className`. The component is not mounted, so nothing is downloaded |
+| `'block'` (default) | Icons, charts and maps | One bone. The component is mounted invisibly to measure it. A `size` prop with a number is used as its size |
+| `'circle'` | Round avatars | The same as `block`, but round |
+| `'card'` | Gradients and other containers | It stays visible, and only its content turns into bones |
+
+It also adds the component to the ones autoskel knows. A plain `Image` from `expo-image` then works when it is written directly inside `<AutoSkeleton>`, and everywhere with the [Babel plugin](#without-skel). For that, import the file once in the entry file of your app, before the first screen renders:
+
+```ts title="index.ts"
+import './components/skeletons';
+```
+
+Call it at the top level of a file, not inside a component.
+
 ## Without Skel
 
 <Callout type="warn" title="Experimental">
@@ -167,7 +199,7 @@ To try it in one file only, put this comment at the top instead of adding the pl
 Good to know:
 
 - **React 19 is required**, which means React Native 0.78 or newer. In older versions, `ref` does not reach the component.
-- **Components from other packages** do not change, such as `expo-image` and icons. Give them a wrapper with `skeletonRole="block"`.
+- **Components from other packages** do not change, such as `expo-image` and icons, until you add them with [`withSkeleton`](#components-from-other-packages).
 - **An empty `View`** without a background or border stays empty space. Add `skeletonRole="block"` to draw a bone.
 - **Checks like `child.type === Text`** in your code no longer match.
 - **NativeWind** has its own JSX runtime, and a file can only use one. Keep using `Skel` there. Uniwind works.

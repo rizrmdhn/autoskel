@@ -82,6 +82,7 @@ export interface NativeAutoSkeletonBindings {
   AutoSkeleton: (props: NativeAutoSkeletonProps) => ReactNode;
   Skel: ReturnType<typeof createSkelBindings>['Skel'];
   SkeletonBone: ReturnType<typeof createSkeletonBone>;
+  withSkeleton: ReturnType<typeof createSkelBindings>['withSkeleton'];
   transformNativeTree: ReturnType<typeof createTreeTransformer>['transformNativeTree'];
   /** @internal Used by the JSX runtime. */
   replacements: ReturnType<typeof createSkelBindings>['replacements'];
@@ -106,9 +107,9 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
   const useDarkMode = createDarkModeHook(rn);
   const SkeletonBone = createSkeletonBone(rn);
   const measured = createMeasuredComponents(rn, SkeletonBone);
-  const { transformNativeTree } = createTreeTransformer(rn, SkeletonBone, measured);
   const FadeLayer = createFadeLayer(rn, SkeletonBone);
-  const { Skel, replacements } = createSkelBindings(rn, SkeletonBone, measured);
+  const { Skel, replacements, registered, withSkeleton } = createSkelBindings(rn, SkeletonBone, measured);
+  const { transformNativeTree } = createTreeTransformer(rn, SkeletonBone, measured, registered);
 
   function AutoSkeleton(props: NativeAutoSkeletonProps) {
     const {
@@ -282,6 +283,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
     AutoSkeleton,
     Skel,
     SkeletonBone,
+    withSkeleton,
     transformNativeTree,
     replacements,
   };

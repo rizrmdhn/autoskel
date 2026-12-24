@@ -1,0 +1,138 @@
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { act, cleanup, render } from '@testing-library/react';
+
+type Props = Record<string, unknown>;
+
+vi.mock('react-native', () => {
+  const loop = { start() {}, stop() {} };
+  return {
+    AccessibilityInfo: undefined,
+    Appearance: undefined,
+    View: ({ children }: Props) => <div>{children as ReactNode}</div>,
+    Text: ({ children }: Props) => <span>{children as ReactNode}</span>,
+    Image: () => <img alt="" />,
+    Pressable: undefined,
+    ScrollView: undefined,
+    TextInput: undefined,
+    TouchableOpacity: undefined,
+    StyleSheet: { flatten: (style: unknown): unknown => (Array.isArray(style) ? Object.assign({}, ...style) : style) },
+    Animated: {
+      View: ({ style }: Props) => <i data-style={JSON.stringify(Object.assign({}, ...[style].flat()))} />,
+      Value: class {},
+      loop: () => loop,
+      sequence: () => loop,
+      timing: () => loop,
+    },
+  };
+});
+
+const { Text } = (await import('react-native')) as unknown as Record<string, React.ComponentType<Props>>;
+const { AutoSkeleton, withSkeleton } = await import('./react-native.js');
+const { jsx } = await import('./jsx/jsx-runtime.js');
+
+const Photo = vi.fn((_props: { source: string; style?: object }) => <video />);
+const Icon = vi.fn((_props: Props & { name: string; size?: number }) => <b />);
+const Avatar = vi.fn((_props: Props) => <u />);
+const Gradient = vi.fn(({ children }: Props & { colors: string[] }) => <section>{children as ReactNode}</section>);
+
+const SkelPhoto = withSkeleton(Photo, 'media');
+const SkelIcon = withSkeleton(Icon);
+const SkelAvatar = withSkeleton(Avatar, 'circle');
+const SkelGradient = withSkeleton(Gradient, 'card');
+
+const show = (children: ReactNode, loading = true) =>
+  render(<AutoSkeleton loading={loading}>{children}</AutoSkeleton>).container;
+const bones = (container: Element) =>
+  [...container.querySelectorAll('i')].map((bone) => JSON.parse(bone.getAttribute('data-style')!) as Props);
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe('withSkeleton', () => {
+  const In = ({ children }: { children: () => ReactNode }) => children();
+
+  it('does not mount media while loading, and takes its size from style', () => {
+    const container = show(<In>{() => <SkelPhoto source="a" style={{ width: 40, height: 30 }} />}</In>);
+    expect(Photo).not.toHaveBeenCalled();
+    expect(bones(container)).toEqual([expect.objectContaining({ width: 40, height: 30 })]);
+  });
+
+  it('gives a block the size of the hidden component', () => {
+    const container = show(<In>{() => <SkelIcon name="star" />}</In>);
+    const { onLayout, style } = Icon.mock.lastCall![0] as unknown as { onLayout(e: object): void; style: Props[] };
+    expect(style.at(-1)).toMatchObject({ opacity: 0 });
+    act(() => onLayout({ nativeEvent: { layout: { width: 18, height: 20 } } }));
+    expect(bones(container)).toEqual([expect.objectContaining({ width: 18, height: 20 })]);
+  });
+
+  it('prefers a size prop, and the size in style over both', () => {
+    expect(bones(show(<In>{() => <SkelIcon name="star" size={24} />}</In>))).toEqual([
+      expect.objectContaining({ width: 24, height: 24 }),
+    ]);
+    cleanup();
+    expect(bones(show(<In>{() => <SkelIcon name="star" size={24} style={{ width: 50 }} />}</In>))).toEqual([
+      expect.objectContaining({ right: 0, bottom: 0 }),
+    ]);
+  });
+
+  it('rounds a circle fully', () => {
+    expect(bones(show(<In>{() => <SkelAvatar size={40} />}</In>))[0]).toMatchObject({ width: 40, borderRadius: 9999 });
+  });
+
+  it('keeps a card and turns its content into bones', () => {
+    const container = show(<In>{() => <SkelGradient colors={['red']}><SkelIcon name="star" /></SkelGradient>}</In>);
+    expect(container.querySelectorAll('section i')).toHaveLength(1);
+    expect(Gradient.mock.lastCall![0]).toMatchObject({ colors: ['red'], pointerEvents: 'none' });
+  });
+
+  it('passes only its own props on when not loading, or with keep', () => {
+    const { container } = render(
+      <>
+        <AutoSkeleton loading={false}><In>{() => <SkelIcon name="star" />}</In></AutoSkeleton>
+        <AutoSkeleton loading><In>{() => <SkelIcon name="star" skeletonRole="keep" />}</In></AutoSkeleton>
+      </>,
+    );
+    expect(container.querySelector('i')).toBeNull();
+    for (const [props] of Icon.mock.calls) {
+      expect(props).not.toHaveProperty('skeletonRole');
+      expect(props.style).toBeUndefined();
+    }
+    cleanup();
+    expect(show(<In>{() => <SkelIcon name="star" skeletonRole="ignore" />}</In>).querySelector('b, i')).toBeNull();
+  });
+
+  it('covers plain ones written directly inside', () => {
+    const container = show(
+      <Gradient colors={['red']}>
+        <Text>Name</Text>
+        <Photo source="a" style={{ width: 40, height: 30 }} />
+        <Avatar size={40} />
+      </Gradient>,
+    );
+    expect(container.querySelectorAll('section i')).toHaveLength(3);
+    expect(Photo).not.toHaveBeenCalled();
+  });
+
+  it('covers plain ones everywhere with the JSX runtime', () => {
+    expect(jsx(Photo, { source: 'a' }).type).toBe(SkelPhoto);
+    expect(jsx(Icon, { name: 'star' }).type).toBe(SkelIcon);
+  });
+
+  it('returns the same component again, and the last role wins', () => {
+    expect(withSkeleton(Icon, 'block')).toBe(SkelIcon);
+    const Other = () => null;
+    const first = withSkeleton(Other, 'block');
+    const second = withSkeleton(Other, 'media');
+    expect(second).not.toBe(first);
+    expect(jsx(Other, {}).type).toBe(second);
+  });
+
+  it('keeps the prop types', () => {
+    expectTypeOf<React.ComponentProps<typeof SkelPhoto>['source']>().toEqualTypeOf<string>();
+    // @ts-expect-error `source` is required
+    void (<SkelPhoto />);
+  });
+});

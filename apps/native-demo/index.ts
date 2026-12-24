@@ -1,4 +1,5 @@
 import './global.css';
+import './src/skeletons';
 import { registerRootComponent } from 'expo';
 import { Platform } from 'react-native';
 import { Uniwind } from 'uniwind';

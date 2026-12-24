@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Uniwind, useUniwind } from 'uniwind';
+import { PackagesDemo } from './PackagesDemo';
 import { PlainDemo } from './PlainDemo';
 import { StyleSheetDemo } from './StyleSheetDemo';
 import { UniwindDemo } from './UniwindDemo';
@@ -104,6 +105,8 @@ function Demo() {
           <StyleSheetDemo {...demoProps} />
           <SectionTitle>Plain components</SectionTitle>
           <PlainDemo {...demoProps} />
+          <SectionTitle>Other packages</SectionTitle>
+          <PackagesDemo {...demoProps} />
           <SectionTitle>Uniwind and Skel components</SectionTitle>
           <UniwindDemo {...demoProps} />
         </AutoSkeletonDefaults>

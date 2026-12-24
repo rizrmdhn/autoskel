@@ -1,13 +1,26 @@
 'use client';
 
-import { useMemo, type ComponentType, type ReactNode } from 'react';
-import { hasCardChrome, useSkeletonLoading } from '@rizrmdhn/autoskel-core';
+import {
+  useMemo,
+  type ComponentPropsWithRef,
+  type ComponentType,
+  type ElementType,
+  type ReactNode,
+} from 'react';
+import { hasCardChrome, useSkeletonLoading, type SkeletonRole } from '@rizrmdhn/autoskel-core';
 import type { SkeletonBoneProps } from './bone.js';
 import { containsKept, KeptContent } from './kept.js';
 import { useNativeRuntime } from './runtimeContext.js';
-import { createMeasuredComponents, type MeasuredComponents } from './transform.js';
+import {
+  createMeasuredComponents,
+  type MeasuredComponents,
+  type MeasuredControlProps,
+  type RegisteredComponents,
+  type WithSkeletonRole,
+} from './transform.js';
 import {
   extractLayoutStyle,
+  getComponentLabel,
   resolveControlStyle,
   toNumber,
   UNLABELLED_PROPS,
@@ -29,6 +42,11 @@ export interface SkelPrimitiveExtraProps extends SkeletonMetaProps {
   [key: string]: unknown;
 }
 
+export interface WithSkeletonProps {
+  /** Overrides the role for this one. `keep` stays visible while loading. */
+  skeletonRole?: SkeletonRole;
+}
+
 export function createSkelPrimitives(
   rn: RNPrimitives,
   SkeletonBone: ComponentType<SkeletonBoneProps>,
@@ -42,7 +60,7 @@ export function createSkelBindings(
   SkeletonBone: ComponentType<SkeletonBoneProps>,
   measured?: MeasuredComponents,
 ) {
-  const { MeasuredTextBone, MeasuredControlBone } =
+  const { MeasuredTextBone, MeasuredControlBone, MeasuredBlockBone } =
     measured ?? createMeasuredComponents(rn, SkeletonBone);
 
   function useIsBone(skeletonRole: string | undefined): boolean {
@@ -232,7 +250,7 @@ export function createSkelBindings(
     return <SkelTextLoading {...props} />;
   }
 
-  function SkelImageLoading({
+  function SkelMediaLoading({
     skeletonRole,
     skeletonLines: _l,
     styleAdapter,
@@ -285,32 +303,38 @@ export function createSkelBindings(
     );
   }
 
-  function SkelImage(props: SkelPrimitiveExtraProps) {
-    const loading = useIsBone(props.skeletonRole);
-    if (!loading) {
-      const {
-        skeletonRole: _r,
-        skeletonLines: _l,
-        styleAdapter: _sa,
-        resolveClassName: _rc,
-        renderShimmer: _rs,
-        className,
-        style,
-        ...rest
-      } = props;
-      return <rn.Image {...rest} className={className} style={style} />;
+  function createSkelMedia(name: string, MediaComponent: ComponentType<Record<string, unknown>>) {
+    function SkelMedia(props: SkelPrimitiveExtraProps) {
+      const loading = useIsBone(props.skeletonRole);
+      if (!loading) {
+        const {
+          skeletonRole: _r,
+          skeletonLines: _l,
+          styleAdapter: _sa,
+          resolveClassName: _rc,
+          renderShimmer: _rs,
+          className,
+          style,
+          ...rest
+        } = props;
+        return <MediaComponent {...rest} className={className} style={style} />;
+      }
+
+      if (props.skeletonRole === 'ignore') return null;
+      return <SkelMediaLoading {...props} />;
     }
 
-    if (props.skeletonRole === 'ignore') return null;
-    return <SkelImageLoading {...props} />;
+    SkelMedia.displayName = `Skel.${name}`;
+    return SkelMedia;
   }
 
   function createSkelControl(
     name: string,
     ControlComponent: ComponentType<Record<string, unknown>> = rn.View,
+    MeasuredBone: ComponentType<MeasuredControlProps> = MeasuredControlBone,
   ) {
     function SkelControlLoading({
-      skeletonRole: _r,
+      skeletonRole,
       skeletonLines: _l,
       styleAdapter,
       resolveClassName,
@@ -329,11 +353,12 @@ export function createSkelBindings(
       const renderControl = (classStyle: RNStyle) => {
         const flat = rn.StyleSheet.flatten(style);
         return (
-          <MeasuredControlBone
+          <MeasuredBone
             ControlComponent={ControlComponent}
             className={className}
             style={style}
             resolvedStyle={{ ...classStyle, ...flat }}
+            isCircle={skeletonRole === 'circle'}
             originalProps={{ ...rest, children }}
             renderShimmer={effectiveRenderShimmer}
           />
@@ -378,14 +403,13 @@ export function createSkelBindings(
   }
 
   SkelTextLoading.displayName = 'Skel.TextLoading';
-  SkelImageLoading.displayName = 'Skel.ImageLoading';
+  SkelMediaLoading.displayName = 'Skel.MediaLoading';
   SkelText.displayName = 'Skel.Text';
-  SkelImage.displayName = 'Skel.Image';
 
   const Skel = {
     View: createSkelView(true),
     Text: SkelText,
-    Image: SkelImage,
+    Image: createSkelMedia('Image', rn.Image),
     Pressable: createSkelControl('Pressable', rn.Pressable ?? rn.TouchableOpacity),
     TouchableOpacity: createSkelControl('TouchableOpacity', rn.TouchableOpacity ?? rn.Pressable),
     TextInput: createSkelControl('TextInput', rn.TextInput),
@@ -402,5 +426,70 @@ export function createSkelBindings(
   ]);
   replacements.delete(undefined);
 
-  return { Skel, replacements };
+  function createSkelCard(name: string, CardComponent: ComponentType<Record<string, unknown>>) {
+    function SkelCard({ skeletonRole, ...props }: SkelPrimitiveExtraProps) {
+      const loading = useIsBone(skeletonRole);
+      if (!loading) {
+        return (
+          <CardComponent {...props}>
+            {skeletonRole === 'keep' ? <KeptContent>{props.children}</KeptContent> : props.children}
+          </CardComponent>
+        );
+      }
+      if (skeletonRole === 'ignore') return null;
+      return (
+        <CardComponent
+          {...props}
+          {...UNLABELLED_PROPS}
+          pointerEvents={containsKept(props.children) ? 'box-none' : 'none'}
+          data-skeleton-role="card"
+        />
+      );
+    }
+
+    SkelCard.displayName = `Skel.${name}`;
+    return SkelCard;
+  }
+
+  const registered: RegisteredComponents = new Map();
+
+  /**
+   * A `Skel` version of a component from another package. Plain ones then also work where
+   * React Native's own do: written directly inside `<AutoSkeleton>`, or with the Babel plugin.
+   */
+  function withSkeleton<T extends ElementType>(
+    Component: T,
+    role: WithSkeletonRole = 'block',
+  ): (props: ComponentPropsWithRef<T> & WithSkeletonProps) => ReactNode {
+    const known = registered.get(Component);
+    let SkelComponent = known?.role === role ? known.SkelComponent : undefined;
+    if (!SkelComponent) {
+      const Plain = Component as ComponentType<Record<string, unknown>>;
+      const name = getComponentLabel(Component) || 'Component';
+      if (role === 'media') SkelComponent = createSkelMedia(name, Plain);
+      else if (role === 'card') SkelComponent = createSkelCard(name, Plain);
+      else SkelComponent = createSkelBlock(name, Plain, role);
+      registered.set(Component, { role, SkelComponent });
+      replacements.set(Component, SkelComponent);
+    }
+    return SkelComponent as (props: ComponentPropsWithRef<T> & WithSkeletonProps) => ReactNode;
+  }
+
+  function createSkelBlock(
+    name: string,
+    BlockComponent: ComponentType<Record<string, unknown>>,
+    role: 'block' | 'circle',
+  ) {
+    const SkelBlock = createSkelControl(name, BlockComponent, MeasuredBlockBone);
+    if (role === 'block') return SkelBlock;
+
+    function SkelCircle({ skeletonRole = 'circle', ...props }: SkelPrimitiveExtraProps) {
+      return <SkelBlock {...props} skeletonRole={skeletonRole} />;
+    }
+
+    SkelCircle.displayName = `Skel.${name}`;
+    return SkelCircle;
+  }
+
+  return { Skel, replacements, registered, withSkeleton };
 }
