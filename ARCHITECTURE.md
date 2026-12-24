@@ -96,7 +96,7 @@ React Native has no DOM or `getComputedStyle()`, so `@rizrmdhn/autoskel-native` 
    - On `onLayout` (stabilized via functional `setLayout` with `< 0.5px` tolerance), line count is derived from `layout.height / lineHeight` (respecting `numberOfLines` or explicit `skeletonLines`).
 4. **Shared Animation Driver & `Skel.*` Primitives**:
    - `<AutoSkeleton>` owns a single shared `Animated.Value` + `Animated.loop` (dispatched via `NativeRuntimeProvider`) so dozens of bones animate synchronously with minimal bridge overhead, resetting cleanly to `opacity: 1` when stopped.
-   - Drop-in `Skel.View`, `Skel.Text`, `Skel.Image`, and `Skel.Pressable` primitives split a lightweight outer shell (`useSkeletonLoading()`) from loading-only inner components (`useNativeRuntime()`), keeping idle renders fast.
+   - Drop-in `Skel.View`, `Skel.Text`, `Skel.Image`, `Skel.Pressable`, `Skel.TouchableOpacity`, and `Skel.TextInput` primitives split a lightweight outer shell (`useSkeletonLoading()`) from loading-only inner components (`useNativeRuntime()`), keeping idle renders fast.
    - Optional `renderShimmer` prop flows through context for `react-native-reanimated` + `LinearGradient`.
 
 ---

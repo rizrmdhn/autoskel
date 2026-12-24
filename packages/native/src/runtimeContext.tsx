@@ -18,6 +18,11 @@ export interface NativeRuntimeValue {
   sharedOpacity: RNAnimatedValue | null;
   /** `delay` has not passed yet: bones take up their space, but are invisible. */
   waiting?: boolean;
+  /**
+   * Inside the invisible text that is measured. `Skel.*` render as usual there, because bones in
+   * it would change its size.
+   */
+  isMeasuring?: boolean;
   /** Called by every bone and kept part, to warn when there are none. */
   onDraw?: () => void;
 }

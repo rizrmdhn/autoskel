@@ -49,11 +49,11 @@ const EXPECTED_COMPILED_FUNCTIONS: Record<string, string[]> = {
     'SkelView',
     'SkelText',
     'SkelImage',
-    'SkelPressable',
+    'SkelControl',
     'SkelViewLoading',
     'SkelTextLoading',
     'SkelImageLoading',
-    'SkelPressableLoading',
+    'SkelControlLoading',
   ],
   'packages/native/src/runtimeContext.tsx': [
     'NativeRuntimeProvider',
