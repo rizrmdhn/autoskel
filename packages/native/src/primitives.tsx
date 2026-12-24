@@ -37,6 +37,12 @@ export function createSkelPrimitives(
   const { MeasuredTextBone, MeasuredControlBone } =
     measured ?? createMeasuredComponents(rn, SkeletonBone);
 
+  function useIsBone(skeletonRole: string | undefined): boolean {
+    const loading = useSkeletonLoading();
+    const { isMeasuring } = useNativeRuntime();
+    return loading && !isMeasuring && skeletonRole !== 'keep';
+  }
+
   function resolvePureMerged(
     className: string | undefined,
     style: SkelPrimitiveExtraProps['style'],
@@ -124,7 +130,7 @@ export function createSkelPrimitives(
   }
 
   function SkelView(props: SkelPrimitiveExtraProps) {
-    const loading = useSkeletonLoading() && props.skeletonRole !== 'keep';
+    const loading = useIsBone(props.skeletonRole);
     if (!loading) {
       const {
         skeletonRole,
@@ -186,7 +192,7 @@ export function createSkelPrimitives(
   }
 
   function SkelText(props: SkelPrimitiveExtraProps) {
-    const loading = useSkeletonLoading() && props.skeletonRole !== 'keep';
+    const loading = useIsBone(props.skeletonRole);
     if (!loading) {
       const {
         skeletonRole,
@@ -264,7 +270,7 @@ export function createSkelPrimitives(
   }
 
   function SkelImage(props: SkelPrimitiveExtraProps) {
-    const loading = useSkeletonLoading() && props.skeletonRole !== 'keep';
+    const loading = useIsBone(props.skeletonRole);
     if (!loading) {
       const {
         skeletonRole: _r,
@@ -283,84 +289,91 @@ export function createSkelPrimitives(
     return <SkelImageLoading {...props} />;
   }
 
-  function SkelPressableLoading({
-    skeletonRole: _r,
-    skeletonLines: _l,
-    styleAdapter,
-    resolveClassName,
-    renderShimmer,
-    className,
-    style: styleProp,
-    children,
-    ...rest
-  }: SkelPrimitiveExtraProps) {
-    const style = resolveControlStyle(styleProp);
-    const PressableComp = rn.Pressable ?? rn.TouchableOpacity ?? rn.View;
-    const runtime = useNativeRuntime();
-    const effectiveRenderShimmer = renderShimmer ?? runtime.renderShimmer;
-    const StyleResolver = styleAdapter?.StyleResolver ?? runtime.StyleResolver;
-    const pureResolver = resolveClassName ?? runtime.resolveClassName;
+  function createSkelControl(
+    name: string,
+    ControlComponent: ComponentType<Record<string, unknown>> = rn.View,
+  ) {
+    function SkelControlLoading({
+      skeletonRole: _r,
+      skeletonLines: _l,
+      styleAdapter,
+      resolveClassName,
+      renderShimmer,
+      className,
+      style: styleProp,
+      children,
+      ...rest
+    }: SkelPrimitiveExtraProps) {
+      const style = resolveControlStyle(styleProp);
+      const runtime = useNativeRuntime();
+      const effectiveRenderShimmer = renderShimmer ?? runtime.renderShimmer;
+      const StyleResolver = styleAdapter?.StyleResolver ?? runtime.StyleResolver;
+      const pureResolver = resolveClassName ?? runtime.resolveClassName;
 
-    const renderPressable = (classStyle: RNStyle) => {
-      const flat = rn.StyleSheet.flatten(style);
-      return (
-        <MeasuredControlBone
-          ControlComponent={PressableComp}
-          className={className}
-          style={style}
-          resolvedStyle={{ ...classStyle, ...flat }}
-          originalProps={{ ...rest, children }}
-          renderShimmer={effectiveRenderShimmer}
-        />
-      );
-    };
+      const renderControl = (classStyle: RNStyle) => {
+        const flat = rn.StyleSheet.flatten(style);
+        return (
+          <MeasuredControlBone
+            ControlComponent={ControlComponent}
+            className={className}
+            style={style}
+            resolvedStyle={{ ...classStyle, ...flat }}
+            originalProps={{ ...rest, children }}
+            renderShimmer={effectiveRenderShimmer}
+          />
+        );
+      };
 
-    if (StyleResolver && !resolveClassName) {
-      return <StyleResolver className={className}>{renderPressable}</StyleResolver>;
+      if (StyleResolver && !resolveClassName) {
+        return <StyleResolver className={className}>{renderControl}</StyleResolver>;
+      }
+
+      return renderControl(resolvePureMerged(className, undefined, pureResolver));
     }
 
-    return renderPressable(resolvePureMerged(className, undefined, pureResolver));
-  }
+    function SkelControl(props: SkelPrimitiveExtraProps) {
+      const loading = useIsBone(props.skeletonRole);
+      if (!loading) {
+        const {
+          skeletonRole,
+          skeletonLines: _l,
+          styleAdapter: _sa,
+          resolveClassName: _rc,
+          renderShimmer: _rs,
+          className,
+          style,
+          children,
+          ...rest
+        } = props;
+        return (
+          <ControlComponent {...rest} className={className} style={style}>
+            {skeletonRole === 'keep' ? <KeptContent>{children}</KeptContent> : children}
+          </ControlComponent>
+        );
+      }
 
-  function SkelPressable(props: SkelPrimitiveExtraProps) {
-    const PressableComp = rn.Pressable ?? rn.TouchableOpacity ?? rn.View;
-    const loading = useSkeletonLoading() && props.skeletonRole !== 'keep';
-    if (!loading) {
-      const {
-        skeletonRole,
-        skeletonLines: _l,
-        styleAdapter: _sa,
-        resolveClassName: _rc,
-        renderShimmer: _rs,
-        className,
-        style,
-        children,
-        ...rest
-      } = props;
-      return (
-        <PressableComp {...rest} className={className} style={style}>
-          {skeletonRole === 'keep' ? <KeptContent>{children}</KeptContent> : children}
-        </PressableComp>
-      );
+      if (props.skeletonRole === 'ignore') return null;
+      return <SkelControlLoading {...props} />;
     }
 
-    if (props.skeletonRole === 'ignore') return null;
-    return <SkelPressableLoading {...props} />;
+    SkelControlLoading.displayName = `Skel.${name}Loading`;
+    SkelControl.displayName = `Skel.${name}`;
+    return SkelControl;
   }
 
   SkelViewLoading.displayName = 'Skel.ViewLoading';
   SkelTextLoading.displayName = 'Skel.TextLoading';
   SkelImageLoading.displayName = 'Skel.ImageLoading';
-  SkelPressableLoading.displayName = 'Skel.PressableLoading';
   SkelView.displayName = 'Skel.View';
   SkelText.displayName = 'Skel.Text';
   SkelImage.displayName = 'Skel.Image';
-  SkelPressable.displayName = 'Skel.Pressable';
 
   return {
     View: SkelView,
     Text: SkelText,
     Image: SkelImage,
-    Pressable: SkelPressable,
+    Pressable: createSkelControl('Pressable', rn.Pressable ?? rn.TouchableOpacity),
+    TouchableOpacity: createSkelControl('TouchableOpacity', rn.TouchableOpacity ?? rn.Pressable),
+    TextInput: createSkelControl('TextInput', rn.TextInput),
   };
 }

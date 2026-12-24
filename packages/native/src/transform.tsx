@@ -20,7 +20,7 @@ import {
 } from '@rizrmdhn/autoskel-core';
 import type { SkeletonBoneProps } from './bone.js';
 import { containsKept, KeptContent } from './kept.js';
-import { useNativeRuntime } from './runtimeContext.js';
+import { NativeRuntimeProvider, useNativeRuntime } from './runtimeContext.js';
 import {
   extractLayoutStyle,
   getComponentLabel,
@@ -63,6 +63,9 @@ const CONTROL_NAMES = new Set([
   'TextInput',
   'Button',
 ]);
+
+/** Keeps the keyboard closed while loading. */
+const HIDDEN_INPUT_PROPS = { editable: false, autoFocus: false };
 
 function hasVisibleShadow(style: RNStyle): boolean {
   const elevation = toNumber(style.elevation, 0);
@@ -197,6 +200,8 @@ export function createMeasuredComponents(
     );
     const effectiveRenderShimmer = renderShimmer ?? runtime.renderShimmer;
 
+    const measuringRuntime = useMemo(() => ({ ...runtime, isMeasuring: true }), [runtime]);
+
     return (
       <rn.View
         className={wrapperClassName}
@@ -208,12 +213,14 @@ export function createMeasuredComponents(
         data-skeleton-role="text-wrapper"
       >
         {/* Keep original Text mounted invisibly so Yoga + Uniwind compute exact wrapping */}
-        <rn.Text
-          {...originalProps}
-          className={omitLayoutClassNames(className)}
-          style={[innerStyle, INNER_HIDDEN_STYLE]}
-          accessible={false}
-        />
+        <NativeRuntimeProvider value={measuringRuntime}>
+          <rn.Text
+            {...originalProps}
+            className={omitLayoutClassNames(className)}
+            style={[innerStyle, INNER_HIDDEN_STYLE]}
+            accessible={false}
+          />
+        </NativeRuntimeProvider>
         <rn.View
           style={{
             position: 'absolute',
@@ -289,6 +296,7 @@ export function createMeasuredComponents(
             style={[innerStyle, INNER_HIDDEN_STYLE]}
             disabled={true}
             accessible={false}
+            {...(ControlComponent === rn.TextInput && HIDDEN_INPUT_PROPS)}
           />
         </KeptContent>
         <SkeletonBone
