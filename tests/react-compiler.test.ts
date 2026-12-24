@@ -11,7 +11,7 @@ const SOURCE_DIRS = [
   'packages/core/src',
   'packages/web/src',
   'packages/native/src',
-  'apps/web-demo/src',
+  'apps/playground/src',
 ];
 
 const EXPECTED_COMPILED_FUNCTIONS: Record<string, string[]> = {
@@ -62,19 +62,19 @@ const EXPECTED_COMPILED_FUNCTIONS: Record<string, string[]> = {
     'FallbackStyleResolver',
     'UniwindStyleResolver',
   ],
-  'apps/web-demo/src/App.tsx': ['App'],
-  'apps/web-demo/src/SiteHeader.tsx': ['SiteHeader'],
-  'apps/web-demo/src/controls/PreviewControls.tsx': ['PreviewControls'],
-  'apps/web-demo/src/controls/ScanInspector.tsx': ['ScanInspector'],
-  'apps/web-demo/src/hooks/use-color-scheme.ts': ['useColorScheme'],
-  'apps/web-demo/src/hooks/use-tab.ts': ['useTab'],
-  'apps/web-demo/src/demos/TailwindDemo.tsx': ['TailwindDemo', 'MetricCard', 'ProductCard'],
-  'apps/web-demo/src/demos/VanillaCssDemo.tsx': ['VanillaCssDemo'],
-  'apps/web-demo/src/demos/KeepDemo.tsx': ['KeepDemo'],
-  'apps/web-demo/src/demos/ShadcnDemo.tsx': ['ShadcnDemo'],
-  'apps/web-demo/src/code/CodeSnippet.tsx': ['CodeSnippet'],
-  'apps/web-demo/src/code/CodeView.tsx': ['CodeView', 'ManagerPicker'],
-  'apps/web-demo/src/demos/VanillaJsDemo.tsx': ['VanillaJsDemo'],
+  'apps/playground/src/App.tsx': ['App'],
+  'apps/playground/src/SiteHeader.tsx': ['SiteHeader'],
+  'apps/playground/src/controls/PreviewControls.tsx': ['PreviewControls'],
+  'apps/playground/src/controls/ScanInspector.tsx': ['ScanInspector'],
+  'apps/playground/src/hooks/use-color-scheme.ts': ['useColorScheme'],
+  'apps/playground/src/hooks/use-tab.ts': ['useTab'],
+  'apps/playground/src/demos/TailwindDemo.tsx': ['TailwindDemo', 'MetricCard', 'ProductCard'],
+  'apps/playground/src/demos/VanillaCssDemo.tsx': ['VanillaCssDemo'],
+  'apps/playground/src/demos/KeepDemo.tsx': ['KeepDemo'],
+  'apps/playground/src/demos/ShadcnDemo.tsx': ['ShadcnDemo'],
+  'apps/playground/src/code/CodeSnippet.tsx': ['CodeSnippet'],
+  'apps/playground/src/code/CodeView.tsx': ['CodeView', 'ManagerPicker'],
+  'apps/playground/src/demos/VanillaJsDemo.tsx': ['VanillaJsDemo'],
 };
 
 interface CompilerEvent {

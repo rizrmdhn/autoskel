@@ -16,10 +16,10 @@ pnpm build
 Then start the playground, which reads the package sources directly, so edits to `core` and `web` show up immediately:
 
 ```bash
-pnpm dev:web
+pnpm dev:playground
 ```
 
-To edit the docs, run `pnpm dev:docs`. Its Playground link needs `pnpm dev:web` running as well.
+To edit the docs, run `pnpm dev:docs`. Its Playground link needs `pnpm dev:playground` running as well.
 
 For `native`, start the Expo demo and open it in Expo Go or a simulator:
 
@@ -37,7 +37,7 @@ It uses the built packages. After editing `core` or `native`, run `pnpm build:pa
 | `packages/web` | DOM scanner and `<AutoSkeleton>` for React on the web |
 | `packages/native` | Tree transform, `Skel.*` primitives and the Uniwind adapter for React Native |
 | `apps/docs` | The [docs](https://rizrmdhn.github.io/autoskel/). Pages are in `content/docs`, live examples in `src/examples` |
-| `apps/web-demo` | The [playground](https://rizrmdhn.github.io/autoskel/playground/) |
+| `apps/playground` | The [playground](https://rizrmdhn.github.io/autoskel/playground/) |
 | `apps/native-demo` | Expo demo app, see its [README](./apps/native-demo/README.md) |
 | `tests` | Tests that span packages, such as React Compiler checks |
 

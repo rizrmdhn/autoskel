@@ -24,7 +24,7 @@ Press `a` for an Android emulator, `i` for an iOS simulator, or scan the QR code
 pnpm build:native-web
 ```
 
-This builds the app with `react-native-web`. The React Native tab of `apps/web-demo` then shows it.
+This builds the app with `react-native-web`. The React Native tab of `apps/playground` then shows it.
 
 ## Notes
 

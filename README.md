@@ -24,7 +24,7 @@ Full architecture details and trade-off comparisons are available in [ARCHITECTU
 | `@rizrmdhn/autoskel-web` | `packages/web` | `<AutoSkeleton>` using DOM scanning, `ResizeObserver`, shadcn/ui `data-slot`, and CSS shimmer/pulse |
 | `@rizrmdhn/autoskel-native` | `packages/native` | `createNativeAutoSkeleton`, Uniwind adapter, `MeasuredTextBone` (`onLayout`), and `Skel.*` primitives |
 | `docs` | `apps/docs` | Documentation site, built with Fumadocs |
-| `web-demo` | `apps/web-demo` | The playground: interactive Vite demo with Tailwind CSS v4, shadcn/ui, Vanilla CSS and Vanilla JS (container queries + live width slider) |
+| `playground` | `apps/playground` | The playground: interactive Vite demo with Tailwind CSS v4, shadcn/ui, Vanilla CSS and Vanilla JS (container queries + live width slider) |
 | `native-demo` | `apps/native-demo` | Expo demo with plain `StyleSheet`, Uniwind and `Skel.*` components |
 
 ## Install
@@ -130,14 +130,14 @@ pnpm dlx skills add rizrmdhn/autoskel
 
 ```bash
 pnpm install
-pnpm dev:docs      # Build the packages and start the docs
-pnpm dev:web       # Run the playground
-pnpm dev:native    # Build the packages and start the Expo demo
-pnpm build         # Build @rizrmdhn/autoskel-core, @rizrmdhn/autoskel-web, @rizrmdhn/autoskel-native, the playground and the docs
-pnpm typecheck     # Typecheck the workspace (run after build)
-pnpm test          # Run unit, SSR/streaming SSR, integration & React Compiler tests
-pnpm test:compiler # Run real babel-plugin-react-compiler static verification
-pnpm verify:pack   # Run publint & arethetypeswrong across publishable packages
+pnpm dev:docs       # Build the packages and start the docs
+pnpm dev:playground # Run the playground
+pnpm dev:native     # Build the packages and start the Expo demo
+pnpm build          # Build @rizrmdhn/autoskel-core, @rizrmdhn/autoskel-web, @rizrmdhn/autoskel-native, the playground and the docs
+pnpm typecheck      # Typecheck the workspace (run after build)
+pnpm test           # Run unit, SSR/streaming SSR, integration & React Compiler tests
+pnpm test:compiler  # Run real babel-plugin-react-compiler static verification
+pnpm verify:pack    # Run publint & arethetypeswrong across publishable packages
 ```
 
 Bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](./CONTRIBUTING.md).

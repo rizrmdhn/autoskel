@@ -14,7 +14,7 @@ const ITEMS = [
     package: 'packages/web',
     dependencies: [],
     registryDependencies: ['skeleton'],
-    source: 'apps/web-demo/src/components/ui/auto-skeleton.tsx',
+    source: 'apps/playground/src/components/ui/auto-skeleton.tsx',
   },
   {
     name: 'auto-skeleton-native',
