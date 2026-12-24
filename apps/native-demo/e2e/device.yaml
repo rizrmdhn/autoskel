@@ -1,0 +1,36 @@
+# Presses the buttons of the demo on an Android emulator or iOS simulator, with Maestro.
+appId: com.rizrmdhn.autoskel.demo
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Custom bones
+    timeout: 60000
+- assertNotVisible: Alex Rivera
+- takeScreenshot: 1-loading
+- tapOn: Loading
+- assertVisible: Alex Rivera
+- takeScreenshot: 2-content
+
+# Components from other packages.
+- scrollUntilVisible:
+    element: 2,480 points
+    centerElement: true
+- takeScreenshot: 3-packages-content
+- tapOn: Loading
+- assertNotVisible: 2,480 points
+- takeScreenshot: 4-packages-loading
+
+# Every option still responds, and the content comes back.
+- tapOn: Custom bones
+- takeScreenshot: 5-custom-bones
+- tapOn: Loading
+- assertVisible: 2,480 points
+- tapOn: Loading
+- assertNotVisible: 2,480 points
+- tapOn: Dark
+- tapOn: Static
+- takeScreenshot: 6-dark
+- tapOn: Loading
+- assertVisible: 2,480 points
+- takeScreenshot: 7-dark-content
