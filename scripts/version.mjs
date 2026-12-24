@@ -74,6 +74,15 @@ export function resolveNextVersion(current, target, preId) {
   return next;
 }
 
+/** Whether the changelog has a `## x.y.z` heading for this version. Prereleases do not need one. */
+export function hasChangelogEntry(changelog, version) {
+  if (parseVersion(version).pre) return true;
+  return changelog.split(/\r?\n/).some((line) => {
+    const [marker, title] = line.split(/\s+/);
+    return marker === '##' && title === version;
+  });
+}
+
 /** Prereleases must not become npm's default install, so they get their own dist-tag. */
 export function distTag(version) {
   return parseVersion(version).pre?.id ?? 'latest';
