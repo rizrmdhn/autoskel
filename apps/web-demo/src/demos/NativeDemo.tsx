@@ -1,4 +1,4 @@
-export function NativeExample() {
+export function NativeDemo() {
   return (
     <figure className="mx-auto w-full max-w-[375px]">
       <iframe

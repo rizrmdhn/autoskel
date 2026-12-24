@@ -2,8 +2,8 @@
 @import "tw-animate-css";
 @import "@fontsource-variable/geist";
 @import "./shadcn.css";
-@import "./palettes.css";
-@import "./vanilla.css";
+@import "./demos/palettes.css";
+@import "./demos/vanilla.css";
 
 @custom-variant dark (&:is(.dark *));
 

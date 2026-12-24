@@ -5,8 +5,14 @@ import type { ReactNode } from 'react';
 import { playgroundUrl } from '@/lib/shared';
 import { Example } from './example';
 
-function PlaygroundLink({ children }: { children: ReactNode }) {
-  return <a href={playgroundUrl}>{children}</a>;
+interface PlaygroundLinkProps {
+  /** Opens this tab. The ids are in `apps/web-demo/src/App.tsx`. */
+  tab?: 'shadcn' | 'vanilla' | 'vanilla-js' | 'native';
+  children: ReactNode;
+}
+
+function PlaygroundLink({ tab, children }: PlaygroundLinkProps) {
+  return <a href={tab ? `${playgroundUrl}?tab=${tab}` : playgroundUrl}>{children}</a>;
 }
 
 export function getMDXComponents(components?: MDXComponents) {

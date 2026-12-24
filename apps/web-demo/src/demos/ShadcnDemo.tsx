@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { SkeletonAnimation, SkeletonRect } from '@rizrmdhn/autoskel-web';
 import { AutoSkeleton } from '@/components/ui/auto-skeleton';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -16,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import type { DemoProps } from './types';
 
 const PALETTES = [
   { id: 'neutral', label: 'Neutral' },
@@ -37,13 +37,8 @@ const MEMBERS = [
   { initials: 'IN', name: 'Isabella Nguyen', email: 'isabella@example.com', role: 'Viewer' },
 ];
 
-export interface ShadcnDemoProps {
-  loading: boolean;
-  animation: SkeletonAnimation;
-  onScan: (rects: SkeletonRect[]) => void;
-}
-
-export function ShadcnDemo({ loading, animation, onScan }: ShadcnDemoProps) {
+/** Has no `colorScheme`: the color tokens follow the `dark` class. */
+export function ShadcnDemo({ loading, animation, onScan }: Omit<DemoProps, 'colorScheme'>) {
   const [palette, setPalette] = useState<Palette>('neutral');
   const [bones, setBones] = useState<'built-in' | 'skeleton'>('built-in');
 
