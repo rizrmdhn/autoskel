@@ -1,12 +1,16 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import CustomBones from '@/examples/custom-bones';
 import KeepLabels from '@/examples/keep-labels';
 import ProductList from '@/examples/product-list';
+import ProfileCard from '@/examples/profile-card';
 
 const EXAMPLES = {
+  'custom-bones': CustomBones,
   'keep-labels': KeepLabels,
   'product-list': ProductList,
+  'profile-card': ProfileCard,
 };
 
 export type ExampleName = keyof typeof EXAMPLES;

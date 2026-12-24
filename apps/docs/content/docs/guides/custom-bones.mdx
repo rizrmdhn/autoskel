@@ -15,6 +15,8 @@ function Bone(props: React.ComponentProps<'div'>) {
 <AutoSkeleton loading={isLoading} boneComponent={Bone}>
 ```
 
+<Example name="custom-bones" />
+
 Define it outside your component, so bones are not remounted on every render. On colored cards `style` also has a `backgroundColor`, and `var(--autoskel-highlight)` is the matching shimmer color. In Next.js, use `boneComponent` inside a `'use client'` file.
 
 ## React Native

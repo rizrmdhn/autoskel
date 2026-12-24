@@ -11,10 +11,13 @@
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
     "@rizrmdhn/autoskel-web": "workspace:*",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
     "fumadocs-core": "17.0.1",
     "fumadocs-mdx": "16.1.4",
     "fumadocs-ui": "17.0.1",
     "next": "16.5.2",
+    "radix-ui": "^1.8.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
