@@ -29,38 +29,9 @@ export function AutoSkeleton(props: AutoSkeletonProps) {
 }
 ```
 
-Then import that one everywhere, with nothing to repeat:
+Then import `AutoSkeleton` from that file everywhere, with nothing to repeat. The Code tab has the whole component:
 
-```tsx
-import { AutoSkeleton } from '@/components/ui/auto-skeleton';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-
-const placeholderUser = { name: 'Full name', bio: 'A short bio about this person.', avatar: undefined };
-
-export function ProfileCard({ user, isLoading }: Props) {
-  const { name, bio, avatar } = user ?? placeholderUser;
-
-  return (
-    <AutoSkeleton loading={isLoading}>
-      <Card>
-        <CardHeader>
-          <Avatar>
-            <AvatarImage src={avatar} alt="" />
-            <AvatarFallback>{name[0]}</AvatarFallback>
-          </Avatar>
-          <CardTitle>{name}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p>{bio}</p>
-          <Button>Follow</Button>
-        </CardContent>
-      </Card>
-    </AutoSkeleton>
-  );
-}
-```
+<Example name="profile-card" />
 
 Try it with different color tokens in the <PlaygroundLink tab="shadcn">playground</PlaygroundLink>.
 
