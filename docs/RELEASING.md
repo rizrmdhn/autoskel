@@ -52,9 +52,9 @@ When adding a package, list it in `PACKAGES` in [`scripts/workspace.mjs`](../scr
 
 ## Site
 
-[`pages.yml`](../.github/workflows/pages.yml) deploys `apps/docs`, with `apps/web-demo` under `playground/`, on every push to `main`, except pushes that only change `.md` files. Docs pages are `.mdx`, so they do deploy.
+[`pages.yml`](../.github/workflows/pages.yml) deploys `apps/docs`, with `apps/playground` under `playground/`, on every push to `main`, except pushes that only change `.md` files. Docs pages are `.mdx`, so they do deploy.
 
-The shadcn registry (`r/*.json`) and `llms.txt` are built by `apps/web-demo` and moved to the site root. Keep those URLs: people install from them.
+The shadcn registry (`r/*.json`) and `llms.txt` are built by `apps/playground` and moved to the site root. Keep those URLs: people install from them.
 
 ## When something fails
 

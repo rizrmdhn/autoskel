@@ -16,7 +16,7 @@
   --color-border: var(--border);
 }
 
-/* The same neutral shadcn/ui tokens as apps/web-demo. */
+/* The same neutral shadcn/ui tokens as apps/playground. */
 :root {
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);

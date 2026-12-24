@@ -6,7 +6,7 @@ import { playgroundUrl } from '@/lib/shared';
 import { Example } from './example';
 
 interface PlaygroundLinkProps {
-  /** Opens this tab. The ids are in `apps/web-demo/src/App.tsx`. */
+  /** Opens this tab. The ids are in `apps/playground/src/App.tsx`. */
   tab?: 'shadcn' | 'vanilla' | 'vanilla-js' | 'native';
   children: ReactNode;
 }

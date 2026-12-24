@@ -4,11 +4,11 @@
   "type": "module",
   "packageManager": "pnpm@12.16.1",
   "scripts": {
-    "clean": "node -e \"import('node:fs').then(fs => ['packages/core/dist','packages/web/dist','packages/native/dist','apps/web-demo/dist','apps/docs/.next','apps/docs/out'].forEach(p => fs.rmSync(p, { recursive: true, force: true })))\"",
+    "clean": "node -e \"import('node:fs').then(fs => ['packages/core/dist','packages/web/dist','packages/native/dist','apps/playground/dist','apps/docs/.next','apps/docs/out'].forEach(p => fs.rmSync(p, { recursive: true, force: true })))\"",
     "build:packages": "pnpm --filter @rizrmdhn/autoskel-core build && pnpm --filter @rizrmdhn/autoskel-web build && pnpm --filter @rizrmdhn/autoskel-native build",
-    "build": "pnpm run build:packages && pnpm --filter web-demo build && pnpm --filter docs build",
+    "build": "pnpm run build:packages && pnpm --filter playground build && pnpm --filter docs build",
     "build:native-web": "pnpm run build:packages && pnpm --filter native-demo build:web",
-    "typecheck": "pnpm --filter @rizrmdhn/autoskel-core typecheck && pnpm --filter @rizrmdhn/autoskel-web typecheck && pnpm --filter @rizrmdhn/autoskel-native typecheck && pnpm --filter web-demo typecheck && pnpm --filter native-demo typecheck && pnpm --filter docs typecheck",
+    "typecheck": "pnpm --filter @rizrmdhn/autoskel-core typecheck && pnpm --filter @rizrmdhn/autoskel-web typecheck && pnpm --filter @rizrmdhn/autoskel-native typecheck && pnpm --filter playground typecheck && pnpm --filter native-demo typecheck && pnpm --filter docs typecheck",
     "test": "vitest run",
     "test:compiler": "vitest run tests/react-compiler.test.ts",
     "verify:pack": "node scripts/verify-pack.mjs",
@@ -16,7 +16,7 @@
     "pack:packages": "node scripts/pack.mjs",
     "publish:packages": "node scripts/publish.mjs",
     "dev:docs": "pnpm run build:packages && pnpm --filter docs dev",
-    "dev:web": "pnpm --filter web-demo dev",
+    "dev:playground": "pnpm --filter playground dev",
     "dev:native": "pnpm run build:packages && pnpm --filter native-demo start"
   },
   "devDependencies": {

@@ -4,12 +4,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const demo = path.resolve(app, '../web-demo/dist');
+const demo = path.resolve(app, '../playground/dist');
 const out = path.join(app, 'out');
 const playground = path.join(out, 'playground');
 
 if (!existsSync(path.join(demo, 'index.html'))) {
-  throw new Error('apps/web-demo has no build. Run `pnpm --filter web-demo build` first.');
+  throw new Error('apps/playground has no build. Run `pnpm --filter playground build` first.');
 }
 
 rmSync(playground, { recursive: true, force: true });
