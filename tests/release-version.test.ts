@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error -- plain JS build script without type declarations
 import {
   compareVersions,
   distTag,
   hasChangelogEntry,
   resolveNextVersion,
+// @ts-expect-error -- plain JS build script without type declarations
 } from '../scripts/version.mjs';
 
 describe('resolveNextVersion', () => {
