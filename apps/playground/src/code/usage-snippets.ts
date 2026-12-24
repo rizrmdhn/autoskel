@@ -235,7 +235,7 @@ export function ProductList() {
 export const SHADCN: Snippet[] = [
   {
     run: 'dlx',
-    args: 'shadcn@latest add https://rizrmdhn.github.io/autoskel/r/auto-skeleton.json',
+    args: 'shadcn@latest add https://autoskel.rizrmdhn.com/r/auto-skeleton.json',
   },
   {
     title: 'components/profile-card.tsx',

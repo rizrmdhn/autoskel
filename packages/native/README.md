@@ -3,8 +3,8 @@
 Layout-preserving auto-skeleton generator for React Native. Preserves `className` (**Uniwind**) and `style` (**`StyleSheet.create` / inline**) so Yoga handles layout and responsive breakpoints natively, with a single shared `Animated.Value` driver across all bones.
 
 - **Repository**: https://github.com/rizrmdhn/autoskel
-- **Documentation**: https://rizrmdhn.github.io/autoskel/docs/
-- **Playground**: https://rizrmdhn.github.io/autoskel/playground/
+- **Documentation**: https://autoskel.rizrmdhn.com/docs/
+- **Playground**: https://autoskel.rizrmdhn.com/playground/
 
 ## Install
 
@@ -43,15 +43,15 @@ With `StyleSheet` or inline styles, leave out `styleAdapter`.
 
 ## Documentation
 
-- [`AutoSkeleton` and `Skel`](https://rizrmdhn.github.io/autoskel/docs/api/react-native/): props, and how to keep parts visible
-- [`SkeletonRepeat` and `SkeletonPlaceholder`](https://rizrmdhn.github.io/autoskel/docs/api/empty-data/), for lists and other empty data
-- [React Native Reusables](https://rizrmdhn.github.io/autoskel/docs/guides/react-native-reusables/)
-- [Custom bones](https://rizrmdhn.github.io/autoskel/docs/guides/custom-bones/#react-native)
-- [Testing with Jest](https://rizrmdhn.github.io/autoskel/docs/guides/jest/)
+- [`AutoSkeleton` and `Skel`](https://autoskel.rizrmdhn.com/docs/api/react-native/): props, and how to keep parts visible
+- [`SkeletonRepeat` and `SkeletonPlaceholder`](https://autoskel.rizrmdhn.com/docs/api/empty-data/), for lists and other empty data
+- [React Native Reusables](https://autoskel.rizrmdhn.com/docs/guides/react-native-reusables/)
+- [Custom bones](https://autoskel.rizrmdhn.com/docs/guides/custom-bones/#react-native)
+- [Testing with Jest](https://autoskel.rizrmdhn.com/docs/guides/jest/)
 
 ## AI Coding Agents
 
-A short guide for agents, with the rules and common mistakes, is at [llms.txt](https://rizrmdhn.github.io/autoskel/llms.txt). It is also available as a skill:
+A short guide for agents, with the rules and common mistakes, is at [llms.txt](https://autoskel.rizrmdhn.com/llms.txt). It is also available as a skill:
 
 ```bash
 pnpm dlx skills add rizrmdhn/autoskel

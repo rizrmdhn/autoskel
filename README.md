@@ -7,8 +7,8 @@
 
 Cross-platform auto-skeleton generator that reads layout and responsive breakpoints directly from the native layout engine (**Browser DOM** on Web & **Yoga + Uniwind** on React Native) — without re-implementing a CSS or Tailwind parser.
 
-- **Documentation**: [rizrmdhn.github.io/autoskel](https://rizrmdhn.github.io/autoskel/)
-- **Playground**: [try every option](https://rizrmdhn.github.io/autoskel/playground/)
+- **Documentation**: [autoskel.rizrmdhn.com](https://autoskel.rizrmdhn.com/)
+- **Playground**: [try every option](https://autoskel.rizrmdhn.com/playground/)
 - **React Web (`@rizrmdhn/autoskel-web`)**: supports **Tailwind CSS**, **Vanilla CSS**, CSS Modules, inline styles, and **shadcn/ui** (`data-slot`, `SHADCN_THEME`, `oklch()`), plus **SSR / Next.js App Router** (`'use client'` on component modules, `@rizrmdhn/autoskel-web/styles` for zero-FOUC server styling) and **React Compiler** compatibility.
 - **Vanilla JS (`@rizrmdhn/autoskel-web/vanilla`)**: `createSkeleton(element)` with `start()` and `stop()`, for plain HTML and server-rendered pages. React is not needed.
 - **React Native (`@rizrmdhn/autoskel-native`)**: supports **Uniwind** (`className` forwarded to Yoga + hook-safe `styleAdapter` wrapping `useResolveClassNames`) as well as manual **`StyleSheet.create` / inline styles**, with a single shared `Animated.Value` driver across all bones.
@@ -60,7 +60,7 @@ export function Dashboard({ isLoading, items }: Props) {
 }
 ```
 
-Only `loading` is required. With shadcn/ui, [add the ready-made component](https://rizrmdhn.github.io/autoskel/docs/guides/shadcn-ui/) to use your own color tokens and `Skeleton`.
+Only `loading` is required. With shadcn/ui, [add the ready-made component](https://autoskel.rizrmdhn.com/docs/guides/shadcn-ui/) to use your own color tokens and `Skeleton`.
 
 For Next.js App Router or TanStack Start SSR with zero flash before hydration, embed `SKELETON_CSS` in a root layout / `head()` using the server-safe `./styles` subpath:
 
@@ -83,7 +83,7 @@ renderProfile(profile, await fetchProfile());
 skeleton.stop();
 ```
 
-See [Vanilla JS](https://rizrmdhn.github.io/autoskel/docs/api/create-skeleton/) for the options.
+See [Vanilla JS](https://autoskel.rizrmdhn.com/docs/api/create-skeleton/) for the options.
 
 ### React Native (Uniwind & Manual StyleSheet)
 
@@ -110,7 +110,7 @@ export function FeedScreen({ isLoading }: { isLoading: boolean }) {
 
 ## AI Coding Agents
 
-A short guide for agents, with the rules and common mistakes, is at [llms.txt](https://rizrmdhn.github.io/autoskel/llms.txt). It is also available as a skill:
+A short guide for agents, with the rules and common mistakes, is at [llms.txt](https://autoskel.rizrmdhn.com/llms.txt). It is also available as a skill:
 
 ```bash
 pnpm dlx skills add rizrmdhn/autoskel
@@ -118,7 +118,7 @@ pnpm dlx skills add rizrmdhn/autoskel
 
 ## Documentation
 
-- [Documentation site](https://rizrmdhn.github.io/autoskel/docs/): installation, guides and API
+- [Documentation site](https://autoskel.rizrmdhn.com/docs/): installation, guides and API
 - [`@rizrmdhn/autoskel-web`](./packages/web/README.md): React on the web and vanilla JS
 - [`@rizrmdhn/autoskel-native`](./packages/native/README.md): React Native and Expo
 - [`@rizrmdhn/autoskel-core`](./packages/core/README.md): theme presets and shared helpers

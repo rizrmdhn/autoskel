@@ -1,6 +1,6 @@
 export const appName = 'autoskel';
 export const repoUrl = 'https://github.com/rizrmdhn/autoskel';
-export const siteUrl = 'https://rizrmdhn.github.io/autoskel/';
+export const siteUrl = 'https://autoskel.rizrmdhn.com/';
 
 export const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
