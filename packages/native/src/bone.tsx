@@ -146,6 +146,8 @@ export function createSkeletonBone(rn: RNPrimitives) {
     const reduceMotion = useReduceMotion();
     const animation = reduceMotion ? 'none' : requestedAnimation;
     const runtime = useNativeRuntime();
+    const { onDraw } = runtime;
+    useEffect(() => onDraw?.(), [onDraw]);
 
     const resolvedRadius =
       borderRadius !== undefined

@@ -2,6 +2,7 @@ import {
   areSkeletonRectsEqual,
   resolveTheme,
   SHADCN_THEME,
+  watchForEmptySkeleton,
   type SkeletonAnimation,
   type SkeletonColorScheme,
   type SkeletonRect,
@@ -212,6 +213,11 @@ function mountSkeleton(
     onScan?.(scanned);
   };
   scan();
+  const stopWatching = watchForEmptySkeleton({
+    platform: 'vanilla',
+    isEmpty: () => rects.length === 0 && cover.open.size === 0,
+    element: host,
+  });
 
   let frame: number | null = null;
   const scheduleScan = () => {
@@ -277,6 +283,7 @@ function mountSkeleton(
   window.addEventListener('resize', scheduleScan);
 
   const teardown = () => {
+    stopWatching();
     if (frame !== null) window.cancelAnimationFrame(frame);
     contentObserver.disconnect();
     pageObserver.disconnect();

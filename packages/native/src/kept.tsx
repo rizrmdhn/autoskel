@@ -1,11 +1,14 @@
 'use client';
 
-import { isValidElement, useMemo, type ReactNode } from 'react';
+import { isValidElement, useEffect, useMemo, type ReactNode } from 'react';
 import { parseSkeletonRole, SkeletonProvider, useSkeleton } from '@rizrmdhn/autoskel-core';
+import { useNativeRuntime } from './runtimeContext.js';
 
 /** Everything inside renders as if nothing is loading. */
 export function KeptContent({ children }: { children?: ReactNode }) {
   const config = useSkeleton();
+  const { onDraw } = useNativeRuntime();
+  useEffect(() => onDraw?.(), [onDraw]);
   const idleConfig = useMemo(() => ({ ...config, loading: false }), [config]);
   return <SkeletonProvider value={idleConfig}>{children}</SkeletonProvider>;
 }
