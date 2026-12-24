@@ -10,6 +10,7 @@ export {
   type SkeletonProviderProps,
 } from './context.js';
 
+export { mergeSkeletonDefaults } from './defaults.js';
 export { useSkeletonTiming, type SkeletonTiming } from './timing.js';
 
 export {
