@@ -14,7 +14,7 @@ import {
 } from '@rizrmdhn/autoskel-core';
 import { createSkeletonBone } from './bone.js';
 import { createDarkModeHook } from './colorScheme.js';
-import { createSkelPrimitives } from './primitives.js';
+import { createSkelBindings } from './primitives.js';
 import { createReduceMotionHook } from './reduceMotion.js';
 import { NativeRuntimeProvider, useNativeRuntime, type NativeRuntimeValue } from './runtimeContext.js';
 import { createMeasuredComponents, createTreeTransformer } from './transform.js';
@@ -71,11 +71,13 @@ export interface NativeAutoSkeletonProps {
   children: ReactNode;
 }
 
-interface NativeAutoSkeletonBindings {
+export interface NativeAutoSkeletonBindings {
   AutoSkeleton: (props: NativeAutoSkeletonProps) => ReactNode;
-  Skel: ReturnType<typeof createSkelPrimitives>;
+  Skel: ReturnType<typeof createSkelBindings>['Skel'];
   SkeletonBone: ReturnType<typeof createSkeletonBone>;
   transformNativeTree: ReturnType<typeof createTreeTransformer>['transformNativeTree'];
+  /** @internal Used by the JSX runtime. */
+  replacements: ReturnType<typeof createSkelBindings>['replacements'];
 }
 
 /** Absolute, so it takes no space and adds no `gap` in the parent. */
@@ -98,7 +100,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
   const SkeletonBone = createSkeletonBone(rn);
   const measured = createMeasuredComponents(rn, SkeletonBone);
   const { transformNativeTree } = createTreeTransformer(rn, SkeletonBone, measured);
-  const Skel = createSkelPrimitives(rn, SkeletonBone, measured);
+  const { Skel, replacements } = createSkelBindings(rn, SkeletonBone, measured);
 
   function AutoSkeleton({
     loading: requestedLoading,
@@ -254,6 +256,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
     Skel,
     SkeletonBone,
     transformNativeTree,
+    replacements,
   };
   bindingsCache.set(rn, bindings);
   return bindings;

@@ -1,35 +1,6 @@
 'use client';
 
-import {
-  AccessibilityInfo,
-  Animated,
-  Appearance,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { createNativeAutoSkeleton } from './AutoSkeleton.js';
-import type { RNPrimitives } from './types.js';
-
-// Named imports: with a namespace import, Uniwind cannot swap in its components on the web.
-const bindings = createNativeAutoSkeleton({
-  AccessibilityInfo,
-  Animated,
-  Appearance,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} as unknown as RNPrimitives);
+import { bindings } from './bindings.js';
 
 /** Replaces images, text and controls inside it with bones while `loading`. */
 export const AutoSkeleton = bindings.AutoSkeleton;

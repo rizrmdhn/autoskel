@@ -139,7 +139,7 @@ try {
 
 ## React Native
 
-There is no DOM to read, so components inside `AutoSkeleton` have to use `Skel.View`, `Skel.Text`, `Skel.Image`, `Skel.Pressable`, `Skel.TouchableOpacity` and `Skel.TextInput`. Plain React Native elements only work when written directly inside `<AutoSkeleton>`, not inside another component.
+There is no DOM to read, so components inside `AutoSkeleton` have to use `Skel.View`, `Skel.Text`, `Skel.Image`, `Skel.Pressable`, `Skel.TouchableOpacity` and `Skel.TextInput`. Plain React Native elements only work when written directly inside `<AutoSkeleton>`, not inside another component. If `babel.config.js` has the plugin `@rizrmdhn/autoskel-native/babel`, plain elements work everywhere, so do not add `Skel`.
 
 ```tsx
 import { useResolveClassNames } from 'uniwind';
