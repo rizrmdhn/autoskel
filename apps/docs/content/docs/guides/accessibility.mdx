@@ -3,7 +3,7 @@ title: Accessibility
 description: What screen readers, keyboards and motion settings get while loading.
 ---
 
-On the web, most of this works on its own. React Native needs [a few lines from you](#react-native).
+Most of this works on its own. The first sections are about the web, and [React Native](#react-native) is at the end.
 
 ## Screen readers
 
@@ -39,40 +39,20 @@ className={cn('motion-safe:animate-pulse rounded-md bg-muted', className)}
 
 ## React Native
 
-`AutoSkeleton` does not announce loading or read the Reduce Motion setting. Wrap it in a `View` that does both:
+`AutoSkeleton` does the same in React Native:
+
+- While loading, screen readers find one busy element with your `ariaLabel`. Bones and sample content are hidden from them.
+- Elements with `skeletonRole="keep"` can still be read and pressed.
+- The built-in animation stops when Reduce Motion is on.
+
+The label is a tiny element at the top left of the parent. People reach it by swiping, not by touching the bones.
+
+This covers plain elements written directly inside `<AutoSkeleton>` and `Skel` components. A plain `Text` inside your own component is not hidden, so use `Skel.Text` there.
+
+A `boneComponent` has its own animation, so handle Reduce Motion there. `renderShimmer` receives `animation: 'none'` when it is on:
 
 ```tsx
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, View } from 'react-native';
-import { AutoSkeleton } from '@rizrmdhn/autoskel-native/react-native';
-
-function useReduceMotion() {
-  const [reduceMotion, setReduceMotion] = useState(false);
-
-  useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
-    const listener = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
-    return () => listener.remove();
-  }, []);
-
-  return reduceMotion;
-}
-
-export function OrdersSkeleton({ loading, children }: Props) {
-  const reduceMotion = useReduceMotion();
-
-  return (
-    <View
-      accessible={loading}
-      accessibilityLabel={loading ? 'Loading orders' : undefined}
-      accessibilityState={{ busy: loading }}
-    >
-      <AutoSkeleton loading={loading} animation={reduceMotion ? 'none' : 'pulse'}>
-        {children}
-      </AutoSkeleton>
-    </View>
-  );
-}
+renderShimmer={({ animation, ...bone }) => (
+  <GradientBone {...bone} animated={animation !== 'none'} />
+)}
 ```
-
-`accessible` makes the whole skeleton one element for screen readers, so the sample text is not read. It also covers buttons with `skeletonRole="keep"`. If you have those, put them outside this `View`.

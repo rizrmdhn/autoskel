@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  AccessibilityInfo,
   Animated,
   Image,
   Pressable,
@@ -16,6 +17,7 @@ import type { RNPrimitives } from './types.js';
 
 // Named imports: with a namespace import, Uniwind cannot swap in its components on the web.
 const bindings = createNativeAutoSkeleton({
+  AccessibilityInfo,
   Animated,
   Image,
   Pressable,

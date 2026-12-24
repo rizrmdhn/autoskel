@@ -28,6 +28,7 @@ import {
   omitLayoutStyle,
   resolveControlStyle,
   toNumber,
+  UNLABELLED_PROPS,
   type RNLayoutEvent,
   type RNPrimitives,
   type RNStyle,
@@ -203,7 +204,7 @@ export function createMeasuredComponents(
         onLayout={handleLayout}
         pointerEvents="none"
         accessible={false}
-        importantForAccessibility="no"
+        aria-hidden={true}
         data-skeleton-role="text-wrapper"
       >
         {/* Keep original Text mounted invisibly so Yoga + Uniwind compute exact wrapping */}
@@ -277,7 +278,7 @@ export function createMeasuredComponents(
         style={layoutStyle}
         pointerEvents="none"
         accessible={false}
-        importantForAccessibility="no"
+        aria-hidden={true}
         data-skeleton-role="control-wrapper"
       >
         {/* Suspend SkeletonContext inside the hidden measuring control so nested Skel.Text doesn't spawn duplicate bones */}
@@ -520,6 +521,7 @@ export function createTreeTransformer(
       const { skeletonRole: _r, skeletonLines: _l, ...rest } = element.props;
       const extraProps: Record<string, unknown> = {
         ...rest,
+        ...UNLABELLED_PROPS,
         pointerEvents,
         ...(isCard ? { 'data-skeleton-role': 'card' } : null),
       };
@@ -530,6 +532,7 @@ export function createTreeTransformer(
       const { skeletonRole: _r, skeletonLines: _l, ...rest } = element.props;
       const extraProps: Record<string, unknown> = {
         ...rest,
+        ...UNLABELLED_PROPS,
         pointerEvents,
         'data-skeleton-role': 'card',
       };

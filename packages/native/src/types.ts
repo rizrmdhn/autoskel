@@ -27,7 +27,17 @@ export interface RNAnimatedComposite {
   stop: () => void;
 }
 
+export interface RNAccessibilityInfo {
+  isReduceMotionEnabled: () => Promise<boolean> | undefined;
+  addEventListener: (
+    event: 'reduceMotionChanged',
+    handler: (enabled: boolean) => void,
+  ) => unknown;
+}
+
 export interface RNPrimitives {
+  /** Used to stop the built-in animation when Reduce Motion is on. */
+  AccessibilityInfo?: RNAccessibilityInfo;
   View: ComponentType<Record<string, unknown>>;
   Text: ComponentType<Record<string, unknown>>;
   Image: ComponentType<Record<string, unknown>>;
@@ -96,6 +106,16 @@ export type BoneComponent = ComponentType;
 
 /** Draws a single bone, for example with Reanimated and a gradient. */
 export type ShimmerRenderer = (ctx: ShimmerRenderContext) => ReactNode;
+
+/** For containers while loading: they stay in the tree, but may be labelled with sample data. */
+export const UNLABELLED_PROPS: Record<string, unknown> = Object.freeze({
+  accessible: false,
+  accessibilityLabel: undefined,
+  accessibilityHint: undefined,
+  accessibilityValue: undefined,
+  'aria-label': undefined,
+  'aria-valuetext': undefined,
+});
 
 export const INNER_HIDDEN_STYLE: RNStyle = Object.freeze({
   opacity: 0,
