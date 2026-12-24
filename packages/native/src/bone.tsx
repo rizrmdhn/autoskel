@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useSkeleton, type SkeletonBoneRole } from '@rizrmdhn/autoskel-core';
+import { IdleContent } from './kept.js';
 import { createReduceMotionHook } from './reduceMotion.js';
 import { useNativeRuntime } from './runtimeContext.js';
 import type {
@@ -71,7 +72,11 @@ export function createSkeletonBone(rn: RNPrimitives) {
         pointerEvents="none"
         data-skeleton-role={role}
       >
-        {Bone && <Bone />}
+        {Bone && (
+          <IdleContent>
+            <Bone />
+          </IdleContent>
+        )}
       </rn.Animated.View>
     );
   }
@@ -174,7 +179,7 @@ export function createSkeletonBone(rn: RNPrimitives) {
     const effectiveRenderShimmer = renderShimmer ?? runtime.renderShimmer;
     if (effectiveRenderShimmer) {
       return (
-        <>
+        <IdleContent>
           {effectiveRenderShimmer({
             role,
             width,
@@ -185,7 +190,7 @@ export function createSkeletonBone(rn: RNPrimitives) {
             className,
             style,
           })}
-        </>
+        </IdleContent>
       );
     }
 

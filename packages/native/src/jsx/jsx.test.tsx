@@ -3,6 +3,7 @@ import { transformSync } from '@babel/core';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
+import type { NativeAutoSkeletonProps } from '../index.js';
 
 type Props = Record<string, unknown>;
 
@@ -19,7 +20,7 @@ vi.mock('react-native', () => {
     TextInput: () => <input />,
     TouchableOpacity: ({ children }: Props) => <a>{children as ReactNode}</a>,
     StyleSheet: { flatten: (style: unknown) => (Array.isArray(style) ? Object.assign({}, ...style) : style) },
-    Animated: { View: () => <i />, Value: class {}, loop: () => loop, sequence: () => loop, timing: () => loop },
+    Animated: { View: ({ children }: Props) => <i>{children as ReactNode}</i>, Value: class {}, loop: () => loop, sequence: () => loop, timing: () => loop },
   };
 });
 
@@ -72,6 +73,23 @@ describe('JSX runtime', () => {
     expect(bones({ style: { height: 9 }, skeletonRole: 'block' })).toEqual([1, false]);
     // As before.
     expect(show(() => <Skel.View style={{ height: 9 }} />).querySelectorAll('i')).toHaveLength(1);
+  });
+
+  it('leaves the components inside a custom bone alone', () => {
+    let renders = 0;
+    const bone = () => {
+      if (++renders > 5) throw new Error('A bone is drawn inside itself');
+      return jsx(View!, { id: 'custom', style: { backgroundColor: '#ccc' } });
+    };
+    const custom = (props: Partial<NativeAutoSkeletonProps>) => {
+      renders = 0;
+      const ui = <AutoSkeleton loading {...props}><Skel.Image /></AutoSkeleton>;
+      const { length } = render(ui).container.querySelectorAll('#custom');
+      cleanup();
+      return length;
+    };
+    expect(custom({ boneComponent: bone })).toBe(1);
+    expect(custom({ renderShimmer: bone })).toBe(1);
   });
 });
 
