@@ -1,0 +1,45 @@
+---
+title: SkeletonRepeat and SkeletonPlaceholder
+description: Give the skeleton something to measure while there is no data.
+---
+
+Both are exported by `@rizrmdhn/autoskel-web` and `@rizrmdhn/autoskel-native`, and go inside `<AutoSkeleton>`.
+
+## SkeletonRepeat
+
+Repeats `template` while loading, then renders its children:
+
+```tsx
+<SkeletonRepeat count={3} template={<Item item={sampleItem} />}>
+  {items.map((item) => (
+    <Item key={item.id} item={item} />
+  ))}
+</SkeletonRepeat>
+```
+
+If `items` is `undefined` while loading, pass the children as a function: `{() => items.map(...)}`.
+
+| Name | Type | Default | Description |
+| --- | --- | --- | --- |
+| `count` | `number` | *(required)* | How many times to repeat the template while loading |
+| `template` | `ReactNode \| ((index: number) => ReactNode)` | | Placeholder item shown while loading |
+| `children` | `ReactNode \| (() => ReactNode)` | | The real content, shown once loading finishes |
+
+Every element in the skeleton is measured, so repeat about one screen of items and not the whole list.
+
+The earlier form without `template` still works: children are the placeholder and `fallback` is the real content.
+
+## SkeletonPlaceholder
+
+Renders `placeholder` while loading, then its children:
+
+```tsx
+<SkeletonPlaceholder placeholder={<Chart data={sampleData} />}>
+  <Chart data={data} />
+</SkeletonPlaceholder>
+```
+
+| Name | Type | Default | Description |
+| --- | --- | --- | --- |
+| `placeholder` | `ReactNode` | *(required)* | Shown while loading |
+| `children` | `ReactNode` | | The real content, shown once loading finishes |

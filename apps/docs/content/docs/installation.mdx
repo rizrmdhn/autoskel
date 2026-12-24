@@ -1,0 +1,67 @@
+---
+title: Installation
+description: Add autoskel to a web or React Native project.
+---
+
+## React on the web
+
+```package-install
+@rizrmdhn/autoskel-web
+```
+
+### With shadcn/ui
+
+Add the ready-made component instead. It installs the package and creates `components/ui/auto-skeleton.tsx`, which uses your color tokens and your own `Skeleton`:
+
+```bash
+pnpm dlx shadcn@latest add https://rizrmdhn.github.io/autoskel/r/auto-skeleton.json
+```
+
+Then import `AutoSkeleton` from `@/components/ui/auto-skeleton`. See [shadcn/ui](/docs/guides/shadcn-ui).
+
+### With server rendering
+
+In Next.js or TanStack Start, add the styles to your root layout once. The skeleton then shows before JavaScript runs:
+
+```tsx title="app/layout.tsx"
+import { SKELETON_CSS, STYLE_ATTR } from '@rizrmdhn/autoskel-web/styles';
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <head>
+        <style {...{ [STYLE_ATTR]: 'true' }} dangerouslySetInnerHTML={{ __html: SKELETON_CSS }} />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
+}
+```
+
+In TanStack Start, use the root route: `head: () => ({ styles: [{ [STYLE_ATTR]: 'true', children: SKELETON_CSS }] })`.
+
+## Without React
+
+Install `@rizrmdhn/autoskel-web` as above and import from `@rizrmdhn/autoskel-web/vanilla` only. The main entry needs React. See [createSkeleton](/docs/api/create-skeleton).
+
+## React Native
+
+```package-install
+@rizrmdhn/autoskel-native
+```
+
+It needs React 18 or newer and React Native 0.72 or newer. [Uniwind](https://uniwind.dev) is optional. See [React Native](/docs/api/react-native).
+
+With Uniwind and React Native Reusables, add the ready-made component instead:
+
+```bash
+pnpm dlx shadcn@latest add https://rizrmdhn.github.io/autoskel/r/auto-skeleton-native.json
+```
+
+## AI coding agents
+
+A short guide for agents, with the rules and common mistakes, is at [llms.txt](https://rizrmdhn.github.io/autoskel/llms.txt). It is also available as a skill:
+
+```bash
+pnpm dlx skills add rizrmdhn/autoskel
+```

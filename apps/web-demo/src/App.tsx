@@ -37,6 +37,9 @@ const TABS: ReadonlyArray<{ id: DemoTab; label: string }> = [
   { id: 'native', label: 'React Native + Uniwind' },
 ];
 
+// The docs are deployed one level above this app, and have their own dev server.
+const DOCS_URL = import.meta.env.DEV ? 'http://localhost:3000/' : '../';
+
 const WIDTH_PRESETS = ['full', '1024', '720', '375'] as const;
 const MAX_WIDTH = 1152;
 
@@ -274,7 +277,7 @@ export function App() {
           <div className="min-w-0">
             <Badge variant="secondary">@rizrmdhn/autoskel • Hybrid Layout-Preserving</Badge>
             <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-              Auto Skeleton Generator Demo
+              Auto Skeleton Playground
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Reads layout and responsive breakpoints directly from the Browser DOM / Yoga + Uniwind.
@@ -282,6 +285,9 @@ export function App() {
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <Button variant="outline" asChild>
+              <a href={DOCS_URL}>Docs</a>
+            </Button>
             <Button
               variant="outline"
               onClick={() => setColorScheme((s) => (s === 'light' ? 'dark' : 'light'))}

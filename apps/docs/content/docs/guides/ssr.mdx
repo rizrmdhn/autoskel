@@ -1,0 +1,33 @@
+---
+title: SSR and Next.js
+description: Show the skeleton before JavaScript runs.
+---
+
+Add the styles to your root layout once. Nothing flashes before hydration, and server-rendered pages show a simpler skeleton until JavaScript runs:
+
+```tsx
+import { SKELETON_CSS, STYLE_ATTR } from '@rizrmdhn/autoskel-web/styles';
+
+export function RootHead() {
+  return (
+    <style
+      {...{ [STYLE_ATTR]: 'true' }}
+      dangerouslySetInnerHTML={{ __html: SKELETON_CSS }}
+    />
+  );
+}
+```
+
+In TanStack Start, use the root route:
+
+```tsx title="src/routes/__root.tsx"
+head: () => ({ styles: [{ [STYLE_ATTR]: 'true', children: SKELETON_CSS }] })
+```
+
+`@rizrmdhn/autoskel-web/styles` has no `'use client'`, so it is safe to import on the server.
+
+## Server Components
+
+`<AutoSkeleton>` is a client component, and you can render it from a Server Component. Props that are functions or components, such as `boneComponent` and `onScan`, need a file with `'use client'`.
+
+For `loading.tsx` and `<Suspense>`, see [Route Loading States](/docs/guides/route-loading).

@@ -1,0 +1,70 @@
+---
+title: shadcn/ui
+description: Use your own color tokens and Skeleton component.
+---
+
+Components are recognised by their `data-slot` attribute, so cards, avatars, buttons and inputs get matching bones without any changes to `components/ui`. This works with the Radix, Base UI and React Aria versions.
+
+Add the component to your project:
+
+```bash
+pnpm dlx shadcn@latest add https://rizrmdhn.github.io/autoskel/r/auto-skeleton.json
+```
+
+This installs the package and creates `components/ui/auto-skeleton.tsx`, which uses your color tokens and draws bones with your own `Skeleton`:
+
+```tsx
+// components/ui/auto-skeleton.tsx
+'use client';
+
+import {
+  AutoSkeleton as BaseAutoSkeleton,
+  SHADCN_THEME,
+  type AutoSkeletonProps,
+} from '@rizrmdhn/autoskel-web';
+import { Skeleton } from '@/components/ui/skeleton';
+
+export function AutoSkeleton(props: AutoSkeletonProps) {
+  return <BaseAutoSkeleton theme={SHADCN_THEME} boneComponent={Skeleton} {...props} />;
+}
+```
+
+Then import that one everywhere, with nothing to repeat:
+
+```tsx
+import { AutoSkeleton } from '@/components/ui/auto-skeleton';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+
+const placeholderUser = { name: 'Full name', bio: 'A short bio about this person.', avatar: undefined };
+
+export function ProfileCard({ user, isLoading }: Props) {
+  const { name, bio, avatar } = user ?? placeholderUser;
+
+  return (
+    <AutoSkeleton loading={isLoading}>
+      <Card>
+        <CardHeader>
+          <Avatar>
+            <AvatarImage src={avatar} alt="" />
+            <AvatarFallback>{name[0]}</AvatarFallback>
+          </Avatar>
+          <CardTitle>{name}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p>{bio}</p>
+          <Button>Follow</Button>
+        </CardContent>
+      </Card>
+    </AutoSkeleton>
+  );
+}
+```
+
+## Good to know
+
+- **Dark mode**: `SHADCN_THEME` reads your `--muted`, `--foreground`, `--card` and `--border` variables, so it follows `.dark` and custom themes. `colorScheme` is not needed.
+- **Dialog, Sheet, Popover**: these render outside the page tree. Put `<AutoSkeleton>` inside `<DialogContent>`, not around `<Dialog>`.
+- **Built-in shimmer**: bones are drawn by your `Skeleton`. To use the shimmer of autoskel instead, remove `boneComponent` from that file.
+- **Changing one color**: pass `theme={{ ...SHADCN_THEME, baseColor: 'var(--accent)' }}`.

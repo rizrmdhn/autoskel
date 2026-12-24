@@ -1,0 +1,57 @@
+---
+title: createSkeleton
+description: The same skeleton without React, for plain HTML and server-rendered pages.
+---
+
+The element must already contain sample content of a realistic length:
+
+```html
+<div id="profile">
+  <article class="card">
+    <img src="/avatar-placeholder.png" alt="" width="48" height="48" />
+    <h3>Full name</h3>
+    <p>A short bio about this person.</p>
+  </article>
+</div>
+```
+
+```js
+import { createSkeleton } from '@rizrmdhn/autoskel-web/vanilla';
+
+const profile = document.querySelector('#profile');
+const skeleton = createSkeleton(profile);
+
+skeleton.start();
+try {
+  const response = await fetch('/api/profile');
+  renderProfile(profile, await response.json());
+} finally {
+  skeleton.stop();
+}
+```
+
+`start()` hides the content and draws the skeleton, `stop()` puts everything back. Both can be called more than once, and the content can be replaced while loading.
+
+## Options
+
+Passed as the second argument, `createSkeleton(element, options)`:
+
+| Name | Type | Default | Description |
+| --- | --- | --- | --- |
+| `animation` | `'shimmer' \| 'pulse' \| 'none'` | `'shimmer'` | Bone animation |
+| `colorScheme` | `'light' \| 'dark'` | `'light'` | Base theme preset |
+| `theme` | `Partial<SkeletonTheme>` | | Overrides on top of the preset |
+| `defaultLines` | `number` | `1` | Lines to draw for text elements that are empty |
+| `ariaLabel` | `string` | `'Loading content'` | Label announced while loading |
+| `onScan` | `(rects: SkeletonRect[]) => void` | | Called after a scan whose result changed, and with an empty list on `stop()` |
+
+The [theme fields](/docs/api/auto-skeleton#theme) and [data attributes](/docs/api/attributes) are the same as in React.
+
+## Good to know
+
+- **Which element**: use a wrapper around the content. While loading, the skeleton is added as its last child, so avoid one whose CSS styles `:last-child`.
+- **Sample content flashes before the script runs**: add `data-autoskel-cloak` to the element and this rule to your CSS. `start()` and `stop()` remove the attribute.
+
+  ```css
+  [data-autoskel-cloak] { visibility: hidden; }
+  ```

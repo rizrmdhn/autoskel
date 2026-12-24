@@ -1,0 +1,32 @@
+---
+title: Custom Bones
+description: Draw every bone with your own component.
+---
+
+## Web
+
+`boneComponent` draws every bone with your own component. It has to pass `style` to its element, because that holds the position, size and corners. Color and animation are up to you, and `animation` is ignored:
+
+```tsx
+function Bone(props: React.ComponentProps<'div'>) {
+  return <div className="my-shimmer" {...props} />;
+}
+
+<AutoSkeleton loading={isLoading} boneComponent={Bone}>
+```
+
+Define it outside your component, so bones are not remounted on every render. On colored cards `style` also has a `backgroundColor`, and `var(--autoskel-highlight)` is the matching shimmer color. In Next.js, use `boneComponent` inside a `'use client'` file.
+
+## React Native
+
+`boneComponent` fills every bone with your own component. The bone already has the size and corners, so the component only has to cover it:
+
+```tsx
+function Bone() {
+  return <Skeleton className="absolute inset-0 rounded-none" />;
+}
+
+<AutoSkeleton loading={isLoading} boneComponent={Bone}>
+```
+
+Without Uniwind or NativeWind, use `StyleSheet.absoluteFill`. For full control over a bone's size and shape, use `renderShimmer`, which takes precedence.

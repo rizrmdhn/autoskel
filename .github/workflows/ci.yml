@@ -44,7 +44,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build packages and demo
+      - name: Build packages, playground and docs
         run: pnpm build
 
       - name: Typecheck workspace

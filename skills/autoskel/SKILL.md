@@ -181,4 +181,4 @@ Use the props `skeletonRole` and `skeletonLines` instead of the `data-` attribut
 - Check that no kept element shows sample data.
 - Check the error state: `loading` must become `false` when the request fails.
 
-More: [web](https://github.com/rizrmdhn/autoskel/blob/main/packages/web/README.md), [React Native](https://github.com/rizrmdhn/autoskel/blob/main/packages/native/README.md), [demo](https://rizrmdhn.github.io/autoskel/).
+More: [docs](https://rizrmdhn.github.io/autoskel/docs/), [web](https://github.com/rizrmdhn/autoskel/blob/main/packages/web/README.md), [React Native](https://github.com/rizrmdhn/autoskel/blob/main/packages/native/README.md), [playground](https://rizrmdhn.github.io/autoskel/playground/).
