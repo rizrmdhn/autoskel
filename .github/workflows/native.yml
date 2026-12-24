@@ -149,7 +149,8 @@ jobs:
       - name: Test the app
         run: maestro test --test-output-dir=maestro-output apps/native-demo/e2e/device.yaml
         env:
-          MAESTRO_DRIVER_STARTUP_TIMEOUT: 180000
+          # The first start on a new simulator takes 3 minutes or more.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 600000
 
       - name: Upload screenshots
         if: always()
