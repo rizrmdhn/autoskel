@@ -33,15 +33,15 @@ export function PreviewControls({
 }: PreviewControlsProps) {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Button variant={loading ? 'default' : 'secondary'} onClick={() => onLoadingChange(!loading)}>
-        {loading ? 'Mode: Skeleton (Loading)' : 'Mode: Live Content'}
+      <Button size="sm" onClick={() => onLoadingChange(!loading)}>
+        {loading ? 'Show content' : 'Show skeleton'}
       </Button>
 
       <Select
         value={animation}
         onValueChange={(next) => onAnimationChange(next as SkeletonAnimation)}
       >
-        <SelectTrigger aria-label="Animation">
+        <SelectTrigger size="sm" aria-label="Animation">
           <SelectValue />
         </SelectTrigger>
         <SelectContent position="popper">
@@ -50,33 +50,37 @@ export function PreviewControls({
           <SelectItem value="none">Static</SelectItem>
         </SelectContent>
       </Select>
-      <ToggleGroup
-        type="single"
-        variant="outline"
-        size="sm"
-        spacing={0}
-        aria-label="Preview width"
-        value={String(width)}
-        onValueChange={(next) => next && onWidthChange(next === 'full' ? 'full' : Number(next))}
-      >
-        {WIDTH_PRESETS.map((preset) => (
-          <ToggleGroupItem key={preset} value={preset}>
-            {preset === 'full' ? 'Full' : `${preset}px`}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
-      <Slider
-        className="w-36"
-        min={320}
-        max={MAX_WIDTH}
-        step={1}
-        value={[width === 'full' ? MAX_WIDTH : width]}
-        onValueChange={([next]) => next !== undefined && onWidthChange(next)}
-        aria-label="Preview container width"
-      />
-      <Badge variant="secondary" className="tabular-nums">
-        {getWidthLabel(width)}
-      </Badge>
+
+      {/* A phone has no room to change the width. */}
+      <div className="hidden flex-wrap items-center gap-3 sm:flex">
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
+          spacing={0}
+          aria-label="Preview width"
+          value={String(width)}
+          onValueChange={(next) => next && onWidthChange(next === 'full' ? 'full' : Number(next))}
+        >
+          {WIDTH_PRESETS.map((preset) => (
+            <ToggleGroupItem key={preset} value={preset}>
+              {preset === 'full' ? 'Full' : `${preset}px`}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+        <Slider
+          className="w-36"
+          min={320}
+          max={MAX_WIDTH}
+          step={1}
+          value={[width === 'full' ? MAX_WIDTH : width]}
+          onValueChange={([next]) => next !== undefined && onWidthChange(next)}
+          aria-label="Preview container width"
+        />
+        <Badge variant="secondary" className="tabular-nums">
+          {getWidthLabel(width)}
+        </Badge>
+      </div>
     </div>
   );
 }

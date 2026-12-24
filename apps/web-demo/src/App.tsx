@@ -1,9 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
-import { CodeIcon, EyeIcon, MoonIcon, SunIcon } from 'lucide-react';
+import { CodeIcon, EyeIcon } from 'lucide-react';
 import type { SkeletonAnimation, SkeletonRect } from '@rizrmdhn/autoskel-web';
 import { cn } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -16,6 +14,7 @@ import { ShadcnDemo } from './demos/ShadcnDemo';
 import { TailwindDemo } from './demos/TailwindDemo';
 import { VanillaCssDemo } from './demos/VanillaCssDemo';
 import { VanillaJsDemo } from './demos/VanillaJsDemo';
+import { SiteHeader } from './SiteHeader';
 
 // The docs link to these ids with `?tab=`.
 const TAB_IDS = ['tailwind', 'shadcn', 'vanilla', 'vanilla-js', 'native'] as const;
@@ -31,9 +30,6 @@ const TAB_LABELS: Record<DemoTab, string> = {
   native: 'React Native + Uniwind',
 };
 
-// The docs are deployed one level above this app, and have their own dev server.
-const DOCS_URL = import.meta.env.DEV ? 'http://localhost:3000/' : '../';
-
 // Loaded when opened, because the syntax highlighter is large.
 const CodeView = lazy(() => import('./code/CodeView'));
 
@@ -46,8 +42,6 @@ export function App() {
   const [width, setWidth] = useState<PreviewWidth>('full');
   const [rects, setRects] = useState<SkeletonRect[]>([]);
 
-  const dark = colorScheme === 'dark';
-
   // The native demo has its own controls inside its frame.
   const hasControls = view === 'preview' && tab !== 'native';
   const isResized = hasControls && width !== 'full';
@@ -55,36 +49,18 @@ export function App() {
 
   return (
     <div className="min-h-screen overflow-x-hidden">
+      <SiteHeader colorScheme={colorScheme} onColorSchemeChange={setColorScheme} />
       <Tabs
         value={tab}
         onValueChange={(next) => setTab(next as DemoTab)}
-        className="mx-auto max-w-6xl gap-5 px-3 py-5 sm:px-6 sm:py-8"
+        className="mx-auto max-w-6xl gap-4 px-3 py-5 sm:px-6"
       >
-        <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div className="min-w-0">
-            <Badge variant="secondary">@rizrmdhn/autoskel • Hybrid Layout-Preserving</Badge>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-              Auto Skeleton Playground
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Reads layout and responsive breakpoints directly from the Browser DOM / Yoga + Uniwind.
-            </p>
-          </div>
-
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <Button variant="outline" asChild>
-              <a href={DOCS_URL}>Docs</a>
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={dark ? 'Use light theme' : 'Use dark theme'}
-              onClick={() => setColorScheme(dark ? 'light' : 'dark')}
-            >
-              {dark ? <SunIcon /> : <MoonIcon />}
-            </Button>
-          </div>
-        </header>
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">Playground</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Change the width and animation to see the skeleton follow the layout.
+          </p>
+        </div>
 
         <TabsList className="max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto">
           {TAB_IDS.map((id) => (
@@ -94,10 +70,11 @@ export function App() {
           ))}
         </TabsList>
 
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-2">
           <ToggleGroup
             type="single"
             variant="outline"
+            size="sm"
             spacing={0}
             aria-label="View"
             value={view}
@@ -124,8 +101,6 @@ export function App() {
             />
           )}
         </div>
-
-        {hasControls && <ScanInspector rects={rects} />}
 
         {/* A container query root, so the width controls trigger the real mobile and tablet layouts. */}
         <TabsContent
@@ -159,6 +134,8 @@ export function App() {
             </>
           )}
         </TabsContent>
+
+        {hasControls && loading && <ScanInspector rects={rects} />}
       </Tabs>
     </div>
   );
