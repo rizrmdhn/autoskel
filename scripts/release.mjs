@@ -16,14 +16,15 @@
 //
 // See docs/RELEASING.md.
 
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { resolveNextVersion } from './version.mjs';
+import { hasChangelogEntry, resolveNextVersion } from './version.mjs';
 import { capture, fail, git, PACKAGES, readManifest, readSharedVersion, ROOT, run } from './workspace.mjs';
 
 const USAGE =
   'Usage: pnpm release <major|minor|patch [alpha|beta|rc] | alpha|beta|rc | stable | x.y.z> [--dry-run] [--no-push] [--any-branch]';
 const FLAGS = ['--dry-run', '--no-push', '--any-branch'];
+const CHANGELOG = 'apps/docs/content/docs/changelog.mdx';
 
 function main() {
   const args = process.argv.slice(2);
@@ -61,6 +62,10 @@ function main() {
   const behind = capture('git', ['rev-list', '--count', `HEAD..origin/${branch}`]);
   check(!behind.ok || behind.stdout === '0', `Branch '${branch}' is behind origin. Pull first.`);
   check(!git('tag', '--list', tag), `Tag '${tag}' already exists.`);
+  check(
+    hasChangelogEntry(readFileSync(path.join(ROOT, CHANGELOG), 'utf8'), next),
+    `No '## ${next}' heading in ${CHANGELOG}. Rename 'Unreleased' to it and commit first.`,
+  );
 
   console.log(`Release ${current} -> ${next} on '${branch}'`);
   for (const pkg of PACKAGES) console.log(`  ${pkg.name}@${next}`);

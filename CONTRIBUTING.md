@@ -47,7 +47,7 @@ It uses the built packages. After editing `core` or `native`, run `pnpm build:pa
 
 1. Create a branch from `main`.
 2. Make the change and add a test for it. For a bug fix, the test should fail without the fix.
-3. Update `apps/docs/content/docs` if you change a prop, hint or export.
+3. Update `apps/docs/content/docs` if you change a prop, hint or export. If users will notice the change, add a line under **Unreleased** in `changelog.mdx` there.
 4. Run the same checks as CI:
 
    ```bash

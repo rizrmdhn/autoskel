@@ -4,6 +4,8 @@ This guide is for maintainers. To contribute a change, see [CONTRIBUTING.md](../
 
 `@rizrmdhn/autoskel-core`, `-web` and `-native` always share **one version**. `web` and `native` depend on the exact version of `core`, so releasing them together means a `core` change can never be left behind.
 
+Before a stable release, rename **Unreleased** in the [changelog](../apps/docs/content/docs/changelog.mdx) to the new version, add the date and commit it. The version shown on the site comes from `packages/web/package.json`.
+
 One command starts a release:
 
 ```bash
@@ -32,7 +34,7 @@ npm processes new versions after accepting them, so a version can take around 5 
 
 Prereleases are published under their own npm dist-tag (`alpha`, `beta` or `rc`), for example `pnpm add @rizrmdhn/autoskel-web@beta`.
 
-The command stops if the working tree is dirty, the branch is not `main` (override with `--any-branch`) or is behind `origin`, the tag already exists, or the version would go backwards.
+The command stops if the working tree is dirty, the branch is not `main` (override with `--any-branch`) or is behind `origin`, the tag already exists, the version would go backwards, or a stable version has no heading in the changelog. Prereleases do not need one, so keep their changes under **Unreleased**.
 
 ## Commit messages
 

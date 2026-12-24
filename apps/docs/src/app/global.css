@@ -87,3 +87,8 @@
     @apply border-border;
   }
 }
+
+/* Fumadocs adds the last sidebar link's mb-4 to the first separator's mt-6. */
+a.mb-4 + p.mt-6 {
+  margin-top: 0;
+}

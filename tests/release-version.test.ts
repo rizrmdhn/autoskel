@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import {
+  compareVersions,
+  distTag,
+  hasChangelogEntry,
+  resolveNextVersion,
 // @ts-expect-error -- plain JS build script without type declarations
-import { compareVersions, distTag, resolveNextVersion } from '../scripts/version.mjs';
+} from '../scripts/version.mjs';
 
 describe('resolveNextVersion', () => {
   it.each([
@@ -40,4 +45,22 @@ it('orders prereleases numerically and below the stable version', () => {
 it('keeps prereleases off the latest dist-tag', () => {
   expect(distTag('0.2.0')).toBe('latest');
   expect(distTag('0.2.0-beta.1')).toBe('beta');
+});
+
+describe('hasChangelogEntry', () => {
+  const changelog = '## Unreleased\r\n\r\nSince 0.7.0\r\n\r\n## 0.6.0 [#v0-6-0]\r\n\r\n## 0.5.10\r\n';
+
+  it('finds the heading of a stable version', () => {
+    expect(hasChangelogEntry(changelog, '0.6.0')).toBe(true);
+    expect(hasChangelogEntry(changelog, '0.5.10')).toBe(true);
+  });
+
+  it('ignores other text and versions that only start the same', () => {
+    expect(hasChangelogEntry(changelog, '0.7.0')).toBe(false);
+    expect(hasChangelogEntry(changelog, '0.5.1')).toBe(false);
+  });
+
+  it('does not require one for a prerelease', () => {
+    expect(hasChangelogEntry(changelog, '0.7.0-beta.1')).toBe(true);
+  });
 });
