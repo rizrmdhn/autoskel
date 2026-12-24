@@ -4,6 +4,8 @@ This guide is for maintainers. To contribute a change, see [CONTRIBUTING.md](../
 
 `@rizrmdhn/autoskel-core`, `-web` and `-native` always share **one version**. `web` and `native` depend on the exact version of `core`, so releasing them together means a `core` change can never be left behind.
 
+Before a release, rename **Unreleased** in the [changelog](../apps/docs/content/docs/changelog.mdx) to the new version, add the date and commit it. The version shown on the site comes from `packages/web/package.json`.
+
 One command starts a release:
 
 ```bash

@@ -21,6 +21,7 @@
     "api/create-skeleton",
     "api/react-native",
     "---Help---",
-    "troubleshooting"
+    "troubleshooting",
+    "changelog"
   ]
 }

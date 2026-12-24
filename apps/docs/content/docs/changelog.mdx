@@ -1,0 +1,88 @@
+---
+title: Changelog
+description: What changed in each version of autoskel.
+---
+
+`@rizrmdhn/autoskel-core`, `-web` and `-native` always share one version. Every commit is listed on [GitHub Releases](https://github.com/rizrmdhn/autoskel/releases).
+
+## Unreleased
+
+On `main`, but not on npm yet.
+
+- **React Native:** screen readers find one busy element with your `ariaLabel` while loading, and bones and sample content are hidden from them. See [Accessibility](/docs/guides/accessibility#react-native).
+- **React Native:** the built-in animation stops when Reduce Motion is on. `renderShimmer` then receives `animation: 'none'`.
+
+## 0.6.0 [#v0-6-0]
+
+December 22, 2026
+
+- Keep static content visible while the rest is loading, with `data-skeleton="keep"` on the web and `skeletonRole="keep"` in React Native. See [Partial Skeletons](/docs/guides/partial-skeletons).
+
+## 0.5.1 [#v0-5-1]
+
+December 22, 2026
+
+- **Web:** fixed server-rendered fallbacks, which now show a CSS-only skeleton before JavaScript runs. See [Route Loading](/docs/guides/route-loading).
+
+## 0.5.0 [#v0-5-0]
+
+December 22, 2026
+
+- **Web:** added [`createSkeleton`](/docs/api/create-skeleton) for vanilla JS, without React.
+
+## 0.4.1 [#v0-4-1]
+
+December 22, 2026
+
+- **React Native:** fixed Uniwind classes being ignored on `Skel` components on the web.
+
+## 0.4.0 [#v0-4-0]
+
+December 22, 2026
+
+- Added `boneComponent`, which draws bones with your own component on the web and in React Native. See [Custom Bones](/docs/guides/custom-bones).
+
+## 0.3.0 [#v0-3-0]
+
+December 22, 2026
+
+- **Web:** cards, headers, footers and gradients keep their own colors while loading. See [Colored cards](/docs/api/auto-skeleton#colored-cards).
+
+## 0.2.0 [#v0-2-0]
+
+December 22, 2026
+
+- Added the `template` prop to [`SkeletonRepeat`](/docs/api/empty-data#skeletonrepeat). `fallback` still works.
+
+## 0.1.4 [#v0-1-4]
+
+December 22, 2026
+
+- **React Native:** fixed a crash in `Skel` components without a `style`.
+- **React Native:** percentage widths are no longer applied twice, and absolute elements stay out of the flow.
+- **React Native:** `Pressable` styles can be a function.
+
+## 0.1.3 [#v0-1-3]
+
+December 22, 2026
+
+- **Web:** shadcn/ui components are detected the same way in their Radix, Base UI and React Aria variants, including radio items, input groups and labelled progress bars.
+- **Web:** visually hidden content, such as `sr-only` text, no longer gets bones.
+
+## 0.1.2 [#v0-1-2]
+
+December 22, 2026
+
+- Package metadata only.
+
+## 0.1.1 [#v0-1-1]
+
+December 22, 2026
+
+- Publishing setup only.
+
+## 0.1.0 [#v0-1-0]
+
+December 22, 2026
+
+- First release on npm.
