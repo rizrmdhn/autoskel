@@ -20,6 +20,7 @@ const EXPECTED_COMPILED_FUNCTIONS: Record<string, string[]> = {
     'useSkeleton',
     'useSkeletonLoading',
   ],
+  'packages/core/src/timing.ts': ['useSkeletonTiming'],
   'packages/core/src/components.tsx': [
     'SkeletonRepeat',
     'SkeletonPlaceholder',

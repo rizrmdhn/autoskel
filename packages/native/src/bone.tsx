@@ -142,7 +142,7 @@ export function createSkeletonBone(rn: RNPrimitives) {
     style,
     renderShimmer,
   }: SkeletonBoneProps) {
-    const { animation: requestedAnimation, theme } = useSkeleton();
+    const { loading, animation: requestedAnimation, theme } = useSkeleton();
     const reduceMotion = useReduceMotion();
     const animation = reduceMotion ? 'none' : requestedAnimation;
     const runtime = useNativeRuntime();
@@ -153,6 +153,21 @@ export function createSkeletonBone(rn: RNPrimitives) {
         : role === 'circle'
           ? 9999
           : theme.borderRadius;
+
+    if (runtime.waiting && loading) {
+      return (
+        <BoneSurface
+          role={role}
+          width={width}
+          height={height}
+          borderRadius={resolvedRadius}
+          baseColor="transparent"
+          opacity={0}
+          className={className}
+          style={style}
+        />
+      );
+    }
 
     const effectiveRenderShimmer = renderShimmer ?? runtime.renderShimmer;
     if (effectiveRenderShimmer) {

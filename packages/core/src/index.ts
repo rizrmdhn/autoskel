@@ -10,6 +10,8 @@ export {
   type SkeletonProviderProps,
 } from './context.js';
 
+export { useSkeletonTiming, type SkeletonTiming } from './timing.js';
+
 export {
   SkeletonPlaceholder,
   SkeletonRepeat,

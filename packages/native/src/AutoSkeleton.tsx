@@ -5,6 +5,7 @@ import {
   resolveTheme,
   SkeletonProvider,
   useSkeletonLoading,
+  useSkeletonTiming,
   type SkeletonAnimation,
   type SkeletonColorScheme,
   type SkeletonConfig,
@@ -13,7 +14,7 @@ import {
 import { createSkeletonBone } from './bone.js';
 import { createSkelPrimitives } from './primitives.js';
 import { createReduceMotionHook } from './reduceMotion.js';
-import { NativeRuntimeProvider, type NativeRuntimeValue } from './runtimeContext.js';
+import { NativeRuntimeProvider, useNativeRuntime, type NativeRuntimeValue } from './runtimeContext.js';
 import { createMeasuredComponents, createTreeTransformer } from './transform.js';
 import type {
   BoneComponent,
@@ -26,6 +27,10 @@ import type {
 export interface NativeAutoSkeletonProps {
   /** Show the skeleton instead of the content. */
   loading: boolean;
+  /** Milliseconds to wait before drawing bones, so fast loads show none. @default 0 */
+  delay?: number;
+  /** Milliseconds a skeleton stays once drawn, so it does not flash. @default 0 */
+  minDuration?: number;
   /**
    * `shimmer` also fades unless you pass `renderShimmer`. Becomes `none` when Reduce Motion is on.
    * @default 'pulse'
@@ -90,7 +95,9 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
   const Skel = createSkelPrimitives(rn, SkeletonBone, measured);
 
   function AutoSkeleton({
-    loading,
+    loading: requestedLoading,
+    delay = 0,
+    minDuration = 0,
     animation: requestedAnimation = 'pulse',
     colorScheme = 'light',
     theme: themeOverrides,
@@ -102,7 +109,11 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
     ariaLabel = 'Loading content',
     children,
   }: NativeAutoSkeletonProps) {
+    const timing = useSkeletonTiming(requestedLoading, delay, minDuration);
+    const loading = timing.active;
     const insideLoading = useSkeletonLoading();
+    const outerWaiting = useNativeRuntime().waiting === true && insideLoading;
+    const waiting = timing.waiting || outerWaiting;
     const reduceMotion = useReduceMotion();
     const animation = reduceMotion ? 'none' : requestedAnimation;
     const baseColor = themeOverrides?.baseColor;
@@ -144,7 +155,8 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
 
     // Single shared Animated.Value + loop for all descendant bones (zero per-bone loop overhead).
     const [sharedOpacity] = useState(() => new rn.Animated.Value(1));
-    const shouldAnimate = loading && animation !== 'none' && !renderShimmer && !boneComponent;
+    const shouldAnimate =
+      loading && !waiting && animation !== 'none' && !renderShimmer && !boneComponent;
 
     useEffect(() => {
       if (!shouldAnimate) return;
@@ -182,8 +194,9 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
         renderShimmer,
         boneComponent,
         sharedOpacity,
+        waiting,
       }),
-      [StyleResolver, resolveClassName, renderShimmer, boneComponent, sharedOpacity],
+      [StyleResolver, resolveClassName, renderShimmer, boneComponent, sharedOpacity, waiting],
     );
 
     const content = useMemo(

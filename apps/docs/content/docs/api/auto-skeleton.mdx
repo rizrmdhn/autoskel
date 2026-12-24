@@ -19,6 +19,8 @@ For React Native, see [React Native](/docs/api/react-native).
 | --- | --- | --- | --- |
 | `loading` | `boolean` | *(required)* | Show the skeleton instead of the content |
 | `children` | `ReactNode` | *(required)* | The real layout to measure |
+| `delay` | `number` | `0` | Milliseconds to wait before drawing bones, so fast loads show none |
+| `minDuration` | `number` | `0` | Milliseconds the skeleton stays once drawn, so it does not flash |
 | `animation` | `'shimmer' \| 'pulse' \| 'none'` | `'shimmer'` | Bone animation |
 | `boneComponent` | `ComponentType<{ style?: CSSProperties }>` | | Draws each bone, e.g. shadcn/ui's `Skeleton`. It has to pass `style` to its element |
 | `colorScheme` | `'light' \| 'dark'` | `'light'` | Base theme preset |
@@ -28,6 +30,19 @@ For React Native, see [React Native](/docs/api/react-native).
 | `style` | `CSSProperties` | | Applied to the wrapper element |
 | `ariaLabel` | `string` | `'Loading content'` | Label announced while loading |
 | `onScan` | `(rects: SkeletonRect[]) => void` | | Called after a scan whose result changed |
+
+## Timing
+
+When data often arrives quickly, a skeleton that shows for a moment looks like a flicker. `delay` skips it for fast loads, and `minDuration` keeps it long enough to be seen:
+
+```tsx
+<AutoSkeleton loading={isPending} delay={200} minDuration={400}>
+```
+
+- **During the delay** the content is hidden and keeps its space. Cards are already drawn, without anything in them.
+- **`minDuration` starts when the bones appear.** If loading ends sooner, the real content waits for the rest of it.
+- **Server-rendered skeletons skip the delay.** They are on screen before JavaScript runs, and hiding them again would flash.
+- **In a fallback**, such as `loading.tsx`, `minDuration` has no effect, because the framework removes the whole component. `delay` works when navigating.
 
 ## Theme
 

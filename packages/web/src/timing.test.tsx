@@ -1,0 +1,180 @@
+import { act, StrictMode } from 'react';
+import { hydrateRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render } from '@testing-library/react';
+import { AutoSkeleton, useSkeletonLoading } from './index.js';
+import { createSkeleton } from './vanilla.js';
+
+const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  cleanup();
+  document.body.innerHTML = '';
+  vi.useRealTimers();
+});
+
+/** What a visitor sees. */
+function look(root: ParentNode = document): 'content' | 'waiting' | 'skeleton' {
+  const overlay = root.querySelector('.autoskel-overlay');
+  if (!overlay) return 'content';
+  return overlay.classList.contains('autoskel-waiting') ? 'waiting' : 'skeleton';
+}
+
+describe('AutoSkeleton delay and minDuration', () => {
+  const Hook = () => <i>{String(useSkeletonLoading())}</i>;
+  const ui = (loading: boolean, delay?: number, minDuration?: number) => (
+    <AutoSkeleton loading={loading} delay={delay} minDuration={minDuration}><p>Name</p><Hook /></AutoSkeleton>
+  );
+
+  it('changes at once without them', () => {
+    const { rerender } = render(ui(true));
+    expect(look()).toBe('skeleton');
+    rerender(ui(false));
+    expect(look()).toBe('content');
+    rerender(ui(true));
+    expect(look()).toBe('skeleton');
+  });
+
+  it('never draws bones when loading ends before the delay', () => {
+    const { rerender, container } = render(ui(true, 200, 400));
+    expect(look()).toBe('waiting');
+    // Sample content must not show, even without bones over it.
+    expect(container.querySelector('p')!.parentElement!.style.opacity).toBe('0');
+    expect(container.querySelector('i')!.textContent).toBe('true');
+    advance(199);
+    expect(look()).toBe('waiting');
+    rerender(ui(false, 200, 400));
+    expect(look()).toBe('content');
+    advance(1000);
+    expect(look()).toBe('content');
+  });
+
+  it('waits again for each load', () => {
+    const { rerender } = render(ui(false, 200));
+    for (let i = 0; i < 2; i += 1) {
+      rerender(ui(true, 200));
+      expect(look()).toBe('waiting');
+      advance(200);
+      expect(look()).toBe('skeleton');
+      rerender(ui(false, 200));
+      expect(look()).toBe('content');
+    }
+  });
+
+  it('stays for minDuration after it appeared, not after loading ended', () => {
+    const { rerender, container } = render(<StrictMode>{ui(true, 200, 400)}</StrictMode>);
+    advance(200);
+    advance(100);
+    rerender(<StrictMode>{ui(false, 200, 400)}</StrictMode>);
+    expect(look()).toBe('skeleton');
+    expect(container.querySelector('i')!.textContent).toBe('true');
+    advance(299);
+    expect(look()).toBe('skeleton');
+    advance(1);
+    expect(look()).toBe('content');
+    expect(container.querySelector('i')!.textContent).toBe('false');
+  });
+
+  it('is removed at once when loading took longer than minDuration', () => {
+    const { rerender } = render(ui(true, 0, 400));
+    advance(400);
+    rerender(ui(false, 0, 400));
+    expect(look()).toBe('content');
+  });
+
+  it('keeps one skeleton when loading starts again while it is held', () => {
+    const { rerender } = render(ui(true, 200, 400));
+    advance(300);
+    rerender(ui(false, 200, 400));
+    rerender(ui(true, 200, 400));
+    expect(look()).toBe('skeleton');
+    advance(1000);
+    expect(look()).toBe('skeleton');
+    rerender(ui(false, 200, 400));
+    expect(look()).toBe('content');
+  });
+
+  it('shows server-rendered skeletons without a delay, through hydration', () => {
+    const onRecoverableError = vi.fn();
+    const host = document.body.appendChild(document.createElement('div'));
+    host.innerHTML = renderToString(ui(true, 200));
+    expect(look(host)).toBe('skeleton');
+    let root!: Root;
+    act(() => {
+      root = hydrateRoot(host, ui(true, 200), { onRecoverableError });
+    });
+    expect(look(host)).toBe('skeleton');
+    act(() => root.render(ui(false, 200)));
+    expect(look(host)).toBe('content');
+    act(() => root.render(ui(true, 200)));
+    expect(look(host)).toBe('waiting');
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    act(() => root.unmount());
+  });
+});
+
+describe('createSkeleton delay and minDuration', () => {
+  const setup = (options: { delay?: number; minDuration?: number }) => {
+    document.body.innerHTML = '<div id="host"><p>Name</p></div>';
+    const host = document.querySelector<HTMLElement>('#host')!;
+    return { host, before: host.outerHTML, skeleton: createSkeleton(host, options) };
+  };
+
+  it('never draws bones when stopped before the delay', () => {
+    const { host, before, skeleton } = setup({ delay: 200, minDuration: 400 });
+    skeleton.start();
+    expect(look()).toBe('waiting');
+    expect(host.querySelector('p')!.hasAttribute('inert')).toBe(true);
+    skeleton.stop();
+    expect(host.outerHTML).toBe(before);
+    vi.advanceTimersByTime(1000);
+    expect(host.outerHTML).toBe(before);
+  });
+
+  it('stays for minDuration after it appeared', () => {
+    const { host, before, skeleton } = setup({ delay: 200, minDuration: 400 });
+    skeleton.start();
+    vi.advanceTimersByTime(300);
+    skeleton.stop();
+    skeleton.stop();
+    vi.advanceTimersByTime(299);
+    expect(look()).toBe('skeleton');
+    vi.advanceTimersByTime(1);
+    expect(host.outerHTML).toBe(before);
+  });
+
+  it('keeps the skeleton when started again while it is held', () => {
+    const { skeleton } = setup({ minDuration: 400 });
+    skeleton.start();
+    skeleton.stop();
+    skeleton.start();
+    vi.advanceTimersByTime(1000);
+    expect(look()).toBe('skeleton');
+    skeleton.stop();
+    expect(look()).toBe('content');
+  });
+
+  it('still draws bones when started twice during the delay', () => {
+    const { skeleton } = setup({ delay: 200 });
+    skeleton.start();
+    skeleton.start();
+    vi.advanceTimersByTime(200);
+    expect(look()).toBe('skeleton');
+    skeleton.stop();
+  });
+
+  it('gives way to another skeleton at once', () => {
+    const { host, before, skeleton } = setup({ minDuration: 400 });
+    skeleton.start();
+    const other = createSkeleton(host);
+    other.start();
+    vi.advanceTimersByTime(1000);
+    expect(host.querySelectorAll('.autoskel-overlay')).toHaveLength(1);
+    other.stop();
+    expect(host.outerHTML).toBe(before);
+  });
+});

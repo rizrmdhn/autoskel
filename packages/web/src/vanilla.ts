@@ -27,6 +27,10 @@ export type {
 } from '@rizrmdhn/autoskel-core/utils';
 
 export interface CreateSkeletonOptions {
+  /** Milliseconds to wait before drawing bones, so fast loads show none. @default 0 */
+  delay?: number;
+  /** Milliseconds a skeleton stays once drawn, so it does not flash. @default 0 */
+  minDuration?: number;
   /** @default 'shimmer' */
   animation?: SkeletonAnimation;
   /** Preset that `theme` builds on. @default 'light' */
@@ -44,16 +48,20 @@ export interface CreateSkeletonOptions {
 export interface Skeleton {
   /** Hide the content and draw the skeleton over it. Does nothing if already started. */
   start(): void;
-  /** Remove the skeleton and show the content. Does nothing if already stopped. */
+  /**
+   * Remove the skeleton and show the content, once `minDuration` has passed. Does nothing if
+   * already stopped.
+   */
   stop(): void;
 }
 
 /** Hides the content until `start()` or `stop()`, with a CSS rule from the page. */
 const CLOAK_ATTR = 'data-autoskel-cloak';
 const OVERLAY_CLASS = 'autoskel-overlay';
+const WAITING_CLASS = 'autoskel-waiting';
 
 /** The skeleton running on each element, so a second one takes over instead of stacking. */
-const running = new WeakMap<HTMLElement, Skeleton>();
+const running = new WeakMap<HTMLElement, { remove(): void }>();
 
 /**
  * Draws a skeleton that matches the layout of an element's content, without React.
@@ -76,29 +84,63 @@ export function createSkeleton(
     throw new TypeError('createSkeleton: the element was not found.');
   }
   const host = element;
-  let teardown: (() => void) | null = null;
+  const { delay = 0, minDuration = 0 } = options;
+  let mounted: MountedSkeleton | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  /** When the bones appeared, or `null` while `delay` holds them back. */
+  let shownAt: number | null = null;
+
+  const show = () => {
+    shownAt = performance.now();
+    mounted?.show();
+  };
+  const remove = () => {
+    clearTimeout(timer);
+    if (!mounted) return;
+    const { teardown } = mounted;
+    mounted = null;
+    running.delete(host);
+    teardown();
+  };
 
   const skeleton: Skeleton = {
     start() {
-      if (teardown) return;
-      running.get(host)?.stop();
-      running.set(host, skeleton);
+      if (mounted) {
+        // Called again while `minDuration` delays the removal: keep the skeleton.
+        if (shownAt !== null) clearTimeout(timer);
+        return;
+      }
+      running.get(host)?.remove();
+      running.set(host, { remove });
       host.removeAttribute(CLOAK_ATTR);
-      teardown = mountSkeleton(host, options);
+      shownAt = null;
+      mounted = mountSkeleton(host, options, delay > 0);
+      if (delay > 0) timer = setTimeout(show, delay);
+      else show();
     },
     stop() {
       host.removeAttribute(CLOAK_ATTR);
-      if (!teardown) return;
-      const run = teardown;
-      teardown = null;
-      running.delete(host);
-      run();
+      if (!mounted) return;
+      const remaining = shownAt === null ? 0 : shownAt + minDuration - performance.now();
+      if (remaining <= 0) return remove();
+      clearTimeout(timer);
+      timer = setTimeout(remove, remaining);
     },
   };
   return skeleton;
 }
 
-function mountSkeleton(host: HTMLElement, options: CreateSkeletonOptions): () => void {
+interface MountedSkeleton {
+  /** Draws the bones, if they were held back. */
+  show(): void;
+  teardown(): void;
+}
+
+function mountSkeleton(
+  host: HTMLElement,
+  options: CreateSkeletonOptions,
+  waiting: boolean,
+): MountedSkeleton {
   const { animation = 'shimmer', colorScheme = 'light', theme, defaultLines = 1, onScan } = options;
 
   const resolvedTheme = resolveTheme(colorScheme, theme);
@@ -114,6 +156,7 @@ function mountSkeleton(host: HTMLElement, options: CreateSkeletonOptions): () =>
 
   const overlay = document.createElement('div');
   overlay.className = OVERLAY_CLASS;
+  overlay.classList.toggle(WAITING_CLASS, waiting);
   overlay.setAttribute('aria-hidden', 'true');
   overlay.setAttribute('data-skeleton', 'ignore');
   const vars = {
@@ -233,7 +276,7 @@ function mountSkeleton(host: HTMLElement, options: CreateSkeletonOptions): () =>
   host.addEventListener('load', onContentEvent, true);
   window.addEventListener('resize', scheduleScan);
 
-  return () => {
+  const teardown = () => {
     if (frame !== null) window.cancelAnimationFrame(frame);
     contentObserver.disconnect();
     pageObserver.disconnect();
@@ -254,6 +297,7 @@ function mountSkeleton(host: HTMLElement, options: CreateSkeletonOptions): () =>
     restoreAttributes();
     if (rects.length > 0) onScan?.([]);
   };
+  return { show: () => overlay.classList.remove(WAITING_CLASS), teardown };
 }
 
 /** Sets attributes and returns a function that puts the previous values back. */

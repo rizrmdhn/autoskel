@@ -15,6 +15,10 @@ The sample data is too short. Use text about as long as the real text. For an em
 
 `loading` became `false` before the data was set. Use a flag that means "no data yet", such as `isPending` in TanStack Query, and update the data and the flag together.
 
+## The skeleton flashes when data loads fast
+
+Set [`delay` and `minDuration`](/docs/api/auto-skeleton#timing), for example `delay={200} minDuration={400}`.
+
 ## The skeleton comes back on every refetch
 
 `loading` is set from a flag that means "fetching", such as `isFetching`. Use `isPending` instead, so the old data stays visible while new data loads.

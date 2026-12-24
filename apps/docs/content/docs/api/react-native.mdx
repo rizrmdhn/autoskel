@@ -75,6 +75,8 @@ See both running in the <PlaygroundLink tab="native">playground</PlaygroundLink>
 | --- | --- | --- | --- |
 | `loading` | `boolean` | *(required)* | Show the skeleton instead of the content |
 | `children` | `ReactNode` | *(required)* | The real layout to transform |
+| `delay` | `number` | `0` | Milliseconds to wait before drawing bones, so fast loads show none |
+| `minDuration` | `number` | `0` | Milliseconds the skeleton stays once drawn, so it does not flash |
 | `animation` | `'shimmer' \| 'pulse' \| 'none'` | `'pulse'` | `shimmer` and `pulse` both animate opacity. Use `renderShimmer` for a gradient. Becomes `none` when Reduce Motion is on |
 | `colorScheme` | `'light' \| 'dark'` | `'light'` | Base theme preset |
 | `theme` | `Partial<SkeletonTheme>` | | Overrides on top of the preset |
@@ -84,6 +86,8 @@ See both running in the <PlaygroundLink tab="native">playground</PlaygroundLink>
 | `boneComponent` | `ComponentType` | | Fills each bone with your own color and animation |
 | `renderShimmer` | `ShimmerRenderer` | | Custom bone renderer, e.g. Reanimated with a gradient. Takes precedence over `boneComponent` |
 | `ariaLabel` | `string` | `'Loading content'` | Label for screen readers while loading |
+
+[`delay` and `minDuration`](/docs/api/auto-skeleton#timing) work as on the web.
 
 `theme` has the same [fields and defaults](/docs/api/auto-skeleton#theme) as on the web. The built-in bones only use `baseColor`, `borderRadius` and `animationDurationMs`. `renderShimmer` receives the whole theme, for example to draw a gradient with `highlightColor`. Colors have to be plain values, so `SHADCN_THEME` does not work here.
 

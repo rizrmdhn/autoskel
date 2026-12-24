@@ -17,6 +17,7 @@ import {
   resolveTheme,
   SHADCN_THEME,
   SkeletonProvider,
+  useSkeletonTiming,
   type SkeletonAnimation,
   type SkeletonColorScheme,
   type SkeletonConfig,
@@ -55,6 +56,7 @@ const LOADING_CONTENT_STYLE: CSSProperties = {
 const EMPTY_RECTS: SkeletonRect[] = [];
 
 interface SkeletonOverlayProps {
+  waiting: boolean;
   rects: SkeletonRect[];
   animClass: string;
   boneComponent?: ComponentType<{ style?: CSSProperties }>;
@@ -64,6 +66,7 @@ interface SkeletonOverlayProps {
 }
 
 const SkeletonOverlay = memo(function SkeletonOverlay({
+  waiting,
   rects,
   animClass,
   boneComponent: Bone,
@@ -80,7 +83,10 @@ const SkeletonOverlay = memo(function SkeletonOverlay({
   });
 
   return (
-    <div className="autoskel-overlay" aria-hidden="true">
+    <div
+      className={waiting ? 'autoskel-overlay autoskel-waiting' : 'autoskel-overlay'}
+      aria-hidden="true"
+    >
       {rects.map((rect) => {
         if (rect.role === 'card') {
           const [borderTop, , , borderLeft] = rect.borderWidths ?? [0, 0, 0, 0];
@@ -154,6 +160,10 @@ const SkeletonOverlay = memo(function SkeletonOverlay({
 export interface AutoSkeletonProps {
   /** Show the skeleton instead of the content. */
   loading: boolean;
+  /** Milliseconds to wait before drawing bones, so fast loads show none. @default 0 */
+  delay?: number;
+  /** Milliseconds a skeleton stays once drawn, so it does not flash. @default 0 */
+  minDuration?: number;
   /** @default 'shimmer' */
   animation?: SkeletonAnimation;
   /**
@@ -188,7 +198,9 @@ export interface AutoSkeletonProps {
  * ```
  */
 export function AutoSkeleton({
-  loading,
+  loading: requestedLoading,
+  delay = 0,
+  minDuration = 0,
   animation = 'shimmer',
   boneComponent,
   colorScheme = 'light',
@@ -200,6 +212,7 @@ export function AutoSkeleton({
   onScan,
   children,
 }: AutoSkeletonProps) {
+  const { active: loading, waiting } = useSkeletonTiming(requestedLoading, delay, minDuration);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const coverRef = useRef<ContentCover | null>(null);
@@ -489,6 +502,7 @@ export function AutoSkeleton({
 
         {loading && (
           <SkeletonOverlay
+            waiting={waiting}
             rects={rects}
             animClass={animClass}
             boneComponent={boneComponent}
