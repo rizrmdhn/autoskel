@@ -31,6 +31,7 @@ When they are mixed in one card, form or table, mark what is already known with 
 - **Sample data**: never keep it, because visitors would see made-up values. The same goes for buttons that need the data.
 - **Where to put it**: on the outermost static element, such as a whole `<thead>`. It covers everything inside. For a button or link, mark the element itself and not its label.
 - **Text next to kept content**: give it its own element, as in `<b data-skeleton="keep">Total</b> <span>{total}</span>`. Loose text is made invisible, but screen readers still read it.
+- **Components with a placeholder**: on the web, do not put [`SkeletonRepeat`, `SkeletonPlaceholder`](/docs/api/empty-data) or a component that uses [`useSkeletonLoading`](/docs/api/auto-skeleton#useskeletonloading) inside kept content. They still count as loading there, so visitors would see the sample data. Move them outside `<AutoSkeleton>`.
 - **Cost**: kept content is not measured, and changes inside it do not start a new scan. Without `keep`, nothing changes.
 
 It works with [createSkeleton](/docs/api/create-skeleton) and in the skeleton drawn before JavaScript runs too. React Native uses [`skeletonRole="keep"`](/docs/api/react-native#skel).
