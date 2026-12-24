@@ -54,6 +54,20 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
+      # These downloads sometimes fail or stop halfway, so check them before the long build.
+      - name: Install the emulator
+        run: |
+          emulator="$ANDROID_HOME/emulator"
+          image="$ANDROID_HOME/system-images/android-34/default/x86_64"
+          for attempt in 1 2 3; do
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install emulator 'system-images;android-34;default;x86_64' > /dev/null || true
+            if [ -f "$emulator/lib/hardware-properties.ini" ] && [ -f "$image/system.img" ]; then exit 0; fi
+            echo "Attempt $attempt failed."
+            rm -rf "$emulator" "$image"
+            sleep 10
+          done
+          exit 1
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
