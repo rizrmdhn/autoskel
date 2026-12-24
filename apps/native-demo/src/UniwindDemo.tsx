@@ -33,7 +33,7 @@ function ProductCard({ product }: { product: Product }) {
   );
 }
 
-export function UniwindDemo({ loading, animation, dark, customBones }: DemoProps) {
+export function UniwindDemo({ loading, customBones }: DemoProps) {
   // Nothing to render yet while loading, as with a real request.
   const products = loading ? [] : PRODUCTS;
 
@@ -41,8 +41,6 @@ export function UniwindDemo({ loading, animation, dark, customBones }: DemoProps
     <AutoSkeleton
       {...(!customBones && { boneComponent: undefined })}
       loading={loading}
-      animation={animation}
-      colorScheme={dark ? 'dark' : 'light'}
     >
       <View className="gap-4">
         <SkeletonRepeat

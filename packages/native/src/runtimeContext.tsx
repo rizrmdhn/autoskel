@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, type ComponentType, type ReactNode } from 'react';
+import type { FadingBones } from './fade.js';
 import type {
   BoneComponent,
   ClassNameResolverRenderProps,
@@ -23,6 +24,8 @@ export interface NativeRuntimeValue {
    * it would change its size.
    */
   isMeasuring?: boolean;
+  /** @internal Set when the bones have to fade out. Every bone adds itself. */
+  fadingBones?: FadingBones;
   /** Called by every bone and kept part, to warn when there are none. */
   onDraw?: () => void;
 }

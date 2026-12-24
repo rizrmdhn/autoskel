@@ -38,13 +38,11 @@ function Order() {
   );
 }
 
-export function PlainDemo({ loading, animation, dark, customBones }: DemoProps) {
+export function PlainDemo({ loading, customBones }: DemoProps) {
   return (
     <AutoSkeleton
       {...(!customBones && { boneComponent: undefined })}
       loading={loading}
-      animation={animation}
-      colorScheme={dark ? 'dark' : 'light'}
     >
       <Order />
     </AutoSkeleton>

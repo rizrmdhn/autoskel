@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { useSkeleton, type SkeletonBoneRole } from '@rizrmdhn/autoskel-core';
+import type { MeasurableNode } from './fade.js';
 import { IdleContent } from './kept.js';
 import { createReduceMotionHook } from './reduceMotion.js';
 import { useNativeRuntime } from './runtimeContext.js';
@@ -25,6 +26,7 @@ export interface SkeletonBoneProps {
 }
 
 interface BoneSurfaceProps {
+  nodeRef?: Ref<MeasurableNode>;
   role: SkeletonBoneRole;
   width?: number | string;
   height?: number | string;
@@ -36,10 +38,13 @@ interface BoneSurfaceProps {
   style?: RNStyleProp;
 }
 
+const MARKER_STYLE: RNStyle = { position: 'absolute', width: 0, height: 0 };
+
 export function createSkeletonBone(rn: RNPrimitives) {
   const useReduceMotion = createReduceMotionHook(rn);
 
   function BoneSurface({
+    nodeRef,
     role,
     width,
     height,
@@ -65,6 +70,7 @@ export function createSkeletonBone(rn: RNPrimitives) {
 
     return (
       <rn.Animated.View
+        ref={nodeRef}
         className={className}
         style={mergedStyle}
         accessible={false}
@@ -84,6 +90,7 @@ export function createSkeletonBone(rn: RNPrimitives) {
   BoneSurface.displayName = 'BoneSurface';
 
   function StandaloneAnimatedBone({
+    nodeRef,
     role,
     width,
     height,
@@ -124,6 +131,7 @@ export function createSkeletonBone(rn: RNPrimitives) {
 
     return (
       <BoneSurface
+        nodeRef={nodeRef}
         role={role}
         width={width}
         height={height}
@@ -151,7 +159,8 @@ export function createSkeletonBone(rn: RNPrimitives) {
     const reduceMotion = useReduceMotion();
     const animation = reduceMotion ? 'none' : requestedAnimation;
     const runtime = useNativeRuntime();
-    const { onDraw } = runtime;
+    const { onDraw, fadingBones } = runtime;
+    const nodeRef = useRef<MeasurableNode>(null);
     useEffect(() => onDraw?.(), [onDraw]);
 
     const resolvedRadius =
@@ -161,9 +170,26 @@ export function createSkeletonBone(rn: RNPrimitives) {
           ? 9999
           : theme.borderRadius;
 
-    if (runtime.waiting && loading) {
+    const effectiveRenderShimmer = renderShimmer ?? runtime.renderShimmer;
+    const isWaiting = Boolean(runtime.waiting) && loading;
+    useEffect(() => {
+      const node = nodeRef.current;
+      if (!fadingBones || !loading || isWaiting || !node) return;
+      fadingBones.set(node, {
+        role,
+        borderRadius: resolvedRadius,
+        renderShimmer: effectiveRenderShimmer,
+        isMarker: effectiveRenderShimmer !== undefined,
+      });
+      return () => {
+        fadingBones.delete(node);
+      };
+    }, [fadingBones, loading, isWaiting, role, resolvedRadius, effectiveRenderShimmer]);
+
+    if (isWaiting) {
       return (
         <BoneSurface
+          nodeRef={nodeRef}
           role={role}
           width={width}
           height={height}
@@ -176,10 +202,10 @@ export function createSkeletonBone(rn: RNPrimitives) {
       );
     }
 
-    const effectiveRenderShimmer = renderShimmer ?? runtime.renderShimmer;
     if (effectiveRenderShimmer) {
       return (
         <IdleContent>
+          {fadingBones && loading && <rn.View ref={nodeRef} style={MARKER_STYLE} />}
           {effectiveRenderShimmer({
             role,
             width,
@@ -197,6 +223,7 @@ export function createSkeletonBone(rn: RNPrimitives) {
     if (runtime.boneComponent) {
       return (
         <BoneSurface
+          nodeRef={nodeRef}
           role={role}
           width={width}
           height={height}
@@ -213,6 +240,7 @@ export function createSkeletonBone(rn: RNPrimitives) {
     if (animation === 'none') {
       return (
         <BoneSurface
+          nodeRef={nodeRef}
           role={role}
           width={width}
           height={height}
@@ -228,6 +256,7 @@ export function createSkeletonBone(rn: RNPrimitives) {
     if (runtime.sharedOpacity !== null) {
       return (
         <BoneSurface
+          nodeRef={nodeRef}
           role={role}
           width={width}
           height={height}
@@ -242,6 +271,7 @@ export function createSkeletonBone(rn: RNPrimitives) {
 
     return (
       <StandaloneAnimatedBone
+        nodeRef={nodeRef}
         role={role}
         width={width}
         height={height}

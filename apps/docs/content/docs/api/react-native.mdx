@@ -77,6 +77,7 @@ See both running in the <PlaygroundLink tab="native">playground</PlaygroundLink>
 | `children` | `ReactNode` | *(required)* | The real layout to transform |
 | `delay` | `number` | `0` | Milliseconds to wait before drawing bones, so fast loads show none |
 | `minDuration` | `number` | `0` | Milliseconds the skeleton stays once drawn, so it does not flash |
+| `fadeDuration` | `number` | `0` | Milliseconds the bones take to [fade out](#fade-out) over the content |
 | `animation` | `'shimmer' \| 'pulse' \| 'none'` | `'pulse'` | `shimmer` and `pulse` both animate opacity. Use `renderShimmer` for a gradient. Becomes `none` when Reduce Motion is on |
 | `colorScheme` | `'light' \| 'dark' \| 'auto'` | `'light'` | Base theme preset. `auto` follows the system, or what you pass to `Appearance.setColorScheme` |
 | `theme` | `Partial<SkeletonTheme>` | | Overrides on top of the preset |
@@ -90,6 +91,20 @@ See both running in the <PlaygroundLink tab="native">playground</PlaygroundLink>
 [`delay` and `minDuration`](/docs/api/auto-skeleton#timing) work as on the web.
 
 `theme` has the same [fields and defaults](/docs/api/auto-skeleton#theme) as on the web. The built-in bones only use `baseColor`, `borderRadius` and `animationDurationMs`. `renderShimmer` receives the whole theme, for example to draw a gradient with `highlightColor`. Colors have to be plain values, so `SHADCN_THEME` does not work here.
+
+### Fade out
+
+`fadeDuration` fades the bones out over the content, instead of removing them at once:
+
+```tsx
+<AutoSkeleton loading={isPending} fadeDuration={200}>
+```
+
+- **The content is ready right away.** It can be pressed and read by screen readers during the fade.
+- **React Native 0.82 or newer is required.** In older versions the content shows at once, without a fade.
+- **With Reduce Motion** turned on, there is no fade.
+- **Keep it short**, around 200. The bones do not move along when someone scrolls a list inside the skeleton.
+- **`boneComponent` and `renderShimmer`** are mounted again for the fade, so their animation starts over.
 
 ### Defaults for the whole app
 
