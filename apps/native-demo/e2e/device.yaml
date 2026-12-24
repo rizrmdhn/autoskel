@@ -16,6 +16,7 @@ appId: com.rizrmdhn.autoskel.demo
 - scrollUntilVisible:
     element: 2,480 points
     centerElement: true
+- assertVisible: Member photo
 - takeScreenshot: 3-packages-content
 - tapOn: Loading
 - assertNotVisible: 2,480 points

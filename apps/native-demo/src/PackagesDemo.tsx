@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { AutoSkeleton } from '@/components/ui/auto-skeleton';
 import type { DemoProps } from './types';
 
 /** Components from other packages, added with `withSkeleton` in `skeletons.ts`. */
 function Membership() {
+  const [photoLoaded, setPhotoLoaded] = useState(false);
   return (
     <LinearGradient
       testID="packages"
@@ -16,6 +18,10 @@ function Membership() {
       <Image
         source={require('../assets/avatar.png')}
         skeletonRole="circle"
+        onLoad={() => setPhotoLoaded(true)}
+        accessible
+        // Tells the device tests that the image is really there.
+        accessibilityLabel={photoLoaded ? 'Member photo' : 'No photo yet'}
         style={{ width: 48, height: 48, borderRadius: 24 }}
       />
       <View className="flex-1 gap-1">
