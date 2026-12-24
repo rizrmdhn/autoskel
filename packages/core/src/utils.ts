@@ -27,3 +27,5 @@ export {
   resolveTheme,
   synthesizeTextLines,
 } from './classify.js';
+
+export { watchForEmptySkeleton, type EmptySkeletonCheck } from './dev.js';

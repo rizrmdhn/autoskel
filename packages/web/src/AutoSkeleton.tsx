@@ -18,6 +18,7 @@ import {
   SHADCN_THEME,
   SkeletonProvider,
   useSkeletonTiming,
+  watchForEmptySkeleton,
   type SkeletonAnimation,
   type SkeletonColorScheme,
   type SkeletonConfig,
@@ -33,6 +34,7 @@ import {
   isRelevantMutation,
   type ContentCover,
 } from './cover.js';
+import { warnAboutKeptPlaceholders } from './dev.js';
 import { scanDomForSkeleton } from './scanner.js';
 import { ensureSkeletonStyles } from './styles.js';
 
@@ -320,6 +322,11 @@ export function AutoSkeleton({
     };
     coverContent();
     runScan();
+    const stopWatching = watchForEmptySkeleton({
+      platform: 'react',
+      isEmpty: () => lastRectsRef.current.length === 0 && cover.open.size === 0,
+      element: contentEl,
+    });
 
     let rafId: number | null = null;
     const scheduleScan = () => {
@@ -433,6 +440,7 @@ export function AutoSkeleton({
 
     return () => {
       disposed = true;
+      stopWatching();
       cover.clear();
       coverRef.current = null;
       if (rafId !== null) {
@@ -446,6 +454,12 @@ export function AutoSkeleton({
       window.removeEventListener('resize', scheduleScan);
     };
   }, [loading, runScan]);
+
+  useEffect(() => {
+    if (loading && rootRef.current) {
+      warnAboutKeptPlaceholders(children, rootRef.current, AutoSkeleton);
+    }
+  }, [loading, children]);
 
   const themeVars = useMemo(
     () =>

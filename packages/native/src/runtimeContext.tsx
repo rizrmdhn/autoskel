@@ -18,6 +18,8 @@ export interface NativeRuntimeValue {
   sharedOpacity: RNAnimatedValue | null;
   /** `delay` has not passed yet: bones take up their space, but are invisible. */
   waiting?: boolean;
+  /** Called by every bone and kept part, to warn when there are none. */
+  onDraw?: () => void;
 }
 
 export const DEFAULT_NATIVE_RUNTIME: NativeRuntimeValue = {

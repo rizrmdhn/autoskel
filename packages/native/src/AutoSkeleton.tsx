@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   resolveTheme,
   SkeletonProvider,
   useSkeletonLoading,
   useSkeletonTiming,
+  watchForEmptySkeleton,
   type SkeletonAnimation,
   type SkeletonColorScheme,
   type SkeletonConfig,
@@ -112,8 +113,21 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
     const timing = useSkeletonTiming(requestedLoading, delay, minDuration);
     const loading = timing.active;
     const insideLoading = useSkeletonLoading();
-    const outerWaiting = useNativeRuntime().waiting === true && insideLoading;
+    const { waiting: isOuterWaiting = false, onDraw: onOuterDraw } = useNativeRuntime();
+    const outerWaiting = isOuterWaiting && insideLoading;
     const waiting = timing.waiting || outerWaiting;
+
+    const hasDrawnRef = useRef(false);
+    const onDraw = useCallback(() => {
+      hasDrawnRef.current = true;
+      onOuterDraw?.();
+    }, [onOuterDraw]);
+    // Runs after the effects of the bones, so they have reported by now.
+    useEffect(() => {
+      if (!loading) return;
+      return watchForEmptySkeleton({ platform: 'native', isEmpty: () => !hasDrawnRef.current });
+    }, [loading]);
+
     const reduceMotion = useReduceMotion();
     const animation = reduceMotion ? 'none' : requestedAnimation;
     const baseColor = themeOverrides?.baseColor;
@@ -195,8 +209,9 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
         boneComponent,
         sharedOpacity,
         waiting,
+        onDraw,
       }),
-      [StyleResolver, resolveClassName, renderShimmer, boneComponent, sharedOpacity, waiting],
+      [StyleResolver, resolveClassName, renderShimmer, boneComponent, sharedOpacity, waiting, onDraw],
     );
 
     const content = useMemo(
