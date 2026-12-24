@@ -5,7 +5,7 @@ export {
 
 export { AutoSkeletonDefaults, type AutoSkeletonDefaultsProps } from './defaults.js';
 export { createSkeletonBone, type SkeletonBoneProps } from './bone.js';
-export { createSkelPrimitives, type SkelPrimitiveExtraProps } from './primitives.js';
+export { createSkelPrimitives, type SkelPrimitiveExtraProps, type WithSkeletonProps } from './primitives.js';
 export {
   DEFAULT_NATIVE_RUNTIME,
   NativeRuntimeContext,
@@ -19,6 +19,7 @@ export {
   createTreeTransformer,
   type MeasuredComponents,
   type NativeTransformContext,
+  type WithSkeletonRole,
 } from './transform.js';
 export {
   createUniwindAdapter,

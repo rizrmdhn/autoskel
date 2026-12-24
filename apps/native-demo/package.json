@@ -12,8 +12,12 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@expo/vector-icons": "^15.0.2",
     "@rizrmdhn/autoskel-native": "workspace:*",
     "expo": "^58.0.0",
+    "expo-font": "~58.0.0",
+    "expo-image": "~58.0.19",
+    "expo-linear-gradient": "~58.0.4",
     "expo-status-bar": "~58.0.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",

@@ -38,6 +38,7 @@ const EXPECTED_COMPILED_FUNCTIONS: Record<string, string[]> = {
   'packages/native/src/transform.tsx': [
     'MeasuredTextBone',
     'MeasuredControlBone',
+    'MeasuredBlockBone',
     'ResolvedBlockBone',
     'ResolvedMediaBone',
     'ResolvedTextBone',
@@ -48,11 +49,13 @@ const EXPECTED_COMPILED_FUNCTIONS: Record<string, string[]> = {
   'packages/native/src/primitives.tsx': [
     'SkelView',
     'SkelText',
-    'SkelImage',
+    'SkelMedia',
     'SkelControl',
     'SkelViewLoading',
     'SkelTextLoading',
-    'SkelImageLoading',
+    'SkelMediaLoading',
+    'SkelCard',
+    'SkelCircle',
     'SkelControlLoading',
   ],
   'packages/native/src/runtimeContext.tsx': [
