@@ -101,3 +101,33 @@ When you use `skeletonRole="keep"`:
 - Never keep sample data, or buttons that need the data.
 - A kept button can be pressed when it is written in the same JSX as the `Skel.View` around it. Inside another component it is visible, but touches are blocked.
 - Kept content is mounted again when loading ends, so do not keep a text input.
+
+## SkeletonBone
+
+Draws a single bone, for a skeleton you lay out yourself:
+
+```tsx
+import { View } from 'react-native';
+import { SkeletonBone } from '@rizrmdhn/autoskel-native/react-native';
+
+export function ProfileFallback() {
+  return (
+    <View accessible aria-label="Loading profile" aria-busy style={{ flexDirection: 'row', gap: 12 }}>
+      <SkeletonBone role="circle" width={48} height={48} />
+      <SkeletonBone width={160} height={16} />
+    </View>
+  );
+}
+```
+
+| Name | Type | Default | Description |
+| --- | --- | --- | --- |
+| `width`, `height` | `number \| string` | | Size of the bone |
+| `borderRadius` | `number` | From the theme | Corner radius |
+| `role` | `'block' \| 'circle' \| 'text' \| 'media' \| 'control' \| 'card'` | `'block'` | `circle` rounds the corners fully. `renderShimmer` receives the value |
+| `className`, `style` | | | Applied to the bone, for example to position it |
+| `renderShimmer` | `ShimmerRenderer` | | Custom renderer for this bone |
+
+It is always drawn, so only render it while loading. Inside `<AutoSkeleton>` it uses that theme and animation. Outside it uses the light preset.
+
+Bones are hidden from screen readers. Outside `<AutoSkeleton>`, label the container as above.

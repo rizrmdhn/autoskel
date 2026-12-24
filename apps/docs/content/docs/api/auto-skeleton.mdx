@@ -60,3 +60,24 @@ To start from a preset, import it: `DEFAULT_LIGHT_THEME`, `DEFAULT_DARK_THEME` o
 ### Colored cards
 
 Cards, headers and footers keep their own background and border colors while loading, including gradients. On colored cards, bones are tinted with the card's text color. Set `baseColor` to use your own color everywhere.
+
+## useSkeletonLoading
+
+Returns `true` in a component inside a loading `<AutoSkeleton>`, and `false` outside of one. Use it to hold back something heavy, such as a chart, a map or a video:
+
+```tsx
+'use client';
+
+import { useSkeletonLoading } from '@rizrmdhn/autoskel-web';
+
+export function RevenueChart({ data }: { data: Point[] }) {
+  const loading = useSkeletonLoading();
+
+  if (loading) return <div data-skeleton="block" className="h-64" />;
+  return <Chart data={data} className="h-64" />;
+}
+```
+
+Give the placeholder the size of the real thing, so the page does not jump. For a placeholder without its own component, use [`SkeletonPlaceholder`](/docs/api/empty-data#skeletonplaceholder).
+
+Call it in a component inside `<AutoSkeleton>`, not in the one that renders it. React Native has the same hook. There it returns `false` inside kept content, while on the web it stays `true`.
