@@ -5,6 +5,8 @@ description: AutoSkeleton and the Skel components for React Native and Expo.
 
 There is no DOM to read in React Native. Use `Skel.View`, `Skel.Text`, `Skel.Image` and `Skel.Pressable` in components inside `<AutoSkeleton>`. Plain React Native elements only work when written directly inside it, not inside another component.
 
+## With Uniwind
+
 ```tsx
 import { useResolveClassNames } from 'uniwind';
 import { AutoSkeleton, Skel, createUniwindAdapter } from '@rizrmdhn/autoskel-native/react-native';
@@ -24,9 +26,48 @@ export function BalanceCard({ balance, isPending }: Props) {
 }
 ```
 
-With `StyleSheet` or inline styles, leave out `styleAdapter`.
+## With StyleSheet
 
-See it running in the <PlaygroundLink tab="native">playground</PlaygroundLink>.
+Leave out `styleAdapter`. The layout is written directly inside `<AutoSkeleton>` here, so plain React Native elements work:
+
+```tsx
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { AutoSkeleton } from '@rizrmdhn/autoskel-native/react-native';
+
+const sampleUser = { name: 'Full name', role: 'Role in the team', avatar: undefined };
+
+export function ProfileCard({ user = sampleUser, isPending }: Props) {
+  return (
+    <AutoSkeleton loading={isPending}>
+      <View style={styles.card}>
+        <Image source={{ uri: user.avatar }} style={styles.avatar} />
+        <View style={styles.text}>
+          <Text style={styles.name}>{user.name}</Text>
+          <Text style={styles.role}>{user.role}</Text>
+        </View>
+      </View>
+    </AutoSkeleton>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { flexDirection: 'row', gap: 12, padding: 16, borderRadius: 16, backgroundColor: '#fff' },
+  avatar: { width: 48, height: 48, borderRadius: 24 },
+  text: { flex: 1 },
+  name: { fontSize: 16, lineHeight: 24, fontWeight: '700' },
+  role: { fontSize: 14, lineHeight: 20, color: '#64748b' },
+});
+```
+
+To move the card into its own component, use `Skel.View`, `Skel.Text` and `Skel.Image` in it. They take the same `style`:
+
+```tsx
+function ProfileName({ name }: { name: string }) {
+  return <Skel.Text style={styles.name}>{name}</Skel.Text>;
+}
+```
+
+See both running in the <PlaygroundLink tab="native">playground</PlaygroundLink>.
 
 ## AutoSkeleton
 
@@ -43,7 +84,7 @@ See it running in the <PlaygroundLink tab="native">playground</PlaygroundLink>.
 | `boneComponent` | `ComponentType` | | Fills each bone with your own color and animation |
 | `renderShimmer` | `ShimmerRenderer` | | Custom bone renderer, e.g. Reanimated with a gradient. Takes precedence over `boneComponent` |
 
-`theme` has the same [fields](/docs/api/auto-skeleton#theme) as on the web.
+`theme` has the same [fields and defaults](/docs/api/auto-skeleton#theme) as on the web. The built-in bones only use `baseColor`, `borderRadius` and `animationDurationMs`. `renderShimmer` receives the whole theme, for example to draw a gradient with `highlightColor`. Colors have to be plain values, so `SHADCN_THEME` does not work here.
 
 ## Skel
 
