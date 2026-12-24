@@ -3,6 +3,7 @@ export {
   type NativeAutoSkeletonProps,
 } from './AutoSkeleton.js';
 
+export { AutoSkeletonDefaults, type AutoSkeletonDefaultsProps } from './defaults.js';
 export { createSkeletonBone, type SkeletonBoneProps } from './bone.js';
 export { createSkelPrimitives, type SkelPrimitiveExtraProps } from './primitives.js';
 export {

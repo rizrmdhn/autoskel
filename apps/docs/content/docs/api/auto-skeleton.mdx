@@ -32,6 +32,27 @@ For React Native, see [React Native](/docs/api/react-native).
 | `ariaLabel` | `string` | `'Loading content'` | Label announced while loading |
 | `onScan` | `(rects: SkeletonRect[]) => void` | | Called after a scan whose result changed |
 
+## Defaults for the whole app
+
+Put `AutoSkeletonDefaults` at the root of your app to set props once:
+
+```tsx
+import { AutoSkeletonDefaults } from '@rizrmdhn/autoskel-web';
+
+<AutoSkeletonDefaults colorScheme="auto" delay={200} minDuration={400}>
+  <App />
+</AutoSkeletonDefaults>
+```
+
+It takes every prop above, except `loading`, `className`, `style` and `onScan`.
+
+- **Props on an `<AutoSkeleton>` win.** For example, `delay={0}` turns the delay off for that one.
+- **`theme` is merged**, so an `<AutoSkeleton>` can change one color and keep the rest.
+- **It can be nested**, to use other defaults in one part of the app.
+- **[`createSkeleton`](/docs/api/create-skeleton)** does not use it.
+
+In a Server Component, such as a Next.js root layout, `boneComponent` needs a file with `'use client'`.
+
 ## Timing
 
 When data often arrives quickly, a skeleton that shows for a moment looks like a flicker. `delay` skips it for fast loads, and `minDuration` keeps it long enough to be seen:

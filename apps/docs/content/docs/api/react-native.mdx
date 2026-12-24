@@ -91,6 +91,20 @@ See both running in the <PlaygroundLink tab="native">playground</PlaygroundLink>
 
 `theme` has the same [fields and defaults](/docs/api/auto-skeleton#theme) as on the web. The built-in bones only use `baseColor`, `borderRadius` and `animationDurationMs`. `renderShimmer` receives the whole theme, for example to draw a gradient with `highlightColor`. Colors have to be plain values, so `SHADCN_THEME` does not work here.
 
+### Defaults for the whole app
+
+Put `AutoSkeletonDefaults` at the root of your app to set these props once, for example the Uniwind adapter:
+
+```tsx
+import { AutoSkeletonDefaults } from '@rizrmdhn/autoskel-native/react-native';
+
+<AutoSkeletonDefaults styleAdapter={uniwind} colorScheme="auto" delay={200} minDuration={400}>
+  <App />
+</AutoSkeletonDefaults>
+```
+
+It takes every prop above, except `loading`, and [works as on the web](/docs/api/auto-skeleton#defaults-for-the-whole-app).
+
 ## Skel
 
 Each `Skel` component takes the props of the React Native component it replaces, plus:
@@ -169,6 +183,6 @@ export function ProfileFallback() {
 | `className`, `style` | | | Applied to the bone, for example to position it |
 | `renderShimmer` | `ShimmerRenderer` | | Custom renderer for this bone |
 
-It is always drawn, so only render it while loading. Inside `<AutoSkeleton>` it uses that theme and animation. Outside it uses the light preset.
+It is always drawn, so only render it while loading. Inside `<AutoSkeleton>` it uses that theme and animation. Outside it uses the light preset, also with `AutoSkeletonDefaults`.
 
 Bones are hidden from screen readers. Outside `<AutoSkeleton>`, label the container as above.

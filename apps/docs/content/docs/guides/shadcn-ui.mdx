@@ -40,4 +40,5 @@ Try it with different color tokens in the <PlaygroundLink tab="shadcn">playgroun
 - **Dark mode**: `SHADCN_THEME` reads your `--muted`, `--foreground`, `--card` and `--border` variables, so it follows `.dark` and custom themes. `colorScheme` is not needed.
 - **Dialog, Sheet, Popover**: these render outside the page tree. Put `<AutoSkeleton>` inside `<DialogContent>`, not around `<Dialog>`.
 - **Built-in shimmer**: bones are drawn by your `Skeleton`. To use the shimmer of autoskel instead, remove `boneComponent` from that file.
+- **Timing for the whole app**: use [`AutoSkeletonDefaults`](/docs/api/auto-skeleton#defaults-for-the-whole-app). `theme` and `boneComponent` come from that file, so change those there.
 - **Changing one color**: pass `theme={{ ...SHADCN_THEME, baseColor: 'var(--accent)' }}`.

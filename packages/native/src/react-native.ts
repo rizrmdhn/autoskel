@@ -20,6 +20,7 @@ export {
   useNativeRuntime,
   type NativeRuntimeValue,
 } from './runtimeContext.js';
+export { AutoSkeletonDefaults, type AutoSkeletonDefaultsProps } from './defaults.js';
 export type { NativeAutoSkeletonProps } from './AutoSkeleton.js';
 export {
   INNER_HIDDEN_STYLE,

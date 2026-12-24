@@ -33,6 +33,7 @@ import {
   isRelevantMutation,
   type ContentCover,
 } from './cover.js';
+import { useWithDefaults } from './defaults.js';
 import { warnAboutKeptPlaceholders } from './dev.js';
 import { scanDomForSkeleton } from './scanner.js';
 import { ensureSkeletonStyles } from './styles.js';
@@ -212,22 +213,23 @@ export interface AutoSkeletonProps {
  * </AutoSkeleton>
  * ```
  */
-export function AutoSkeleton({
-  loading: requestedLoading,
-  delay = 0,
-  minDuration = 0,
-  fadeDuration = 0,
-  animation = 'shimmer',
-  boneComponent,
-  colorScheme = 'light',
-  theme: themeOverrides,
-  defaultLines = 1,
-  className,
-  style,
-  ariaLabel = 'Loading content',
-  onScan,
-  children,
-}: AutoSkeletonProps) {
+export function AutoSkeleton(props: AutoSkeletonProps) {
+  const {
+    loading: requestedLoading,
+    delay = 0,
+    minDuration = 0,
+    fadeDuration = 0,
+    animation = 'shimmer',
+    boneComponent,
+    colorScheme = 'light',
+    theme: themeOverrides,
+    defaultLines = 1,
+    className,
+    style,
+    ariaLabel = 'Loading content',
+    onScan,
+    children,
+  } = useWithDefaults(props);
   const timing = useSkeletonTiming(requestedLoading, delay, minDuration, fadeDuration);
   const { active: loading, waiting, fading } = timing;
   const rootRef = useRef<HTMLDivElement | null>(null);

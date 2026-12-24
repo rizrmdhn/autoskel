@@ -14,6 +14,7 @@ import {
 } from '@rizrmdhn/autoskel-core';
 import { createSkeletonBone } from './bone.js';
 import { createDarkModeHook } from './colorScheme.js';
+import { useWithDefaults } from './defaults.js';
 import { createSkelBindings } from './primitives.js';
 import { createReduceMotionHook } from './reduceMotion.js';
 import { NativeRuntimeProvider, useNativeRuntime, type NativeRuntimeValue } from './runtimeContext.js';
@@ -102,21 +103,22 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
   const { transformNativeTree } = createTreeTransformer(rn, SkeletonBone, measured);
   const { Skel, replacements } = createSkelBindings(rn, SkeletonBone, measured);
 
-  function AutoSkeleton({
-    loading: requestedLoading,
-    delay = 0,
-    minDuration = 0,
-    animation: requestedAnimation = 'pulse',
-    colorScheme: requestedColorScheme = 'light',
-    theme: themeOverrides,
-    defaultLines = 1,
-    styleAdapter,
-    resolveClassName,
-    renderShimmer,
-    boneComponent,
-    ariaLabel = 'Loading content',
-    children,
-  }: NativeAutoSkeletonProps) {
+  function AutoSkeleton(props: NativeAutoSkeletonProps) {
+    const {
+      loading: requestedLoading,
+      delay = 0,
+      minDuration = 0,
+      animation: requestedAnimation = 'pulse',
+      colorScheme: requestedColorScheme = 'light',
+      theme: themeOverrides,
+      defaultLines = 1,
+      styleAdapter,
+      resolveClassName,
+      renderShimmer,
+      boneComponent,
+      ariaLabel = 'Loading content',
+      children,
+    } = useWithDefaults(props);
     const timing = useSkeletonTiming(requestedLoading, delay, minDuration);
     const loading = timing.active;
     const insideLoading = useSkeletonLoading();
