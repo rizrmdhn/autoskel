@@ -6,9 +6,17 @@ import { useNativeRuntime } from './runtimeContext.js';
 
 /** Everything inside renders as if nothing is loading. */
 export function KeptContent({ children }: { children?: ReactNode }) {
-  const config = useSkeleton();
   const { onDraw } = useNativeRuntime();
   useEffect(() => onDraw?.(), [onDraw]);
+  return <IdleContent>{children}</IdleContent>;
+}
+
+/**
+ * `KeptContent` that does not count as drawn. Also for custom bones: with the Babel plugin their
+ * plain components are `Skel` components, which would draw a custom bone again, without end.
+ */
+export function IdleContent({ children }: { children?: ReactNode }) {
+  const config = useSkeleton();
   const idleConfig = useMemo(() => ({ ...config, loading: false }), [config]);
   return <SkeletonProvider value={idleConfig}>{children}</SkeletonProvider>;
 }
