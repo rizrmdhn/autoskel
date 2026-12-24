@@ -3,7 +3,7 @@ import { AutoSkeleton } from '@rizrmdhn/autoskel-native/react-native';
 import type { DemoProps } from './types';
 
 /** Plain `StyleSheet` components. AutoSkeleton transforms the tree directly. */
-export function StyleSheetDemo({ loading, animation, dark }: DemoProps) {
+export function StyleSheetDemo({ loading, dark }: DemoProps) {
   const text = { color: dark ? '#f8fafc' : '#0f172a' };
   const muted = { color: dark ? '#94a3b8' : '#64748b' };
   const surface = {
@@ -12,11 +12,7 @@ export function StyleSheetDemo({ loading, animation, dark }: DemoProps) {
   };
 
   return (
-    <AutoSkeleton
-      loading={loading}
-      animation={animation}
-      colorScheme={dark ? 'dark' : 'light'}
-    >
+    <AutoSkeleton loading={loading}>
       <View style={[styles.card, surface]}>
         <View style={styles.row}>
           <Image source={require('../assets/avatar.png')} style={styles.avatar} />

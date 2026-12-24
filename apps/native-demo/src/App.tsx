@@ -1,4 +1,4 @@
-import type { SkeletonAnimation } from '@rizrmdhn/autoskel-native/react-native';
+import { AutoSkeletonDefaults, type SkeletonAnimation } from '@rizrmdhn/autoskel-native/react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
@@ -53,7 +53,7 @@ function Demo() {
   const insets = useSafeAreaInsets();
   const { theme } = useUniwind();
   const dark = theme === 'dark';
-  const demoProps = { loading, animation, dark, customBones };
+  const demoProps = { loading, dark, customBones };
 
   return (
     <View className="flex-1 bg-slate-50 dark:bg-slate-950">
@@ -95,12 +95,18 @@ function Demo() {
         showsVerticalScrollIndicator={Platform.OS !== 'web'}
         contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 16 }}
       >
-        <SectionTitle>StyleSheet</SectionTitle>
-        <StyleSheetDemo {...demoProps} />
-        <SectionTitle>Plain components</SectionTitle>
-        <PlainDemo {...demoProps} />
-        <SectionTitle>Uniwind and Skel components</SectionTitle>
-        <UniwindDemo {...demoProps} />
+        <AutoSkeletonDefaults
+          animation={animation}
+          colorScheme={dark ? 'dark' : 'light'}
+          fadeDuration={250}
+        >
+          <SectionTitle>StyleSheet</SectionTitle>
+          <StyleSheetDemo {...demoProps} />
+          <SectionTitle>Plain components</SectionTitle>
+          <PlainDemo {...demoProps} />
+          <SectionTitle>Uniwind and Skel components</SectionTitle>
+          <UniwindDemo {...demoProps} />
+        </AutoSkeletonDefaults>
       </ScrollView>
     </View>
   );

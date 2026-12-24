@@ -15,6 +15,7 @@ import {
 import { createSkeletonBone } from './bone.js';
 import { createDarkModeHook } from './colorScheme.js';
 import { useWithDefaults } from './defaults.js';
+import { createFadeLayer, type FadingBones } from './fade.js';
 import { createSkelBindings } from './primitives.js';
 import { createReduceMotionHook } from './reduceMotion.js';
 import { NativeRuntimeProvider, useNativeRuntime, type NativeRuntimeValue } from './runtimeContext.js';
@@ -34,6 +35,11 @@ export interface NativeAutoSkeletonProps {
   delay?: number;
   /** Milliseconds a skeleton stays once drawn, so it does not flash. @default 0 */
   minDuration?: number;
+  /**
+   * Milliseconds the bones take to fade out over the content. Needs React Native 0.82 or newer.
+   * @default 0
+   */
+  fadeDuration?: number;
   /**
    * `shimmer` also fades unless you pass `renderShimmer`. Becomes `none` when Reduce Motion is on.
    * @default 'pulse'
@@ -101,6 +107,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
   const SkeletonBone = createSkeletonBone(rn);
   const measured = createMeasuredComponents(rn, SkeletonBone);
   const { transformNativeTree } = createTreeTransformer(rn, SkeletonBone, measured);
+  const FadeLayer = createFadeLayer(rn, SkeletonBone);
   const { Skel, replacements } = createSkelBindings(rn, SkeletonBone, measured);
 
   function AutoSkeleton(props: NativeAutoSkeletonProps) {
@@ -108,6 +115,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
       loading: requestedLoading,
       delay = 0,
       minDuration = 0,
+      fadeDuration: requestedFadeDuration = 0,
       animation: requestedAnimation = 'pulse',
       colorScheme: requestedColorScheme = 'light',
       theme: themeOverrides,
@@ -119,8 +127,12 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
       ariaLabel = 'Loading content',
       children,
     } = useWithDefaults(props);
-    const timing = useSkeletonTiming(requestedLoading, delay, minDuration);
-    const loading = timing.active;
+    const reduceMotion = useReduceMotion();
+    const fadeDuration = reduceMotion ? 0 : requestedFadeDuration;
+    const canFade = fadeDuration > 0;
+    const timing = useSkeletonTiming(requestedLoading, delay, minDuration, fadeDuration);
+    const { active: loading, fading } = timing;
+    const [fadingBones] = useState<FadingBones>(() => new Map());
     const insideLoading = useSkeletonLoading();
     const { waiting: isOuterWaiting = false, onDraw: onOuterDraw } = useNativeRuntime();
     const outerWaiting = isOuterWaiting && insideLoading;
@@ -137,7 +149,6 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
       return watchForEmptySkeleton({ platform: 'native', isEmpty: () => !hasDrawnRef.current });
     }, [loading]);
 
-    const reduceMotion = useReduceMotion();
     const isDarkMode = useDarkMode();
     const autoColorScheme = isDarkMode ? 'dark' : 'light';
     const colorScheme = requestedColorScheme === 'auto' ? autoColorScheme : requestedColorScheme;
@@ -182,7 +193,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
     // Single shared Animated.Value + loop for all descendant bones (zero per-bone loop overhead).
     const [sharedOpacity] = useState(() => new rn.Animated.Value(1));
     const shouldAnimate =
-      loading && !waiting && animation !== 'none' && !renderShimmer && !boneComponent;
+      (loading || fading) && !waiting && animation !== 'none' && !renderShimmer && !boneComponent;
 
     useEffect(() => {
       if (!shouldAnimate) return;
@@ -221,9 +232,20 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
         boneComponent,
         sharedOpacity,
         waiting,
+        fadingBones: canFade ? fadingBones : undefined,
         onDraw,
       }),
-      [StyleResolver, resolveClassName, renderShimmer, boneComponent, sharedOpacity, waiting, onDraw],
+      [
+        StyleResolver,
+        resolveClassName,
+        renderShimmer,
+        boneComponent,
+        sharedOpacity,
+        waiting,
+        canFade,
+        fadingBones,
+        onDraw,
+      ],
     );
 
     const content = useMemo(
@@ -246,6 +268,9 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
             />
           )}
           {content}
+          {canFade && (
+            <FadeLayer loading={loading} fading={fading} duration={fadeDuration} bones={fadingBones} />
+          )}
         </NativeRuntimeProvider>
       </SkeletonProvider>
     );
