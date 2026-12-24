@@ -42,4 +42,21 @@ For React Native, see [React Native](/docs/api/react-native).
 | `borderRadius` | `number` | Corner radius in pixels, for elements without their own |
 | `animationDurationMs` | `number` | Length of one animation cycle in milliseconds |
 
+### Default values
+
+`colorScheme` picks the light or dark preset, and `theme` replaces single values in it:
+
+| Name | Light | Dark | `SHADCN_THEME` |
+| --- | --- | --- | --- |
+| `baseColor` | `#e2e8f0` | `#334155` | `--muted` |
+| `highlightColor` | `#f8fafc` | `#475569` | `--muted` mixed with 14% `--foreground` |
+| `cardBackgroundColor` | The card's own | The card's own | The card's own |
+| `cardBorderColor` | The card's own | The card's own | The card's own |
+| `borderRadius` | `8` | `8` | `8` |
+| `animationDurationMs` | `1400` | `1400` | `1400` |
+
+To start from a preset, import it: `DEFAULT_LIGHT_THEME`, `DEFAULT_DARK_THEME` or `SHADCN_THEME`.
+
+### Colored cards
+
 Cards, headers and footers keep their own background and border colors while loading, including gradients. On colored cards, bones are tinted with the card's text color. Set `baseColor` to use your own color everywhere.
