@@ -1,7 +1,8 @@
 'use client';
 
 import { Component, useEffect, useState, type ComponentType, type ReactNode } from 'react';
-import type { SkeletonBoneRole } from '@rizrmdhn/autoskel-core';
+import type { ParsedColor, SkeletonBoneRole } from '@rizrmdhn/autoskel-core';
+import { SurfaceContext } from './surface.js';
 import type { RNPrimitives, RNStyle, ShimmerRenderer } from './types.js';
 
 interface Rect {
@@ -23,6 +24,8 @@ export interface FadingBone {
   role: SkeletonBoneRole;
   borderRadius: number;
   renderShimmer?: ShimmerRenderer;
+  /** From `SurfaceContext`, because the copy is drawn outside the card. */
+  surfaceColor: ParsedColor | null;
   /** Drawn by `renderShimmer`, which takes no ref, so the node is an empty view in front of it. */
   isMarker: boolean;
 }
@@ -158,8 +161,10 @@ export function createFadeLayer(
         <rn.View ref={this.setLayer} pointerEvents="none" aria-hidden={true} style={LAYER_STYLE}>
           {fading && copies.length > 0 && (
             <FadeOut duration={duration}>
-              {copies.map(({ x, y, ...bone }, index) => (
-                <SkeletonBone key={index} {...bone} style={{ position: 'absolute', left: x, top: y }} />
+              {copies.map(({ x, y, surfaceColor, ...bone }, index) => (
+                <SurfaceContext.Provider key={index} value={surfaceColor}>
+                  <SkeletonBone {...bone} style={{ position: 'absolute', left: x, top: y }} />
+                </SurfaceContext.Provider>
               ))}
             </FadeOut>
           )}

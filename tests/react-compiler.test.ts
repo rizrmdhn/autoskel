@@ -31,10 +31,11 @@ const EXPECTED_COMPILED_FUNCTIONS: Record<string, string[]> = {
     'SkeletonOverlay',
   ],
   'packages/native/src/AutoSkeleton.tsx': ['AutoSkeleton'],
+  'packages/core/src/remember.ts': ['useRememberedCount'],
   'packages/native/src/bone.tsx': [
     'SkeletonBone',
     'BoneSurface',
-    'StandaloneAnimatedBone',
+    'ShimmerBone', 'StandalonePulseBone', 'StandaloneShimmerBone',
   ],
   'packages/native/src/measured.tsx': [
     'MeasuredTextBone',
@@ -42,6 +43,8 @@ const EXPECTED_COMPILED_FUNCTIONS: Record<string, string[]> = {
     'MeasuredBlockBone',
   ],
   'packages/native/src/pulse.ts': ['usePulse'],
+  'packages/native/src/shimmer.tsx': ['useSweep', 'Highlight', 'useBoneWidth'],
+  'packages/native/src/surface.tsx': ['Surface', 'useBoneTheme'],
   'packages/native/src/resolved.tsx': [
     'ResolvedStyle',
     'ResolvedBone',

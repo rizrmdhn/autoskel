@@ -28,5 +28,6 @@ export {
   synthesizeTextLines,
 } from './classify.js';
 
+export { blend, isColoredSurface, looksAlike, parseColor, type ParsedColor } from './color.js';
 export { mergeTheme } from './defaults.js';
-export { watchForEmptySkeleton, type EmptySkeletonCheck } from './dev.js';
+export { watchSkeleton, type SkeletonWatch } from './dev.js';

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Uniwind, useUniwind } from 'uniwind';
+import { ListDemo } from './ListDemo';
 import { PackagesDemo } from './PackagesDemo';
 import { PlainDemo } from './PlainDemo';
 import { StyleSheetDemo } from './StyleSheetDemo';
@@ -11,6 +12,7 @@ import { UniwindDemo } from './UniwindDemo';
 
 const ANIMATIONS: ReadonlyArray<{ id: SkeletonAnimation; label: string }> = [
   { id: 'pulse', label: 'Pulse' },
+  { id: 'shimmer', label: 'Shimmer' },
   { id: 'none', label: 'Static' },
 ];
 
@@ -107,6 +109,8 @@ function Demo() {
           <PlainDemo {...demoProps} />
           <SectionTitle>Other packages</SectionTitle>
           <PackagesDemo {...demoProps} />
+          <SectionTitle>FlashList</SectionTitle>
+          <ListDemo {...demoProps} />
           <SectionTitle>Uniwind and Skel components</SectionTitle>
           <UniwindDemo {...demoProps} />
         </AutoSkeletonDefaults>

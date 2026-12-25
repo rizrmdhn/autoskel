@@ -35,3 +35,23 @@ appId: com.rizrmdhn.autoskel.demo
 - tapOn: Loading
 - assertVisible: 2,480 points
 - takeScreenshot: 7-dark-content
+
+# A list, with the moving highlight. The swipes start beside it, so they scroll the page,
+# and are slow, so that the page does not keep moving past it.
+- tapOn: Shimmer
+- tapOn: Loading
+- repeat:
+    times: 8
+    while:
+      notVisible: Uniwind and Skel components
+    commands:
+      - swipe:
+          start: 2%, 80%
+          end: 2%, 50%
+          duration: 1500
+- assertVisible: Latest orders
+- assertNotVisible: Maya Putri
+- takeScreenshot: 8-list-loading
+- tapOn: Loading
+- assertVisible: Maya Putri
+- takeScreenshot: 9-list-content

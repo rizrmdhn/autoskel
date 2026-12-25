@@ -4,6 +4,29 @@ import { SkeletonPlaceholder, SkeletonRepeat } from '@rizrmdhn/autoskel-core';
 declare const process: { env: { NODE_ENV?: string } };
 
 const warned = new WeakSet<Element>();
+let checkedStyles = false;
+
+/**
+ * Warns when the page came with a skeleton from the server, but without `SKELETON_CSS`. Call it
+ * while the first skeleton renders: until then, every skeleton on the page is from the server.
+ */
+export function warnAboutMissingStyles(): void {
+  try {
+    if (process.env.NODE_ENV === 'development') {
+      if (checkedStyles || typeof document === 'undefined') return;
+      checkedStyles = true;
+      const element = document.querySelector('.autoskel-content-hidden');
+      // The inline style hides it, and `SKELETON_CSS` makes it visible again.
+      if (!element || getComputedStyle(element).opacity !== '0') return;
+      console.warn(
+        '[autoskel] The server sent a skeleton without its styles, so it is not visible until JavaScript runs. Add SKELETON_CSS to the root layout. See https://autoskel.rizrmdhn.com/docs/guides/ssr',
+        element,
+      );
+    }
+  } catch {
+    // No bundler.
+  }
+}
 
 /**
  * Warns about `SkeletonRepeat` and `SkeletonPlaceholder` in kept content, where visitors would see

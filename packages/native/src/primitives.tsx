@@ -11,6 +11,7 @@ import {
 } from './measured.js';
 import { createResolvedBones, hasCardStyle } from './resolved.js';
 import { useNativeRuntime } from './runtimeContext.js';
+import { Surface } from './surface.js';
 import type { RegisteredComponents, WithSkeletonRole } from './transform.js';
 import {
   getComponentLabel,
@@ -128,12 +129,14 @@ export function createSkelBindings(
             const isCard = skeletonRole === 'card' || hasCardStyle(resolved);
             if (isEmpty && isCard) return bone;
             return (
-              <rn.View
-                {...plainProps}
-                {...UNLABELLED_PROPS}
-                pointerEvents={containsKept(plainProps.children) ? 'box-none' : 'none'}
-                data-skeleton-role={isCard ? 'card' : undefined}
-              />
+              <Surface style={resolved}>
+                <rn.View
+                  {...plainProps}
+                  {...UNLABELLED_PROPS}
+                  pointerEvents={containsKept(plainProps.children) ? 'box-none' : 'none'}
+                  data-skeleton-role={isCard ? 'card' : undefined}
+                />
+              </Surface>
             );
           }}
         </ResolvedStyle>
@@ -205,14 +208,20 @@ export function createSkelBindings(
 
   function createSkelCard(name: string, CardComponent: AnyComponent) {
     function SkelCardLoading(props: SkelPrimitiveExtraProps) {
-      const { plainProps } = splitProps(props);
+      const { plainProps, boneProps } = splitProps(props);
       return (
-        <CardComponent
-          {...plainProps}
-          {...UNLABELLED_PROPS}
-          pointerEvents={containsKept(plainProps.children) ? 'box-none' : 'none'}
-          data-skeleton-role="card"
-        />
+        <ResolvedStyle {...boneProps}>
+          {(resolved) => (
+            <Surface style={resolved} gradient={plainProps.colors}>
+              <CardComponent
+                {...plainProps}
+                {...UNLABELLED_PROPS}
+                pointerEvents={containsKept(plainProps.children) ? 'box-none' : 'none'}
+                data-skeleton-role="card"
+              />
+            </Surface>
+          )}
+        </ResolvedStyle>
       );
     }
 

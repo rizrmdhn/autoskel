@@ -40,7 +40,14 @@ export interface RNAppearance {
   addChangeListener: (listener: () => void) => { remove: () => void } | undefined;
 }
 
+export interface RNPlatform {
+  OS: string;
+  constants?: { reactNativeVersion?: { major: number; minor: number } };
+}
+
 export interface RNPrimitives {
+  /** Used to find out if `shimmer` can draw a gradient. Without it, `shimmer` fades. */
+  Platform?: RNPlatform;
   /** Used by `colorScheme="auto"`. */
   Appearance?: RNAppearance;
   /** Used to stop the built-in animation when Reduce Motion is on. */

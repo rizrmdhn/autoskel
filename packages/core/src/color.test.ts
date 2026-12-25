@@ -4,6 +4,8 @@ import { blend, isColoredSurface, looksAlike, parseColor } from './color.js';
 describe('color', () => {
   it('reads the same gray from every computed format', () => {
     for (const color of [
+      '#f5f5f5',
+      '#F5F5F580',
       'rgb(245, 245, 245)',
       'color(srgb 0.9608 0.9608 0.9608)',
       'oklab(0.97 0 0)',
@@ -14,7 +16,9 @@ describe('color', () => {
       expect(parseColor(color)?.[0], color).toBeCloseTo(0.97, 2);
     }
     expect(parseColor('rgba(0, 0, 0, 0.5)')?.[3]).toBe(0.5);
+    expect(parseColor('#0008')?.[3]).toBeCloseTo(0.53, 2);
     expect(parseColor('var(--muted)')).toBeNull();
+    expect(parseColor('#12345')).toBeNull();
     expect(parseColor(undefined)).toBeNull();
   });
 

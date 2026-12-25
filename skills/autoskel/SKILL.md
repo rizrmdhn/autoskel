@@ -47,7 +47,7 @@ export function ProductList() {
 ```
 
 - **One object**: `const user = data ?? sampleUser;`
-- **A list**: `SkeletonRepeat`, as above. If the array can be `undefined`, pass a function: `{() => items.map(...)}`.
+- **A list**: `SkeletonRepeat`, as above. If the array can be `undefined`, pass a function: `{() => items.map(...)}`. If the number of items varies, add `remember="unique-list-name"` to draw as many as last time, with `count` as the maximum.
 - **A long list**: repeat about one screen of samples, not hundreds. With TanStack Virtual, set `count: isPending ? 10 : items.length`, render `items[row.index] ?? sampleItem`, skip `SkeletonRepeat`, and put `AutoSkeleton` inside the scroll container.
 - **Loading flag**: use "no data yet" (`isPending`), not "fetching" (`isFetching`). On a refetch, keep showing the old data.
 - **Only `loading` is required.** Do not add `theme`, `animation`, `colorScheme`, `delay`, `minDuration` or `fadeDuration` unless asked. Without shadcn/ui, a page with a dark mode needs `colorScheme="auto"` and `color-scheme` in its CSS (`:root { color-scheme: light dark; }`, or per theme class). An always dark page needs `colorScheme="dark"`. To use the same props everywhere, set them once on `<AutoSkeletonDefaults>` at the root of the app instead of repeating them.
@@ -179,6 +179,8 @@ function BalanceCard({ balance }: { balance: string }) {
 ```
 
 Components from other packages need `withSkeleton(Component, role)`, called once at the top level of a file: `export const SkelImage = withSkeleton(Image, 'media')`. Roles: `media` for images and videos, `block` for icons and charts, `circle` for avatars, `card` for containers such as `LinearGradient`. With the Babel plugin, import that file in the app's entry file and keep using the plain components.
+
+For `FlatList` or `FlashList`, put `AutoSkeleton` around the list, pass `data={items ?? sampleItems}`, and use `Skel` in `renderItem`, headers and footers.
 
 With NativeWind 5, use `createNativeWindAdapter(useCssElement)` instead of the Uniwind adapter, with `useCssElement` from `nativewind`.
 

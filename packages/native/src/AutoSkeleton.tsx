@@ -7,7 +7,7 @@ import {
   useSkeletonLoading,
   useSkeletonTiming,
   useStableTheme,
-  watchForEmptySkeleton,
+  watchSkeleton,
   type SkeletonAnimation,
   type SkeletonColorScheme,
   type SkeletonConfig,
@@ -16,12 +16,14 @@ import {
 import { createSkeletonBone } from './bone.js';
 import { createDarkModeHook } from './colorScheme.js';
 import { useWithDefaults } from './defaults.js';
+import { findEmptyList } from './dev.js';
 import { createFadeLayer, type FadingBones } from './fade.js';
 import { createMeasuredComponents } from './measured.js';
 import { createSkelBindings } from './primitives.js';
 import { createPulseHook } from './pulse.js';
 import { createReduceMotionHook } from './reduceMotion.js';
 import { NativeRuntimeProvider, useNativeRuntime, type NativeRuntimeValue } from './runtimeContext.js';
+import { createShimmer } from './shimmer.js';
 import { createTreeTransformer } from './transform.js';
 import type {
   BoneComponent,
@@ -44,7 +46,8 @@ export interface NativeAutoSkeletonProps {
    */
   fadeDuration?: number;
   /**
-   * `shimmer` also fades unless you pass `renderShimmer`. Becomes `none` when Reduce Motion is on.
+   * `shimmer` needs React Native 0.76 or newer with the New Architecture, and fades otherwise.
+   * Becomes `none` when Reduce Motion is on.
    * @default 'pulse'
    */
   animation?: SkeletonAnimation;
@@ -110,6 +113,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
   const useReduceMotion = createReduceMotionHook(rn);
   const useDarkMode = createDarkModeHook(rn);
   const usePulse = createPulseHook(rn);
+  const { isSupported: canShimmer, useSweep } = createShimmer(rn);
   const SkeletonBone = createSkeletonBone(rn);
   const measured = createMeasuredComponents(rn, SkeletonBone);
   const FadeLayer = createFadeLayer(rn, SkeletonBone);
@@ -145,6 +149,10 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
     const waiting = timing.waiting || outerWaiting;
 
     const hasDrawnRef = useRef(false);
+    const childrenRef = useRef(children);
+    useEffect(() => {
+      if (loading) childrenRef.current = children;
+    });
     const onDraw = useCallback(() => {
       hasDrawnRef.current = true;
       onOuterDraw?.();
@@ -152,7 +160,11 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
     // Runs after the effects of the bones, so they have reported by now.
     useEffect(() => {
       if (!loading) return;
-      return watchForEmptySkeleton({ platform: 'native', isEmpty: () => !hasDrawnRef.current });
+      return watchSkeleton({
+        platform: 'native',
+        isEmpty: () => !hasDrawnRef.current,
+        findCause: () => findEmptyList(childrenRef.current),
+      });
     }, [loading]);
 
     const isDarkMode = useDarkMode();
@@ -179,9 +191,14 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
     // One animation for all bones inside, instead of one for each.
     const shouldAnimate =
       (loading || fading) && !waiting && animation !== 'none' && !renderShimmer && !boneComponent;
-    const sharedOpacity = usePulse(shouldAnimate, resolvedTheme.animationDurationMs);
+    const isShimmer = canShimmer && animation === 'shimmer';
+    const { animationDurationMs } = resolvedTheme;
+    const sharedOpacity = usePulse(shouldAnimate && !isShimmer, animationDurationMs);
+    const progress = useSweep(shouldAnimate && isShimmer, animationDurationMs);
+    const sharedProgress = isShimmer ? progress : undefined;
 
     const StyleResolver = styleAdapter?.StyleResolver;
+    const keepBoneColor = themeOverrides.baseColor !== undefined;
     const runtimeValue = useMemo<NativeRuntimeValue>(
       () => ({
         StyleResolver,
@@ -189,6 +206,8 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
         renderShimmer,
         boneComponent,
         sharedOpacity,
+        sharedProgress,
+        keepBoneColor,
         waiting,
         fadingBones: canFade ? fadingBones : undefined,
         onDraw,
@@ -199,6 +218,8 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
         renderShimmer,
         boneComponent,
         sharedOpacity,
+        sharedProgress,
+        keepBoneColor,
         waiting,
         canFade,
         fadingBones,

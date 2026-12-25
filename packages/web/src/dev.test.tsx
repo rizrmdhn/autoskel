@@ -113,6 +113,70 @@ describe('nothing drawn', () => {
   });
 });
 
+describe('a skeleton that stays', () => {
+  // Far apart, because a page only warns once in 30 seconds.
+  it('warns once for the whole page after 30 seconds', () => {
+    vi.setSystemTime('2030-01-01');
+    render(<>{ui(true, <p>A</p>)}{ui(true, <p>B</p>)}</>);
+    vi.advanceTimersByTime(29_999);
+    expect(messages()).toEqual([]);
+    vi.advanceTimersByTime(60_000);
+    expect(messages()).toEqual([expect.stringContaining('Still loading after 30 seconds')]);
+    expect(messages()[0]).toContain('set `loading` to `false` on errors');
+  });
+
+  it('does not warn when loading ended, or while hidden with CSS', () => {
+    vi.setSystemTime('2031-01-01');
+    const { rerender } = render(ui(true, <p>A</p>));
+    vi.advanceTimersByTime(20_000);
+    rerender(ui(false, <p>A</p>));
+    isRendered = false;
+    render(ui(true, <p>B</p>));
+    vi.advanceTimersByTime(60_000);
+    expect(messages()).toEqual([]);
+  });
+
+  it('works with createSkeleton', () => {
+    vi.setSystemTime('2032-01-01');
+    const host = document.body.appendChild(document.createElement('div'));
+    host.innerHTML = '<p>Name</p>';
+    const skeleton = createSkeleton(host);
+    skeleton.start();
+    vi.advanceTimersByTime(30_000);
+    expect(messages()).toEqual([expect.stringContaining('call stop() on errors')]);
+    skeleton.stop();
+  });
+});
+
+describe('missing styles', () => {
+  // Checked once per page, so every test starts with a new copy of the package.
+  const mount = async (serverHTML: string) => {
+    vi.resetModules();
+    document.head.innerHTML = '';
+    document.body.insertAdjacentHTML('beforeend', serverHTML);
+    const { createElement } = await import('react');
+    const { render } = await import('@testing-library/react');
+    const web = await import('./index.js');
+    const card = createElement(web.AutoSkeleton, { loading: true, children: 'Name' });
+    const unmounts = [render(card), render(card)];
+    unmounts.forEach(({ unmount }) => unmount());
+    return web;
+  };
+  const skeleton = '<div class="autoskel-content-hidden" style="opacity: 0">Name</div>';
+
+  it('warns once when the server sent a skeleton without them', async () => {
+    await mount(skeleton);
+    expect(messages()).toEqual([expect.stringContaining('Add SKELETON_CSS to the root layout')]);
+    expect((warn.mock.calls[0]![1] as Element).textContent).toBe('Name');
+  });
+
+  it('does not warn with the styles, or without a skeleton from the server', async () => {
+    await mount('<style>.autoskel-content-hidden { opacity: 1 !important }</style>' + skeleton);
+    await mount('');
+    expect(messages()).toEqual([]);
+  });
+});
+
 describe('placeholders in kept content', () => {
   const repeat = <SkeletonRepeat count={2} template={<li>Sample</li>} />;
 

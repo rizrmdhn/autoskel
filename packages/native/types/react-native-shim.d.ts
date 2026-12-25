@@ -4,6 +4,7 @@ declare module 'react-native' {
   export const View: unknown;
   export const Text: unknown;
   export const Image: unknown;
+  export const Platform: unknown;
   export const Pressable: unknown;
   export const TouchableOpacity: unknown;
   export const TextInput: unknown;
