@@ -5,9 +5,9 @@ description: What changed in each version of autoskel.
 
 `@rizrmdhn/autoskel-core`, `-web` and `-native` always share one version. Every commit is listed on [GitHub Releases](https://github.com/rizrmdhn/autoskel/releases).
 
-## Unreleased
+## 0.12.0 [#v0-12-0]
 
-On `main`, but not on npm yet.
+December 25, 2026
 
 - **Web:** added a `v-skeleton` directive for Vue and a `skeleton` attachment for Svelte. React is not needed. See [Vue and Svelte](/docs/guides/vue-and-svelte).
 - **Web:** `createSkeleton` keeps working when the page replaces the whole `class` of the element while loading.
@@ -15,6 +15,7 @@ On `main`, but not on npm yet.
 - **React Native:** added `createNativeWindAdapter` for NativeWind 5, which is still a release candidate. See [With NativeWind](/docs/api/react-native#with-nativewind).
 - **React Native:** the [Babel plugin](/docs/api/react-native#without-skel) is no longer experimental. It is tested in release builds on Android and iOS.
 - **React Native:** the Babel plugin now stops the build when another package, such as NativeWind, already has its own JSX runtime. Before, it silently removed the styles of that package. The docs now say how to use [NativeWind 4](/docs/api/react-native#with-nativewind).
+- **React Native:** the Babel plugin warns during development when React is older than 19, because `ref` does not work there.
 
 ## 0.11.0 [#v0-11-0]
 
