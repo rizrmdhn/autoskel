@@ -2,6 +2,13 @@
 
 const SOURCE = '@rizrmdhn/autoskel-native/jsx';
 const PRAGMA = /@jsx(ImportSource|Runtime)?\s/;
+const DOCS = 'https://autoskel.rizrmdhn.com/docs/api/react-native#without-skel';
+
+/** The JSX runtime of another package, such as NativeWind. Replacing it would remove its styles. */
+function findOtherSource(plugins = []) {
+  const sources = plugins.map(({ options }) => options?.importSource);
+  return sources.find((source) => source && source !== 'react' && source !== SOURCE);
+}
 
 /**
  * Compiles the JSX of your app with autoskel's JSX runtime, by adding a `@jsxImportSource` comment
@@ -17,6 +24,13 @@ module.exports = function autoskelBabelPlugin() {
       if (!filename || /[\\/]node_modules[\\/]/.test(filename)) return;
       const comments = (file.ast.comments ??= []);
       if (comments.some(({ value }) => PRAGMA.test(`${value} `))) return;
+      const other = findOtherSource(file.opts.plugins);
+      if (other) {
+        throw new Error(
+          `[autoskel] Your JSX is already compiled for "${other}", and a file can only use one JSX runtime. ` +
+            `Remove "@rizrmdhn/autoskel-native/babel" from your Babel config and use the Skel components instead. See ${DOCS}`,
+        );
+      }
       comments.push({ type: 'CommentBlock', value: `* @jsxImportSource ${SOURCE} ` });
     },
   };

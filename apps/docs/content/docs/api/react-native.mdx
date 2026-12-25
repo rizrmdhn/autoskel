@@ -169,10 +169,6 @@ Call it at the top level of a file, not inside a component.
 
 ## Without Skel
 
-<Callout type="warn" title="Experimental">
-  This may change in a minor version.
-</Callout>
-
 With the Babel plugin, your own components can keep using `View`, `Text`, `Image`, `Pressable`, `TouchableOpacity` and `TextInput` from `react-native`. It compiles the JSX of your app, but not of `node_modules`, so that these become their `Skel` versions. Your imports stay the same.
 
 If you have no `babel.config.js`, create one with `npx expo customize babel.config.js`. Then add the plugin:
@@ -198,11 +194,11 @@ To try it in one file only, put this comment at the top instead of adding the pl
 
 Good to know:
 
-- **React 19 is required**, which means React Native 0.78 or newer. In older versions, `ref` does not reach the component.
+- **React 19 is required**, which means React Native 0.78 or newer. In older versions, `ref` does not reach the component, and autoskel warns about it during development.
 - **Components from other packages** do not change, such as `expo-image` and icons, until you add them with [`withSkeleton`](#components-from-other-packages).
 - **An empty `View`** without a background or border stays empty space. Add `skeletonRole="block"` to draw a bone.
 - **Checks like `child.type === Text`** in your code no longer match.
-- **NativeWind** has its own JSX runtime, and a file can only use one. Keep using `Skel` there. Uniwind works.
+- **NativeWind 4** has its own JSX runtime, and a file can only use one. The plugin then stops the build with a message, so leave it out and use `Skel`. NativeWind 5 is not tested yet. Uniwind works.
 
 ## SkeletonBone
 

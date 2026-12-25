@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import path from 'node:path';
 import { transformSync } from '@babel/core';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -93,6 +94,22 @@ describe('JSX runtime', () => {
   });
 });
 
+describe('React version', () => {
+  it.each([
+    ['18.3.1', 1],
+    ['19.0.0', 0],
+  ])('%s warns %i times', async (version, times) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.resetModules();
+    vi.doMock('react', async (original) => ({ ...(await original<object>()), version }));
+    await import('./replace.js');
+    expect(warn).toHaveBeenCalledTimes(times);
+    if (times) expect(warn.mock.lastCall![0]).toContain('needs React 19, but this app uses 18.3.1');
+    vi.doUnmock('react');
+    warn.mockRestore();
+  });
+});
+
 describe('Babel plugin', () => {
   const plugin = createRequire(import.meta.url)('../../babel.cjs');
   const jsxPlugin = createRequire(import.meta.url).resolve('@babel/plugin-transform-react-jsx', {
@@ -113,6 +130,38 @@ describe('Babel plugin', () => {
     for (const file of ['/app/node_modules/react-native/View.js', 'C:\\app\\node_modules\\react-native\\View.js']) {
       expect(compile('export const a = <View />;', file)).toContain('from "react/jsx-runtime"');
     }
+  });
+
+  describe('with babel-preset-expo', () => {
+    const fromDemo = createRequire(path.resolve('apps/native-demo/package.json'));
+    const compileWithExpo = (caller: object = {}, options: object = {}, comment = '') =>
+      transformSync(
+        `${comment}import { View } from 'react-native'; export const A = (p) => <View {...p}><View key="a" /></View>;`,
+        {
+          filename: '/app/src/Card.tsx',
+          babelrc: false,
+          configFile: false,
+          presets: [[fromDemo.resolve('babel-preset-expo'), options]],
+          plugins: [plugin],
+          caller: { name: 'metro', bundler: 'metro', platform: 'ios', ...caller } as never,
+        },
+      )!.code!;
+
+    it.each([
+      ['a release build', {}],
+      ['development', { isDev: true }],
+      ['React Compiler', { supportsReactCompiler: true }],
+    ])('uses the runtime in %s', (_name, caller) => {
+      const code = compileWithExpo(caller);
+      expect(code).toMatch(/require\("@rizrmdhn\/autoskel-native\/jsx\/jsx(-dev)?-runtime"\)/);
+      expect(code).not.toContain('"react/jsx');
+    });
+
+    it('explains that NativeWind needs its own runtime', () => {
+      const nativewind = { jsxImportSource: 'nativewind' };
+      expect(() => compileWithExpo({}, nativewind)).toThrow('already compiled for "nativewind"');
+      expect(compileWithExpo({}, nativewind, '/** @jsxImportSource react */ ')).toContain('"react/jsx-runtime"');
+    });
   });
 
   it('respects a comment in the file', () => {

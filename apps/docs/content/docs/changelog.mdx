@@ -12,6 +12,8 @@ On `main`, but not on npm yet.
 - **Web:** added a `v-skeleton` directive for Vue and a `skeleton` attachment for Svelte. React is not needed. See [Vue and Svelte](/docs/guides/vue-and-svelte).
 - **Web:** `createSkeleton` keeps working when the page replaces the whole `class` of the element while loading.
 - **React Native:** added `withSkeleton`, for components from other packages such as `expo-image`, icons and gradients. See [Components from other packages](/docs/api/react-native#components-from-other-packages).
+- **React Native:** the [Babel plugin](/docs/api/react-native#without-skel) is no longer experimental. It is tested in release builds on Android and iOS.
+- **React Native:** the Babel plugin now stops the build when another package, such as NativeWind, already has its own JSX runtime. Before, it silently removed the styles of that package.
 
 ## 0.11.0 [#v0-11-0]
 

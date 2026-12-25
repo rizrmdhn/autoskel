@@ -135,7 +135,7 @@ React Native has no DOM or `getComputedStyle()`, so `@rizrmdhn/autoskel-native` 
 
 ## 7. Phase 2 Roadmap
 
-1. **Optional Babel Plugin (RN Zero-Config)**: available as experimental. `@rizrmdhn/autoskel-native/babel` marks app files with `@jsxImportSource`, and the runtime in `packages/native/src/jsx` swaps `View`/`Text`/`Image` and controls for `Skel.*` when elements are created. `node_modules` is left alone, because React Native ships JSX itself.
+1. **Optional Babel Plugin (RN Zero-Config)**: `@rizrmdhn/autoskel-native/babel` marks app files with `@jsxImportSource`, and the runtime in `packages/native/src/jsx` swaps `View`/`Text`/`Image` and controls for `Skel.*` when elements are created. `node_modules` is left alone, because React Native ships JSX itself.
 2. **Dev-Time Layout Snapshot Generator**: record layout and breakpoint blueprints (JSON) in dev mode when data is present, then replay them in production loading states even when initial data is `null`.
 3. **GPU Shimmer Plugin for RN**: official `@rizrmdhn/autoskel-native-reanimated` adapter built on `react-native-reanimated` + `react-native-linear-gradient` for 60/120fps shimmer.
 4. **Auto-Skip & Heuristic Presets**: curated detection presets for popular UI kits (shadcn/ui, Radix, MUI, React Native Paper) and small decorative SVG icons.
