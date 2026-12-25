@@ -1,6 +1,6 @@
 {
   "name": "@rizrmdhn/autoskel-core",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "description": "Platform-agnostic core utilities, themes, context, and repeat helpers for autoskel.",
   "keywords": [
     "skeleton",
