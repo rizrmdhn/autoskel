@@ -292,6 +292,7 @@ describe('createSkeleton', () => {
       'observe.ts',
       'scanner.ts',
       'styles.ts',
+      'surface.ts',
       'theme.ts',
       'types.ts',
       'utils.ts',
@@ -301,6 +302,6 @@ describe('createSkeleton', () => {
       frameworkType = types;
       visit(path.join(packages, `web/src/${entry}.ts`));
     }
-    expect(seen.size).toBe(15);
+    expect(seen.size).toBe(16);
   });
 });

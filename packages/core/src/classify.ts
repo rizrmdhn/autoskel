@@ -65,6 +65,16 @@ export function resolveTheme(
   return mergeTheme(colorScheme === 'dark' ? DEFAULT_DARK_THEME : DEFAULT_LIGHT_THEME, overrides);
 }
 
+/** Each captures the alpha, if there is one. */
+const ALPHA_PATTERNS = [
+  // rgba(r, g, b, a) or rgb(r g b / a)
+  /^rgba?\(\s*[\d.]+%?\s*[,\s]\s*[\d.]+%?\s*[,\s]\s*[\d.]+%?(?:\s*[,/]\s*([\d.]+%?|none))?\s*\)$/,
+  // hsla(h, s, l, a) or hsl(h s l / a)
+  /^hsla?\(\s*[\d.]+(?:deg|rad|turn|grad)?\s*[,\s]\s*[\d.]+%?\s*[,\s]\s*[\d.]+%?(?:\s*[,/]\s*([\d.]+%?|none))?\s*\)$/,
+  // CSS Color 4 functions: oklch(...), oklab(...), lch(...), lab(...), color(...)
+  /^(?:oklch|oklab|lch|lab|color)\([^)]*\/\s*([\d.]+%?|none)\s*\)$/,
+];
+
 /** True for a CSS color that is missing or fully transparent. */
 export function isTransparentColor(color?: string | null): boolean {
   if (!color) return true;
@@ -79,43 +89,10 @@ export function isTransparentColor(color?: string | null): boolean {
     return true;
   }
 
-  // rgba(r, g, b, a) or rgb(r g b / a)
-  const rgbMatch = normalized.match(
-    /^rgba?\(\s*[\d.]+%?\s*[,\s]\s*[\d.]+%?\s*[,\s]\s*[\d.]+%?(?:\s*[,/]\s*([\d.]+%?|none))?\s*\)$/,
-  );
-  if (rgbMatch && rgbMatch[1] !== undefined) {
-    const alphaRaw = rgbMatch[1];
-    if (alphaRaw === 'none') return true;
-    const alpha = alphaRaw.endsWith('%')
-      ? parseFloat(alphaRaw) / 100
-      : parseFloat(alphaRaw);
-    return Number.isNaN(alpha) || alpha <= 0.01;
-  }
-
-  // hsla(h, s, l, a) or hsl(h s l / a)
-  const hslMatch = normalized.match(
-    /^hsla?\(\s*[\d.]+(?:deg|rad|turn|grad)?\s*[,\s]\s*[\d.]+%?\s*[,\s]\s*[\d.]+%?(?:\s*[,/]\s*([\d.]+%?|none))?\s*\)$/,
-  );
-  if (hslMatch && hslMatch[1] !== undefined) {
-    const alphaRaw = hslMatch[1];
-    if (alphaRaw === 'none') return true;
-    const alpha = alphaRaw.endsWith('%')
-      ? parseFloat(alphaRaw) / 100
-      : parseFloat(alphaRaw);
-    return Number.isNaN(alpha) || alpha <= 0.01;
-  }
-
-  // CSS Color 4 functions: oklch(...), oklab(...), lch(...), lab(...), color(...)
-  const color4Match = normalized.match(
-    /^(?:oklch|oklab|lch|lab|color)\([^)]*\/\s*([\d.]+%?|none)\s*\)$/,
-  );
-  if (color4Match && color4Match[1] !== undefined) {
-    const alphaRaw = color4Match[1];
-    if (alphaRaw === 'none') return true;
-    const alpha = alphaRaw.endsWith('%')
-      ? parseFloat(alphaRaw) / 100
-      : parseFloat(alphaRaw);
-    return Number.isNaN(alpha) || alpha <= 0.01;
+  for (const pattern of ALPHA_PATTERNS) {
+    const alpha = normalized.match(pattern)?.[1];
+    // `none` is not a number, and means 0.
+    if (alpha) return !(parseFloat(alpha) / (alpha.endsWith('%') ? 100 : 1) > 0.01);
   }
 
   // 4-digit (#RGBA) or 8-digit (#RRGGBBAA) hex
@@ -146,6 +123,10 @@ export function parseSkeletonRole(value?: string | null): SkeletonRole | undefin
   if (!value) return undefined;
   const normalized = value.trim().toLowerCase() as SkeletonRole;
   return VALID_ROLES.has(normalized) ? normalized : undefined;
+}
+
+function toBounds({ x, y, width, height, borderRadius, fontSize }: RawTextRect) {
+  return { x, y, right: x + width, bottom: y + height, borderRadius, fontSize };
 }
 
 /**
@@ -206,19 +187,10 @@ export function mergeInlineTextRects(
       if (!first) continue;
       const { backgroundColor, highlightColor } = first;
 
-      let current = {
-        x: first.x,
-        y: first.y,
-        right: first.x + first.width,
-        bottom: first.y + first.height,
-        borderRadius: first.borderRadius,
-        fontSize: first.fontSize,
-      };
+      let current = toBounds(first);
+      const lines = [current];
 
-      for (let i = 1; i < sorted.length; i += 1) {
-        const next = sorted[i];
-        if (!next) continue;
-
+      for (const next of sorted.slice(1)) {
         const gapX = next.x - current.right;
         const maxGapX = Math.max(Math.max(current.fontSize, next.fontSize) * 1.25, 14);
 
@@ -230,39 +202,24 @@ export function mergeInlineTextRects(
           current.borderRadius = Math.max(current.borderRadius, next.borderRadius);
           current.fontSize = Math.max(current.fontSize, next.fontSize);
         } else {
-          merged.push({
-            id: `${idPrefix}-${index++}`,
-            role: 'text',
-            x: round2(current.x),
-            y: round2(current.y),
-            width: round2(current.right - current.x),
-            height: round2(current.bottom - current.y),
-            borderRadius: current.borderRadius,
-            zIndex: 2,
-            ...(backgroundColor && { backgroundColor, highlightColor }),
-          });
-          current = {
-            x: next.x,
-            y: next.y,
-            right: next.x + next.width,
-            bottom: next.y + next.height,
-            borderRadius: next.borderRadius,
-            fontSize: next.fontSize,
-          };
+          current = toBounds(next);
+          lines.push(current);
         }
       }
 
-      merged.push({
-        id: `${idPrefix}-${index++}`,
-        role: 'text',
-        x: round2(current.x),
-        y: round2(current.y),
-        width: round2(current.right - current.x),
-        height: round2(current.bottom - current.y),
-        borderRadius: current.borderRadius,
-        zIndex: 2,
-        ...(backgroundColor && { backgroundColor, highlightColor }),
-      });
+      for (const line of lines) {
+        merged.push({
+          id: `${idPrefix}-${index++}`,
+          role: 'text',
+          x: round2(line.x),
+          y: round2(line.y),
+          width: round2(line.right - line.x),
+          height: round2(line.bottom - line.y),
+          borderRadius: line.borderRadius,
+          zIndex: 2,
+          ...(backgroundColor && { backgroundColor, highlightColor }),
+        });
+      }
     }
   }
 
