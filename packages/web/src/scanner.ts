@@ -7,6 +7,7 @@ import {
   mergeInlineTextRects,
   parseColor,
   parseSkeletonRole,
+  round2,
   synthesizeTextLines,
   type ParsedColor,
   type RawTextRect,
@@ -25,7 +26,6 @@ import {
   readChrome,
   readGradient,
   readSurface,
-  round2,
 } from './surface.js';
 
 export interface ScanOptions {

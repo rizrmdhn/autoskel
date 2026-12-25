@@ -25,6 +25,7 @@ export {
   mergeInlineTextRects,
   parseSkeletonRole,
   resolveTheme,
+  round2,
   synthesizeTextLines,
 } from './classify.js';
 

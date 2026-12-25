@@ -1,10 +1,6 @@
-import { isTransparentColor, type SkeletonSurface } from '@rizrmdhn/autoskel-core/utils';
+import { isTransparentColor, round2, type SkeletonSurface } from '@rizrmdhn/autoskel-core/utils';
 
 /** Readers for the computed style of one element. They never touch the layout. */
-
-export function round2(value: number): number {
-  return Math.round(value * 100) / 100;
-}
 
 export function parsePx(value: string | null | undefined, fallback = 0): number {
   if (!value) return fallback;

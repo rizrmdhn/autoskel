@@ -147,25 +147,17 @@ export function observeContent({
   watchPage();
 
   let isDisconnected = false;
+  const scanLater = () => {
+    if (!isDisconnected) scheduleScan();
+  };
   const fonts = document.fonts;
-  if (fonts?.ready && fonts.status !== 'loaded') {
-    fonts.ready.then(() => {
-      if (!isDisconnected) scheduleScan();
-    });
-  }
+  if (fonts?.ready && fonts.status !== 'loaded') fonts.ready.then(scanLater);
 
   // Web components whose script is still loading are empty until then.
-  const pending = new Set<string>();
-  for (const { localName } of content.querySelectorAll(':not(:defined)')) {
-    if (localName.includes('-')) pending.add(localName);
-  }
-  for (const name of pending) {
-    customElements.whenDefined(name).then(
-      () => {
-        if (!isDisconnected) scheduleScan();
-      },
-      () => {}, // Not a valid name, so it never will be.
-    );
+  const undefinedElements = content.querySelectorAll(':not(:defined)');
+  for (const name of new Set(Array.from(undefinedElements, (el) => el.localName))) {
+    // The empty function is for a name that is not valid, and never will be defined.
+    if (name.includes('-')) customElements.whenDefined(name).then(scanLater, () => {});
   }
 
   const onContentEvent = (event: Event) => {

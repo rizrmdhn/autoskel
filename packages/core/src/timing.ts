@@ -67,23 +67,17 @@ export function useSkeletonTiming(
   // During render, so `loading` never takes effect a frame late.
   if (phase !== storedPhase) setPhase(phase);
 
-  useEffect(() => {
-    if (phase !== 'waiting') return;
-    const timer = setTimeout(() => setPhase(shown), delay);
-    return () => clearTimeout(timer);
-  }, [phase, shown, delay]);
+  let next: Phase | undefined;
+  let wait = 0;
+  if (phase === 'waiting') [next, wait] = [shown, delay];
+  else if (phase === 'fresh') [next, wait] = ['settled', minDuration];
+  else if (phase === 'fading') [next, wait] = ['idle', fadeDuration];
 
   useEffect(() => {
-    if (phase !== 'fresh') return;
-    const timer = setTimeout(() => setPhase('settled'), minDuration);
+    if (!next) return;
+    const timer = setTimeout(setPhase, wait, next);
     return () => clearTimeout(timer);
-  }, [phase, minDuration]);
-
-  useEffect(() => {
-    if (phase !== 'fading') return;
-    const timer = setTimeout(() => setPhase('idle'), fadeDuration);
-    return () => clearTimeout(timer);
-  }, [phase, fadeDuration]);
+  }, [phase, next, wait]);
 
   const fading = phase === 'fading';
   return { active: phase !== 'idle' && !fading, waiting: phase === 'waiting', fading };

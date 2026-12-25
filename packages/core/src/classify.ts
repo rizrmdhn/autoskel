@@ -5,7 +5,6 @@ import type {
   SkeletonColorScheme,
   SkeletonRect,
   SkeletonRole,
-  SkeletonSurface,
   SkeletonTheme,
 } from './types.js';
 import { mergeTheme } from './defaults.js';
@@ -65,46 +64,24 @@ export function resolveTheme(
   return mergeTheme(colorScheme === 'dark' ? DEFAULT_DARK_THEME : DEFAULT_LIGHT_THEME, overrides);
 }
 
-/** Each captures the alpha, if there is one. */
-const ALPHA_PATTERNS = [
-  // rgba(r, g, b, a) or rgb(r g b / a)
-  /^rgba?\(\s*[\d.]+%?\s*[,\s]\s*[\d.]+%?\s*[,\s]\s*[\d.]+%?(?:\s*[,/]\s*([\d.]+%?|none))?\s*\)$/,
-  // hsla(h, s, l, a) or hsl(h s l / a)
-  /^hsla?\(\s*[\d.]+(?:deg|rad|turn|grad)?\s*[,\s]\s*[\d.]+%?\s*[,\s]\s*[\d.]+%?(?:\s*[,/]\s*([\d.]+%?|none))?\s*\)$/,
-  // CSS Color 4 functions: oklch(...), oklab(...), lch(...), lab(...), color(...)
-  /^(?:oklch|oklab|lch|lab|color)\([^)]*\/\s*([\d.]+%?|none)\s*\)$/,
-];
+/** Captures the alpha after a slash, or after the third comma. */
+const FUNCTION_ALPHA = /^[a-z]+\((?:[^)]*\/|(?:[^,)]*,){3})\s*([\d.]+%?|none)\s*\)$/;
+/** Captures it from `#rgba` or `#rrggbbaa`. */
+const HEX_ALPHA = /^#(?:[\da-f]{3}([\da-f])|[\da-f]{6}([\da-f]{2}))$/;
 
 /** True for a CSS color that is missing or fully transparent. */
 export function isTransparentColor(color?: string | null): boolean {
   // The second is what browsers report for an element without a background, so for most of them.
   if (!color || color === 'rgba(0, 0, 0, 0)') return true;
   const normalized = color.trim().toLowerCase();
-  if (
-    normalized === '' ||
-    normalized === 'transparent' ||
-    normalized === 'none' ||
-    normalized === 'initial' ||
-    normalized === 'inherit'
-  ) {
-    return true;
-  }
+  if (/^(?:transparent|none|initial|inherit)?$/.test(normalized)) return true;
 
-  for (const pattern of ALPHA_PATTERNS) {
-    const alpha = normalized.match(pattern)?.[1];
-    // `none` is not a number, and means 0.
-    if (alpha) return !(parseFloat(alpha) / (alpha.endsWith('%') ? 100 : 1) > 0.01);
-  }
+  const alpha = FUNCTION_ALPHA.exec(normalized)?.[1];
+  // `none` is not a number, and means 0.
+  if (alpha) return !(parseFloat(alpha) / (alpha.endsWith('%') ? 100 : 1) > 0.01);
 
-  // 4-digit (#RGBA) or 8-digit (#RRGGBBAA) hex
-  if (/^#[0-9a-f]{4}$/.test(normalized)) {
-    return normalized[4] === '0';
-  }
-  if (/^#[0-9a-f]{8}$/.test(normalized)) {
-    return parseInt(normalized.slice(7, 9), 16) <= 2;
-  }
-
-  return false;
+  const [, short, long] = HEX_ALPHA.exec(normalized) ?? [];
+  return short === '0' || parseInt(long ?? 'ff', 16) <= 2;
 }
 
 /** True if a visible background, border or shadow makes an element look like a card. */
@@ -235,61 +212,46 @@ export function areSkeletonRectsEqual(
   a: readonly SkeletonRect[],
   b: readonly SkeletonRect[],
 ): boolean {
-  if (a === b) return true;
-  if (a.length !== b.length) return false;
-
-  for (let i = 0; i < a.length; i += 1) {
-    const left = a[i];
-    const right = b[i];
-    if (!left || !right) return false;
-    if (
-      left.id !== right.id ||
-      left.role !== right.role ||
-      left.x !== right.x ||
-      left.y !== right.y ||
-      left.width !== right.width ||
-      left.height !== right.height ||
-      left.borderRadius !== right.borderRadius ||
-      left.zIndex !== right.zIndex ||
-      left.borderWidth !== right.borderWidth ||
-      left.highlightColor !== right.highlightColor ||
-      left.isFrame !== right.isFrame ||
-      !areSurfacesEqual(left, right) ||
-      !areSectionsEqual(left.sections, right.sections)
-    ) {
-      return false;
-    }
-  }
-
-  return true;
+  return a === b || areAllEqual(a, b, RECT_KEYS);
 }
 
-function areSectionsEqual(
-  a: readonly SkeletonCardSection[] = [],
-  b: readonly SkeletonCardSection[] = [],
+const SURFACE_KEYS = [
+  'x',
+  'y',
+  'width',
+  'height',
+  'backgroundColor',
+  'backgroundImage',
+  'borderColor',
+] as const;
+const RECT_KEYS = [
+  ...SURFACE_KEYS,
+  'id',
+  'role',
+  'borderRadius',
+  'zIndex',
+  'borderWidth',
+  'highlightColor',
+  'isFrame',
+] as const;
+
+/** For bones, and for the sections of a card. */
+function areAllEqual<T extends SkeletonCardSection & { sections?: SkeletonCardSection[] }>(
+  a: readonly T[] = [],
+  b: readonly T[] = [],
+  keys: readonly (keyof T)[],
 ): boolean {
   return (
     a.length === b.length &&
     a.every((left, i) => {
-      const right = b[i];
+      const right = b[i]!;
       return (
-        right !== undefined &&
-        left.x === right.x &&
-        left.y === right.y &&
-        left.width === right.width &&
-        left.height === right.height &&
-        areSurfacesEqual(left, right)
+        keys.every((key) => left[key] === right[key]) &&
+        left.borderWidths?.join() === right.borderWidths?.join() &&
+        (left.sections === right.sections ||
+          areAllEqual(left.sections, right.sections, SURFACE_KEYS))
       );
     })
-  );
-}
-
-function areSurfacesEqual(a: SkeletonSurface, b: SkeletonSurface): boolean {
-  return (
-    a.backgroundColor === b.backgroundColor &&
-    a.backgroundImage === b.backgroundImage &&
-    a.borderColor === b.borderColor &&
-    a.borderWidths?.join() === b.borderWidths?.join()
   );
 }
 
@@ -338,6 +300,6 @@ export function synthesizeTextLines(
   return rects;
 }
 
-function round2(value: number): number {
+export function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }

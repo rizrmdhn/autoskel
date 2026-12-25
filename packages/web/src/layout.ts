@@ -1,6 +1,5 @@
-import type { SkeletonRect } from '@rizrmdhn/autoskel-core/utils';
+import { round2, type SkeletonRect } from '@rizrmdhn/autoskel-core/utils';
 import { KEEP_SELECTOR } from './cover.js';
-import { round2 } from './surface.js';
 
 /** The bones of real content, without any of its text. */
 interface RememberedLayout {
@@ -44,20 +43,18 @@ function readLayouts(name: string): RememberedLayout[] {
 
 function isLayout(value: Partial<RememberedLayout> | null): value is RememberedLayout {
   return (
-    typeof value?.height === 'number' &&
-    Array.isArray(value.margins) &&
-    Array.isArray(value.rects) &&
-    value.rects.every((rect) => typeof rect?.x === 'number' && typeof rect.width === 'number')
+    typeof value?.height === 'number' && Array.isArray(value.margins) && Array.isArray(value.rects)
   );
 }
 
 function readPalette(content: Element): string {
   const { color, colorScheme } = window.getComputedStyle(content);
-  const themes = [document.documentElement, document.body].map(
-    (el) => `${el.classList.contains('dark')} ${el.getAttribute('data-theme')}`,
-  );
   const isDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-  return [color, colorScheme, ...themes, isDark].join('|');
+  const parts: unknown[] = [color, colorScheme, isDark];
+  for (const el of [document.documentElement, document.body]) {
+    parts.push(el.classList.contains('dark'), el.getAttribute('data-theme'));
+  }
+  return parts.join();
 }
 
 type Space = Pick<RememberedLayout, 'width' | 'viewport' | 'palette'>;
@@ -123,13 +120,12 @@ export function recordLayout(
   scan: () => SkeletonRect[],
 ): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let idle: number | undefined;
-  let lastWidth = -1;
-  let lastHeight = -1;
+  let isStopped = false;
+  let lastSize = '';
 
   const record = () => {
-    // Shows sample data, or cannot be drawn from a list of bones.
-    if (content.querySelector(KEEP_SELECTOR)) return;
+    // With kept content it would not be used.
+    if (isStopped || content.querySelector(KEEP_SELECTOR)) return;
     // A skeleton inside or around it is still loading, so some of this is sample data.
     if (
       content.querySelector('.autoskel-overlay') ||
@@ -138,9 +134,9 @@ export function recordLayout(
       return schedule();
     }
     const space = readSpace(content);
-    if (space.width === lastWidth && space.height === lastHeight) return;
-    lastWidth = space.width;
-    lastHeight = space.height;
+    const size = `${space.width} ${space.height}`;
+    if (size === lastSize) return;
+    lastSize = size;
 
     const rects = scan();
     if (rects.length === 0 || rects.length > MAX_RECTS) return;
@@ -157,7 +153,7 @@ export function recordLayout(
     clearTimeout(timer);
     timer = setTimeout(() => {
       // Safari has no `requestIdleCallback`.
-      if (typeof requestIdleCallback === 'function') idle = requestIdleCallback(record);
+      if (typeof requestIdleCallback === 'function') requestIdleCallback(record);
       else record();
     }, SETTLE_MS);
   }
@@ -166,8 +162,8 @@ export function recordLayout(
   const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
   observer?.observe(content);
   return () => {
+    isStopped = true;
     clearTimeout(timer);
-    if (idle !== undefined) cancelIdleCallback(idle);
     observer?.disconnect();
   };
 }
