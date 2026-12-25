@@ -32,7 +32,7 @@ const isShown = (text) =>
 /** Where every section starts. */
 const titlePositions = () =>
   Promise.all(
-    ['StyleSheet', 'Plain components', 'Other packages', 'Uniwind and Skel components'].map(
+    ['StyleSheet', 'Plain components', 'Other packages', 'FlashList', 'Uniwind and Skel components'].map(
       async (title) => (await page.getByText(title, { exact: true }).boundingBox()).y,
     ),
   );
@@ -103,8 +103,45 @@ test('covers components from other packages', async () => {
   assert.deepEqual(problems, []);
 });
 
+test('draws the rows of a FlashList', async () => {
+  const list = page.getByTestId('list');
+  const rows = () => list.locator('[data-skeleton-role=circle]').count();
+  assert.ok((await rows()) >= 4, 'sample rows');
+  assert.equal(await isShown('Latest orders'), true, 'kept header');
+
+  await toggle('Loading');
+  await list.getByText('Christopher Alexander').first().waitFor();
+  assert.equal(await list.getByText('Latest orders').count(), 1);
+  await page.waitForFunction(() => !document.querySelector('[data-testid=list] [data-skeleton-role]'));
+
+  await toggle('Loading');
+  assert.ok((await rows()) >= 4, 'sample rows after a reload');
+  assert.equal(await list.getByText('Maya Putri').count(), 0);
+  assert.deepEqual(problems, []);
+});
+
+test('moves a highlight over every bone with shimmer', async () => {
+  await toggle('Shimmer');
+  await page.waitForFunction(() => document.querySelector('[data-skeleton-role=media]').firstElementChild);
+  /** How far the highlight is, in bone widths, from -1 to 1. */
+  const readPositions = () =>
+    page.locator('[data-skeleton-role=media], [data-skeleton-role=text]').evaluateAll((bones) =>
+      bones.map((bone) => {
+        const { x, width } = bone.getBoundingClientRect();
+        return (bone.firstElementChild.getBoundingClientRect().x - x) / width;
+      }),
+    );
+  const positions = await readPositions();
+  assert.ok(Math.max(...positions) - Math.min(...positions) < 0.05, 'together');
+  // Longer than one round, because a loop that runs once also moves at first.
+  await page.waitForTimeout(1600);
+  const [later] = await readPositions();
+  await page.waitForTimeout(200);
+  assert.notEqual((await readPositions())[0], later, 'keeps moving');
+});
+
 test('keeps responding with every option', async () => {
-  for (const option of ['Custom bones', 'Dark', 'Static']) {
+  for (const option of ['Custom bones', 'Dark', 'Static', 'Shimmer']) {
     await toggle(option);
     assert.ok((await boneCount()) > 20, `${option}: bones`);
     await toggle('Loading');

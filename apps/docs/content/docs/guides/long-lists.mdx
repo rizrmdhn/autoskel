@@ -14,3 +14,36 @@ With [TanStack Virtual](https://tanstack.com/virtual), use a small `count` while
 The list has 1,000 orders, but only 10 samples while loading. In your app, use your own loading flag for `count`, and show the sample while a row has no data: `orders[row.index] ?? sampleOrder`.
 
 `SkeletonRepeat` is not needed here, because the virtualizer already repeats the rows.
+
+## FlatList and FlashList
+
+In React Native, put `<AutoSkeleton>` around the list, and give the list sample items while loading. An empty list renders no rows, so nothing would be drawn:
+
+```tsx
+import { AutoSkeleton, Skel } from '@rizrmdhn/autoskel-native/react-native';
+import { FlatList } from 'react-native';
+
+const sampleOrders = Array.from({ length: 8 }, (_, i) => ({ id: `sample-${i}`, customer: 'Customer name' }));
+
+function OrderRow({ order }) {
+  return (
+    <Skel.View style={styles.row}>
+      <Skel.Text>{order.customer}</Skel.Text>
+    </Skel.View>
+  );
+}
+
+<AutoSkeleton loading={isPending}>
+  <FlatList
+    data={orders ?? sampleOrders}
+    keyExtractor={(order) => order.id}
+    renderItem={({ item }) => <OrderRow order={item} />}
+  />
+</AutoSkeleton>
+```
+
+[FlashList](https://shopify.github.io/flash-list/) works the same way.
+
+- **Use `Skel` in rows, headers and footers**, or the [Babel plugin](/docs/api/react-native#without-skel). The list renders them itself, so plain components there show their real content.
+- **Give samples their own keys**, so no sample row is reused for a real one.
+- **Keep a header visible** with `skeletonRole="keep"`.

@@ -5,6 +5,7 @@ An Expo app that shows `@rizrmdhn/autoskel-native` in different setups:
 - **StyleSheet**: a plain React Native card inside `<AutoSkeleton>`.
 - **Plain components**: custom components without `Skel.*`, using the Babel plugin in `babel.config.js`.
 - **Other packages**: `expo-image`, `expo-linear-gradient` and an icon, added with `withSkeleton` in `src/skeletons.ts`.
+- **FlashList**: a list with a header and a footer, and sample rows while loading.
 - **Uniwind and `Skel.*`**: a custom card component repeated with `SkeletonRepeat`.
 
 The buttons at the top switch the loading state, the animation and the theme.
