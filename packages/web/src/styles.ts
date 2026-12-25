@@ -179,8 +179,27 @@ ${SERVER}.autoskel-content-animated:has(${KEEP}) > * {
   contain: layout style paint;
 }
 
+/* Holds all bones, so a pulse is one animation. One for each bone would slow down the page. */
+.autoskel-bones {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+/* Lies over the bones, with a \`clip-path\` in their shape. */
 .autoskel-shimmer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
   overflow: hidden;
+  contain: layout style paint;
+}
+
+/* Without it, the highlight would also show between the bones. */
+@supports not (clip-path: path("M0 0")) {
+  .autoskel-shimmer {
+    display: none;
+  }
 }
 
 .autoskel-shimmer::after {

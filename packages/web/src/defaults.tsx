@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, type ReactNode } from 'react';
-import { mergeSkeletonDefaults } from '@rizrmdhn/autoskel-core';
+import { mergeSkeletonDefaults, useStableDefaults } from '@rizrmdhn/autoskel-core';
 import type { AutoSkeletonProps } from './AutoSkeleton.js';
 
 type SkeletonDefaults = Pick<
@@ -29,11 +29,8 @@ const DefaultsContext = createContext<SkeletonDefaults>({});
  */
 export function AutoSkeletonDefaults({ children, ...defaults }: AutoSkeletonDefaultsProps) {
   const outer = useContext(DefaultsContext);
-  return (
-    <DefaultsContext.Provider value={mergeSkeletonDefaults(outer, defaults)}>
-      {children}
-    </DefaultsContext.Provider>
-  );
+  const value = useStableDefaults(mergeSkeletonDefaults(outer, defaults));
+  return <DefaultsContext.Provider value={value}>{children}</DefaultsContext.Provider>;
 }
 
 export function useWithDefaults(props: AutoSkeletonProps): AutoSkeletonProps {

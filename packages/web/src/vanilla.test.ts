@@ -60,7 +60,7 @@ describe('createSkeleton', () => {
       'text',
     ]);
     const avatar = host.querySelector<HTMLElement>('[data-skeleton-role="media"]')!;
-    expect(avatar.className).toBe('autoskel-bone autoskel-shimmer');
+    expect(avatar.className).toBe('autoskel-bone');
     expect([avatar.style.left, avatar.style.top, avatar.style.borderRadius]).toEqual([
       '16px',
       '16px',
@@ -156,11 +156,14 @@ describe('createSkeleton', () => {
     const skeleton = createSkeleton(host);
     skeleton.start();
     const before = Array.from(bones(host));
+    const highlight = host.querySelector('.autoskel-shimmer');
+    expect(highlight).not.toBeNull();
 
     host.querySelector<HTMLElement>('h3')!.dataset.rect = '90 30 200 24';
     host.querySelector('h3')!.className = 'wide';
     await flush();
     expect(Array.from(bones(host))).toEqual(before);
+    expect(host.querySelector('.autoskel-shimmer')).toBe(highlight);
     expect(host.querySelector<HTMLElement>('[data-skeleton-role="text"]')!.style.width).toBe('200px');
     skeleton.stop();
   });
@@ -263,6 +266,37 @@ describe('createSkeleton', () => {
     );
   });
 
+  it('pulses with one animation for all bones', () => {
+    const host = mount();
+    const skeleton = createSkeleton(host, { animation: 'pulse' });
+    skeleton.start();
+    expect(bones(host).length).toBeGreaterThan(1);
+    expect(host.querySelectorAll('.autoskel-pulse')).toHaveLength(1);
+    skeleton.stop();
+  });
+
+  it('only touches the bones that changed', async () => {
+    const host = mount();
+    const skeleton = createSkeleton(host);
+    skeleton.start();
+    const changed = new Set<Node>();
+    const observer = new MutationObserver((records) => records.forEach(({ target }) => changed.add(target)));
+    observer.observe(host.querySelector('.autoskel-overlay')!, { attributes: true, subtree: true });
+
+    const image = host.querySelector('img')!;
+    image.dataset.rect = '26 26 64 64';
+    image.style.width = '64px';
+    await flush();
+    await flush();
+    expect([...changed].filter((node) => (node as Element).matches('.autoskel-overlay *'))).toEqual([
+      // The highlight has the shape of all bones.
+      host.querySelector('.autoskel-shimmer'),
+      host.querySelector('[data-skeleton-role="media"]'),
+    ]);
+    observer.disconnect();
+    skeleton.stop();
+  });
+
   it('does not import React', () => {
     const packages = path.resolve(import.meta.dirname, '../..');
     const seen = new Set<string>();
@@ -285,6 +319,7 @@ describe('createSkeleton', () => {
     visit(path.join(packages, 'web/src/vanilla.ts'));
     expect(Array.from(seen, (file) => path.basename(file)).sort()).toEqual([
       'classify.ts',
+      'clip.ts',
       'color.ts',
       'cover.ts',
       'defaults.ts',
@@ -293,6 +328,7 @@ describe('createSkeleton', () => {
       'scanner.ts',
       'styles.ts',
       'surface.ts',
+      'sweep.ts',
       'theme.ts',
       'types.ts',
       'utils.ts',
@@ -302,6 +338,6 @@ describe('createSkeleton', () => {
       frameworkType = types;
       visit(path.join(packages, `web/src/${entry}.ts`));
     }
-    expect(seen.size).toBe(16);
+    expect(seen.size).toBe(18);
   });
 });

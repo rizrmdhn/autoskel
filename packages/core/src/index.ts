@@ -11,7 +11,7 @@ export {
 } from './context.js';
 
 export { mergeSkeletonDefaults } from './defaults.js';
-export { useStableTheme } from './theme.js';
+export { useStableDefaults, useStableTheme } from './theme.js';
 export { useSkeletonTiming, type SkeletonTiming } from './timing.js';
 
 export {

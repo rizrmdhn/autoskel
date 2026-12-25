@@ -20,7 +20,7 @@ const EXPECTED_COMPILED_FUNCTIONS: Record<string, string[]> = {
     'useSkeleton',
     'useSkeletonLoading',
   ],
-  'packages/core/src/theme.ts': ['useStableTheme'],
+  'packages/core/src/theme.ts': ['useStableTheme', 'useStableDefaults'],
   'packages/core/src/timing.ts': ['useSkeletonTiming'],
   'packages/core/src/components.tsx': [
     'SkeletonRepeat',
@@ -65,6 +65,7 @@ const EXPECTED_COMPILED_FUNCTIONS: Record<string, string[]> = {
   'packages/native/src/runtimeContext.tsx': [
     'NativeRuntimeProvider',
     'useNativeRuntime',
+    'useIsMeasuring',
   ],
   'packages/native/src/nativewind.tsx': ['StyleProbe', 'NativeWindStyleResolver'],
   'packages/native/src/uniwind.tsx': [

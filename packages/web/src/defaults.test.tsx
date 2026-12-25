@@ -1,7 +1,14 @@
-import { afterEach, expect, it } from 'vitest';
+import { memo } from 'react';
+import { afterEach, expect, it, vi } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { cleanup, render } from '@testing-library/react';
-import { AutoSkeleton, AutoSkeletonDefaults, DEFAULT_DARK_THEME, type AutoSkeletonProps } from './index.js';
+import {
+  AutoSkeleton,
+  AutoSkeletonDefaults,
+  DEFAULT_DARK_THEME,
+  type AutoSkeletonProps,
+} from './index.js';
+import { useWithDefaults } from './defaults.js';
 
 afterEach(cleanup);
 
@@ -57,4 +64,21 @@ it('follows a changed default, and leaves skeletons outside alone', () => {
 it('is applied on the server', () => {
   const html = renderToString(<AutoSkeletonDefaults theme={{ baseColor: 'red' }}>{card()}</AutoSkeletonDefaults>);
   expect(html).toContain('--autoskel-base:red');
+});
+
+it('does not render skeletons again when the defaults stay the same', () => {
+  const rendered = vi.fn();
+  const Reader = memo(function Reader() {
+    rendered(useWithDefaults({ loading: true, children: null }).theme?.baseColor);
+    return null;
+  });
+  // A new `theme` object each time, as in an app that writes it inline.
+  const ui = (baseColor: string) => (
+    <AutoSkeletonDefaults delay={200} theme={{ baseColor }}><Reader /></AutoSkeletonDefaults>
+  );
+  const { rerender } = render(ui('red'));
+  rerender(ui('red'));
+  expect(rendered.mock.calls).toEqual([['red']]);
+  rerender(ui('blue'));
+  expect(rendered).toHaveBeenLastCalledWith('blue');
 });
