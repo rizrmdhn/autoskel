@@ -62,11 +62,15 @@ Workspace layout in this monorepo:
    - **Media**: `img`, `svg`, `video`, `canvas`, `picture`, `role="img"` become `role: 'media'` matching computed `width`, `height`, and `borderRadius`.
    - **Controls & Badges**: `button`, `input`, `textarea`, `select`, button-like links, and pill/badge leaf elements become `role: 'control'`.
    - **Text Lines**: reuses a single `Range` (`range.getClientRects()`) to measure bounding boxes **per rendered text line**, propagates block `groupKey` top-down (no upward ancestor walks), then `mergeInlineTextRects()` merges adjacent inline spans (`<span>Hello <b>World</b></span>`) within the same block group using strict two-phase line banding.
+   - **Clipping** (`clip.ts`): bones are cut off at the edges of ancestors with `overflow`, like the content. Elements completely outside of them are skipped with everything inside.
 3. Active observers during loading (`observe.ts`, shared by React and vanilla):
    - `ResizeObserver` tracks element dimensions and re-scans via frame-throttled `requestAnimationFrame` only when width/height actually changes by `>= 0.5px`.
+   - After five scans in a row, each one is followed by a rest nine times as long (500ms at most), so content that changes in every frame does not have everything measured in every frame. The last change is always scanned.
+   - An element that was removed without ending its skeleton is let go: the listeners on the page stop until it is back.
    - `MutationObserver`, `transitionend` (on `contentEl`), capture-phase `load`, and `document.fonts.ready` (only when `fonts.status !== 'loaded'`) keep overlay positions in sync with style changes, image loads, and webfont swaps.
 4. Shimmer Rendering:
    - `.autoskel-shimmer::after` animates `transform: translate3d(-100%, 0, 0)` → `translate3d(100%, 0, 0)` (compositor-only, zero CPU repaint) with `contain: layout style paint` on overlay & bones.
+   - Every running animation still costs time in each frame the page itself renders. So there is one for all bones and not one for each: `pulse` fades `.autoskel-bones`, the element around them, and the shimmer is an element over them with a `clip-path` in the shape of all bones (`sweep.ts`). Bones on colored cards have their own highlight color, so each color gets one.
 5. SSR, Hydration, Next.js App Router & React Compiler:
    - All React component/hook/context modules carry `'use client';` at line 1 so Server Components can import `<AutoSkeleton>`, `<SkeletonRepeat>`, and `<SkeletonPlaceholder>` directly (Next.js still SSRs `'use client'` components!).
    - Pure utility/constant modules (`classify.ts`, `styles.ts`, `types.ts`, `scanner.ts`, and barrel `index.ts`) intentionally omit `'use client'` so Server Components (e.g. `app/layout.tsx`) can import `SKELETON_CSS`, `STYLE_ATTR`, and `SHADCN_THEME` directly.
