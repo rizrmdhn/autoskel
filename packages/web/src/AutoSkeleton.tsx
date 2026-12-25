@@ -275,7 +275,7 @@ export function AutoSkeleton(props: AutoSkeletonProps) {
     [loading, animation, resolvedTheme, defaultLines],
   );
 
-  const runScan = useCallback(() => {
+  const runScan = useCallback((shadowRoots: Set<ShadowRoot>) => {
     const contentEl = contentRef.current;
     if (!contentEl) return;
     const scanned = scanDomForSkeleton(contentEl, {
@@ -284,6 +284,7 @@ export function AutoSkeleton(props: AutoSkeletonProps) {
       boneColor: themedBackground ? undefined : window.getComputedStyle(contentEl).outlineColor,
       keepBoneColor,
       openElements: coverRef.current?.open,
+      shadowRoots,
     });
     if (areSkeletonRectsEqual(lastRectsRef.current, scanned)) {
       return;
@@ -328,7 +329,9 @@ export function AutoSkeleton(props: AutoSkeletonProps) {
       }
     };
     coverContent();
-    runScan();
+    const shadowRoots = new Set<ShadowRoot>();
+    const scan = () => runScan(shadowRoots);
+    scan();
     const stopWatching = watchSkeleton({
       platform: 'react',
       isEmpty: () => lastRectsRef.current.length === 0 && cover.open.size === 0,
@@ -340,7 +343,8 @@ export function AutoSkeleton(props: AutoSkeletonProps) {
       container: rootRef.current,
       cover,
       coverContent,
-      scan: runScan,
+      scan,
+      shadowRoots,
     });
 
     return () => {

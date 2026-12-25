@@ -15,6 +15,8 @@ export interface ContentObserverOptions {
   /** Hides the content again, after elements were added, removed or kept. */
   coverContent(): void;
   scan(): void;
+  /** Filled by the scan. Changes inside of them do not reach observers outside. */
+  shadowRoots: ReadonlySet<ShadowRoot>;
   /** Changes made by the skeleton itself. */
   isOwnChange?(record: MutationRecord): boolean;
   /** Runs before each batch of changes. Returns `true` when the content has to be hidden again. */
@@ -35,6 +37,14 @@ const SCANS_WITHOUT_REST = 5;
 /** After this long without a scan, the next one is the first in a row again. */
 const CALM_MS = 1000;
 
+const CONTENT_CHANGES: MutationObserverInit = {
+  childList: true,
+  subtree: true,
+  characterData: true,
+  attributes: true,
+  attributeFilter: ['class', 'style', 'data-skeleton', 'data-skeleton-lines'],
+};
+
 /** Scans again when something changes that can move, resize or recolor bones. */
 export function observeContent({
   content,
@@ -42,6 +52,7 @@ export function observeContent({
   cover,
   coverContent,
   scan,
+  shadowRoots,
   isOwnChange,
   onMutation,
 }: ContentObserverOptions): ContentObserver {
@@ -59,6 +70,7 @@ export function observeContent({
     watchPage();
     const startedAt = performance.now();
     scan();
+    observeShadowRoots();
     scansInRow = startedAt - lastScanAt > CALM_MS ? 1 : scansInRow + 1;
     lastScanAt = performance.now();
     restMs =
@@ -97,13 +109,18 @@ export function observeContent({
     }
     scheduleScan();
   });
-  contentObserver.observe(content, {
-    childList: true,
-    subtree: true,
-    characterData: true,
-    attributes: true,
-    attributeFilter: ['class', 'style', 'data-skeleton', 'data-skeleton-lines'],
-  });
+  contentObserver.observe(content, CONTENT_CHANGES);
+
+  const observedRoots = new Set<ShadowRoot>();
+  function observeShadowRoots() {
+    if (observedRoots.size === shadowRoots.size) return;
+    for (const root of shadowRoots) {
+      if (observedRoots.has(root)) continue;
+      observedRoots.add(root);
+      contentObserver.observe(root, CONTENT_CHANGES);
+    }
+  }
+  observeShadowRoots();
 
   // Cards keep their computed colors, so read them again when the page theme changes.
   const pageObserver = new MutationObserver(scheduleScan);
@@ -135,6 +152,20 @@ export function observeContent({
     fonts.ready.then(() => {
       if (!isDisconnected) scheduleScan();
     });
+  }
+
+  // Web components whose script is still loading are empty until then.
+  const pending = new Set<string>();
+  for (const { localName } of content.querySelectorAll(':not(:defined)')) {
+    if (localName.includes('-')) pending.add(localName);
+  }
+  for (const name of pending) {
+    customElements.whenDefined(name).then(
+      () => {
+        if (!isDisconnected) scheduleScan();
+      },
+      () => {}, // Not a valid name, so it never will be.
+    );
   }
 
   const onContentEvent = (event: Event) => {

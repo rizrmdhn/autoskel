@@ -40,6 +40,7 @@ function observe(scanMs: number) {
     cover: createContentCover(content),
     coverContent() {},
     scan,
+    shadowRoots: new Set(),
   });
   return { content, scan, observer };
 }

@@ -199,6 +199,7 @@ function mountSkeleton(
   coverContent();
 
   let rects: SkeletonRect[] = [];
+  const shadowRoots = new Set<ShadowRoot>();
   const scan = () => {
     // Rects start at the border edge of the host, absolute children inside its border.
     const { borderLeftWidth, borderTopWidth } = window.getComputedStyle(host);
@@ -212,6 +213,7 @@ function mountSkeleton(
       boneColor: themedBackground ? undefined : window.getComputedStyle(overlay).outlineColor,
       keepBoneColor,
       openElements: cover.open,
+      shadowRoots,
     });
     if (areSkeletonRectsEqual(rects, scanned)) return;
     rects = scanned;
@@ -234,6 +236,7 @@ function mountSkeleton(
     cover,
     coverContent,
     scan,
+    shadowRoots,
     isOwnChange: ({ target, addedNodes, removedNodes }) =>
       overlay.contains(target) ||
       (addedNodes.length + removedNodes.length > 0 &&

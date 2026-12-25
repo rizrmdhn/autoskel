@@ -16,6 +16,7 @@ import {
 } from '@rizrmdhn/autoskel-core/utils';
 import { clipByOverflow, cutBox, isOutOfView, type Clip } from './clip.js';
 import { findOpenElements, KEEP_SELECTOR } from './cover.js';
+import { flatChildNodes, hasFlatText } from './shadow.js';
 import {
   isVisuallyHidden,
   parseBorderRadius,
@@ -40,6 +41,8 @@ export interface ScanOptions {
   keepBoneColor?: boolean;
   /** Ancestors of kept content, if already known. They stay visible, so only their children are drawn */
   openElements?: ReadonlySet<Element>;
+  /** Every open shadow root that was read is added to it */
+  shadowRoots?: Set<ShadowRoot>;
 }
 
 const ELEMENT_NODE = 1;
@@ -120,6 +123,9 @@ export function scanDomForSkeleton(
   /** The same for `position: absolute`, which only its containing block and what is around it cut off. */
   let absoluteClip: Clip | null = null;
 
+  /** Only then slots are looked up, so pages without web components do not pay for it. */
+  let inShadow = false;
+
   let nextGroupId = 0;
   let nextCardId = 0;
   let nextBoneId = 0;
@@ -140,12 +146,33 @@ export function scanDomForSkeleton(
     return isVisuallyHidden(style);
   }
 
-  function hasBlockChild(el: Element): boolean {
+  /**
+   * Continues in the shadow tree of a web component. One with kept content in it stays visible
+   * itself, so there only the content it was given is drawn.
+   */
+  function enterShadow(el: Element): void {
+    const { shadowRoot } = el;
+    if (!shadowRoot || el === container || openElements.has(el)) return;
+    inShadow = true;
+    options.shadowRoots?.add(shadowRoot);
+  }
+
+  /** Calls `visit` for each child. Without `flatNodes` it takes the short way, without a list. */
+  function forEachChild(
+    el: Element,
+    flatNodes: readonly Node[] | null,
+    visit: (child: Node) => void,
+  ): void {
+    if (flatNodes) return flatNodes.forEach(visit);
+    for (let child = el.firstChild; child !== null; child = child.nextSibling) visit(child);
+  }
+
+  function hasBlockChild(el: Element, flatNodes: readonly Node[] | null): boolean {
+    const isBlock = (child: Element) =>
+      !INLINE_DISPLAYS.has(window.getComputedStyle(child).display);
+    if (flatNodes) return flatNodes.some((node) => isElement(node) && isBlock(node));
     for (let child = el.firstElementChild; child !== null; child = child.nextElementSibling) {
-      const childStyle = window.getComputedStyle(child);
-      if (!INLINE_DISPLAYS.has(childStyle.display)) {
-        return true;
-      }
+      if (isBlock(child)) return true;
     }
     return false;
   }
@@ -210,23 +237,25 @@ export function scanDomForSkeleton(
     groupKey: string,
   ): void {
     const outerClip = clip;
+    const outerInShadow = inShadow;
     clip = clipByOverflow(clip, style, toRelativeRect(el.getBoundingClientRect()));
-    for (let child = el.firstChild; child !== null; child = child.nextSibling) {
+    enterShadow(el);
+    forEachChild(el, inShadow ? flatChildNodes(el) : null, (child) => {
       if (child.nodeType === TEXT_NODE) {
         pushTextNode(child as Text, el, style, groupKey);
-      } else if (child.nodeType === ELEMENT_NODE) {
-        const childEl = child as Element;
-        const childRole = parseSkeletonRole(childEl.getAttribute('data-skeleton'));
-        if (childRole === 'ignore' || childRole === 'keep') continue;
-        const childStyle = window.getComputedStyle(childEl);
-        if (isHidden(childEl, childStyle)) continue;
+      } else if (isElement(child)) {
+        const childRole = parseSkeletonRole(child.getAttribute('data-skeleton'));
+        if (childRole === 'ignore' || childRole === 'keep') return;
+        const childStyle = window.getComputedStyle(child);
+        if (isHidden(child, childStyle)) return;
         const childGroupId = !INLINE_DISPLAYS.has(childStyle.display)
           ? `g-${nextGroupId++}`
           : groupKey;
-        collectTextNodes(childEl, childStyle, childGroupId);
+        collectTextNodes(child, childStyle, childGroupId);
       }
-    }
+    });
     clip = outerClip;
+    inShadow = outerInShadow;
   }
 
   function addBones(...items: SkeletonRect[]): void {
@@ -285,17 +314,19 @@ export function scanDomForSkeleton(
     }
   }
 
-  /** The colors and clip of an element only apply inside it. */
+  /** The colors, clip and shadow tree of an element only apply inside it. */
   function walkElement(...args: Parameters<typeof visitElement>): void {
     const outerSurfaceColor = surfaceColor;
     const outerBoneTint = boneTint;
     const outerClip = clip;
     const outerAbsoluteClip = absoluteClip;
+    const outerInShadow = inShadow;
     visitElement(...args);
     surfaceColor = outerSurfaceColor;
     boneTint = outerBoneTint;
     clip = outerClip;
     absoluteClip = outerAbsoluteClip;
+    inShadow = outerInShadow;
   }
 
   function visitElement(
@@ -343,7 +374,11 @@ export function scanDomForSkeleton(
       if (clip && hasArea && isOutOfView(el, rel, clip)) return;
     }
 
-    const hasText = () => Boolean(el.textContent?.trim());
+    enterShadow(el);
+    const flatNodes = inShadow ? flatChildNodes(el) : null;
+    const hasChildElements = flatNodes ? flatNodes.some(isElement) : el.children.length > 0;
+    const hasText = () =>
+      flatNodes ? hasFlatText(flatNodes) : Boolean(el.textContent?.trim());
 
     /** Draws the whole element as one bone. */
     const addBone = (role: SkeletonBoneRole, fallbackRadius: number | string = defaultRadius) => {
@@ -378,7 +413,7 @@ export function scanDomForSkeleton(
     }
 
     // 2. Empty element with explicit `data-skeleton-lines`
-    if (hasExplicitLines && !hasText() && el.children.length === 0) {
+    if (hasExplicitLines && !hasText() && !hasChildElements) {
       return addTextLines(requestedLines);
     }
 
@@ -401,16 +436,16 @@ export function scanDomForSkeleton(
         parentCard !== undefined &&
         hasArea &&
         !NON_SECTION_TAGS.has(tagName) &&
-        (el.children.length > 0 || hasText()) &&
+        (hasChildElements || hasText()) &&
         isEdgeToEdge(style, rel, parentCard));
     const isCardCandidate =
       !isRoot &&
       hasArea &&
-      el.children.length > 0 &&
+      hasChildElements &&
       (explicitRole === 'card' ||
         (!explicitRole && slot === 'card') ||
         (!isCardSection &&
-          CONTAINER_TAGS.has(tagName) &&
+          (CONTAINER_TAGS.has(tagName) || Boolean(el.shadowRoot)) &&
           (hasChrome() || readGradient(style) !== undefined)));
 
     let card = parentCard;
@@ -473,10 +508,10 @@ export function scanDomForSkeleton(
 
     // 5. Interactive controls (button, input, textarea, select, button-like links, pills/badges)
     const hasSurfaceChrome = () => !isCardSection && hasChrome();
-    const isButtonLikeLink = tagName === 'A' && hasSurfaceChrome() && !hasBlockChild(el);
+    const isButtonLikeLink = tagName === 'A' && hasSurfaceChrome() && !hasBlockChild(el, flatNodes);
     const isBadgeOrPill =
       !isRoot &&
-      el.children.length === 0 &&
+      !hasChildElements &&
       (tagName === 'SPAN' ||
         tagName === 'LABEL' ||
         INLINE_DISPLAYS.has(style.display) ||
@@ -497,7 +532,7 @@ export function scanDomForSkeleton(
     if (
       !isRoot &&
       hasArea &&
-      el.children.length === 0 &&
+      !hasChildElements &&
       !hasText() &&
       hasSurfaceChrome()
     ) {
@@ -508,17 +543,17 @@ export function scanDomForSkeleton(
     clip = clipByOverflow(clip, style, rel);
     if (position && position !== 'static') absoluteClip = clip;
     let childGroupId = groupId;
-    for (let child = el.firstChild; child !== null; child = child.nextSibling) {
+    forEachChild(el, flatNodes, (child) => {
       if (child.nodeType === TEXT_NODE) {
         pushTextNode(child as Text, el, style, childGroupId);
-      } else if (child.nodeType === ELEMENT_NODE) {
-        walkElement(child as Element, false, childGroupId, card);
+      } else if (isElement(child)) {
+        walkElement(child, false, childGroupId, card);
         // Text before and after kept content must not merge into one bone over it.
-        if (isOpen && (openElements.has(child as Element) || (child as Element).matches(KEEP_SELECTOR))) {
+        if (isOpen && (openElements.has(child) || child.matches(KEEP_SELECTOR))) {
           childGroupId = `g-${nextGroupId++}`;
         }
       }
-    }
+    });
   }
 
   // The container is not drawn, but its own background is still behind the bones.
@@ -532,6 +567,10 @@ export function scanDomForSkeleton(
     return cutCard(card, cardClip, minSize) ?? [];
   });
   return [...drawnCards, ...bones, ...mergedTextBones];
+}
+
+function isElement(node: Node): node is Element {
+  return node.nodeType === ELEMENT_NODE;
 }
 
 /** A card at the edge of a scroll container, without a border where it is cut off. */
