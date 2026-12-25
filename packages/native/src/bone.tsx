@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
+import { useEffect, useMemo, useRef, type Ref } from 'react';
 import { useSkeleton, type SkeletonBoneRole } from '@rizrmdhn/autoskel-core';
 import type { MeasurableNode } from './fade.js';
 import { IdleContent } from './kept.js';
+import { createPulseHook } from './pulse.js';
 import { createReduceMotionHook } from './reduceMotion.js';
 import { useNativeRuntime } from './runtimeContext.js';
 import type {
@@ -42,6 +43,7 @@ const MARKER_STYLE: RNStyle = { position: 'absolute', width: 0, height: 0 };
 
 export function createSkeletonBone(rn: RNPrimitives) {
   const useReduceMotion = createReduceMotionHook(rn);
+  const usePulse = createPulseHook(rn);
 
   function BoneSurface({
     nodeRef,
@@ -90,58 +92,10 @@ export function createSkeletonBone(rn: RNPrimitives) {
   BoneSurface.displayName = 'BoneSurface';
 
   function StandaloneAnimatedBone({
-    nodeRef,
-    role,
-    width,
-    height,
-    borderRadius,
-    baseColor,
     animationDurationMs,
-    className,
-    style,
+    ...surface
   }: Omit<BoneSurfaceProps, 'opacity'> & { animationDurationMs: number }) {
-    const [localOpacity] = useState(() => new rn.Animated.Value(1));
-
-    useEffect(() => {
-      const halfDuration = Math.round(animationDurationMs / 2);
-      const loop = rn.Animated.loop(
-        rn.Animated.sequence([
-          rn.Animated.timing(localOpacity, {
-            toValue: 0.45,
-            duration: halfDuration,
-            useNativeDriver: true,
-          }),
-          rn.Animated.timing(localOpacity, {
-            toValue: 1,
-            duration: halfDuration,
-            useNativeDriver: true,
-          }),
-        ]),
-      );
-      loop.start();
-      return () => {
-        loop.stop();
-        rn.Animated.timing(localOpacity, {
-          toValue: 1,
-          duration: 0,
-          useNativeDriver: true,
-        }).start();
-      };
-    }, [localOpacity, animationDurationMs]);
-
-    return (
-      <BoneSurface
-        nodeRef={nodeRef}
-        role={role}
-        width={width}
-        height={height}
-        borderRadius={borderRadius}
-        baseColor={baseColor}
-        opacity={localOpacity}
-        className={className}
-        style={style}
-      />
-    );
+    return <BoneSurface {...surface} opacity={usePulse(true, animationDurationMs)} />;
   }
 
   StandaloneAnimatedBone.displayName = 'StandaloneAnimatedBone';
@@ -186,20 +140,10 @@ export function createSkeletonBone(rn: RNPrimitives) {
       };
     }, [fadingBones, loading, isWaiting, role, resolvedRadius, effectiveRenderShimmer]);
 
+    const surface = { role, width, height, borderRadius: resolvedRadius, className, style };
+
     if (isWaiting) {
-      return (
-        <BoneSurface
-          nodeRef={nodeRef}
-          role={role}
-          width={width}
-          height={height}
-          borderRadius={resolvedRadius}
-          baseColor="transparent"
-          opacity={0}
-          className={className}
-          style={style}
-        />
-      );
+      return <BoneSurface {...surface} nodeRef={nodeRef} baseColor="transparent" opacity={0} />;
     }
 
     if (effectiveRenderShimmer) {
@@ -223,63 +167,28 @@ export function createSkeletonBone(rn: RNPrimitives) {
     if (runtime.boneComponent) {
       return (
         <BoneSurface
+          {...surface}
           nodeRef={nodeRef}
-          role={role}
-          width={width}
-          height={height}
-          borderRadius={resolvedRadius}
           baseColor="transparent"
           opacity={1}
           boneComponent={runtime.boneComponent}
-          className={className}
-          style={style}
         />
       );
     }
 
-    if (animation === 'none') {
+    const opacity = animation === 'none' ? 1 : runtime.sharedOpacity;
+    if (opacity !== null) {
       return (
-        <BoneSurface
-          nodeRef={nodeRef}
-          role={role}
-          width={width}
-          height={height}
-          borderRadius={resolvedRadius}
-          baseColor={theme.baseColor}
-          opacity={1}
-          className={className}
-          style={style}
-        />
-      );
-    }
-
-    if (runtime.sharedOpacity !== null) {
-      return (
-        <BoneSurface
-          nodeRef={nodeRef}
-          role={role}
-          width={width}
-          height={height}
-          borderRadius={resolvedRadius}
-          baseColor={theme.baseColor}
-          opacity={runtime.sharedOpacity}
-          className={className}
-          style={style}
-        />
+        <BoneSurface {...surface} nodeRef={nodeRef} baseColor={theme.baseColor} opacity={opacity} />
       );
     }
 
     return (
       <StandaloneAnimatedBone
+        {...surface}
         nodeRef={nodeRef}
-        role={role}
-        width={width}
-        height={height}
-        borderRadius={resolvedRadius}
         baseColor={theme.baseColor}
         animationDurationMs={theme.animationDurationMs}
-        className={className}
-        style={style}
       />
     );
   }

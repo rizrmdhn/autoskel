@@ -17,10 +17,12 @@ import { createSkeletonBone } from './bone.js';
 import { createDarkModeHook } from './colorScheme.js';
 import { useWithDefaults } from './defaults.js';
 import { createFadeLayer, type FadingBones } from './fade.js';
+import { createMeasuredComponents } from './measured.js';
 import { createSkelBindings } from './primitives.js';
+import { createPulseHook } from './pulse.js';
 import { createReduceMotionHook } from './reduceMotion.js';
 import { NativeRuntimeProvider, useNativeRuntime, type NativeRuntimeValue } from './runtimeContext.js';
-import { createMeasuredComponents, createTreeTransformer } from './transform.js';
+import { createTreeTransformer } from './transform.js';
 import type {
   BoneComponent,
   NativeStyleAdapter,
@@ -107,6 +109,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
 
   const useReduceMotion = createReduceMotionHook(rn);
   const useDarkMode = createDarkModeHook(rn);
+  const usePulse = createPulseHook(rn);
   const SkeletonBone = createSkeletonBone(rn);
   const measured = createMeasuredComponents(rn, SkeletonBone);
   const FadeLayer = createFadeLayer(rn, SkeletonBone);
@@ -173,38 +176,10 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
       [loading, animation, resolvedTheme, defaultLines],
     );
 
-    // Single shared Animated.Value + loop for all descendant bones (zero per-bone loop overhead).
-    const [sharedOpacity] = useState(() => new rn.Animated.Value(1));
+    // One animation for all bones inside, instead of one for each.
     const shouldAnimate =
       (loading || fading) && !waiting && animation !== 'none' && !renderShimmer && !boneComponent;
-
-    useEffect(() => {
-      if (!shouldAnimate) return;
-      const halfDuration = Math.round(resolvedTheme.animationDurationMs / 2);
-      const loop = rn.Animated.loop(
-        rn.Animated.sequence([
-          rn.Animated.timing(sharedOpacity, {
-            toValue: 0.45,
-            duration: halfDuration,
-            useNativeDriver: true,
-          }),
-          rn.Animated.timing(sharedOpacity, {
-            toValue: 1,
-            duration: halfDuration,
-            useNativeDriver: true,
-          }),
-        ]),
-      );
-      loop.start();
-      return () => {
-        loop.stop();
-        rn.Animated.timing(sharedOpacity, {
-          toValue: 1,
-          duration: 0,
-          useNativeDriver: true,
-        }).start();
-      };
-    }, [shouldAnimate, sharedOpacity, resolvedTheme.animationDurationMs]);
+    const sharedOpacity = usePulse(shouldAnimate, resolvedTheme.animationDurationMs);
 
     const StyleResolver = styleAdapter?.StyleResolver;
     const runtimeValue = useMemo<NativeRuntimeValue>(
