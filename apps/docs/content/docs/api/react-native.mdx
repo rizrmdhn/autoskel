@@ -40,7 +40,7 @@ import { AutoSkeleton, Skel, createNativeWindAdapter } from '@rizrmdhn/autoskel-
 const nativewind = createNativeWindAdapter(useCssElement);
 ```
 
-Then pass `styleAdapter={nativewind}` and write the rest as with Uniwind above. Without the adapter, sizes are guessed from the class names, which is slightly off because 1rem is 14 in NativeWind.
+Then pass `styleAdapter={nativewind}` and write the rest as with Uniwind above. Without the adapter, sizes are guessed from the class names, which is slightly off because 1rem is 14 in NativeWind. On the web they are always guessed, so classes from your own theme, such as `rounded-card`, are not read there.
 
 ### NativeWind 4
 
