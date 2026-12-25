@@ -23,6 +23,7 @@ import { createSkelBindings } from './primitives.js';
 import { createPulseHook } from './pulse.js';
 import { createReduceMotionHook } from './reduceMotion.js';
 import { NativeRuntimeProvider, useNativeRuntime, type NativeRuntimeValue } from './runtimeContext.js';
+import { createShimmer } from './shimmer.js';
 import { createTreeTransformer } from './transform.js';
 import type {
   BoneComponent,
@@ -45,7 +46,8 @@ export interface NativeAutoSkeletonProps {
    */
   fadeDuration?: number;
   /**
-   * `shimmer` also fades unless you pass `renderShimmer`. Becomes `none` when Reduce Motion is on.
+   * `shimmer` needs React Native 0.76 or newer with the New Architecture, and fades otherwise.
+   * Becomes `none` when Reduce Motion is on.
    * @default 'pulse'
    */
   animation?: SkeletonAnimation;
@@ -111,6 +113,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
   const useReduceMotion = createReduceMotionHook(rn);
   const useDarkMode = createDarkModeHook(rn);
   const usePulse = createPulseHook(rn);
+  const { isSupported: canShimmer, useSweep } = createShimmer(rn);
   const SkeletonBone = createSkeletonBone(rn);
   const measured = createMeasuredComponents(rn, SkeletonBone);
   const FadeLayer = createFadeLayer(rn, SkeletonBone);
@@ -188,7 +191,11 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
     // One animation for all bones inside, instead of one for each.
     const shouldAnimate =
       (loading || fading) && !waiting && animation !== 'none' && !renderShimmer && !boneComponent;
-    const sharedOpacity = usePulse(shouldAnimate, resolvedTheme.animationDurationMs);
+    const isShimmer = canShimmer && animation === 'shimmer';
+    const { animationDurationMs } = resolvedTheme;
+    const sharedOpacity = usePulse(shouldAnimate && !isShimmer, animationDurationMs);
+    const progress = useSweep(shouldAnimate && isShimmer, animationDurationMs);
+    const sharedProgress = isShimmer ? progress : undefined;
 
     const StyleResolver = styleAdapter?.StyleResolver;
     const runtimeValue = useMemo<NativeRuntimeValue>(
@@ -198,6 +205,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
         renderShimmer,
         boneComponent,
         sharedOpacity,
+        sharedProgress,
         waiting,
         fadingBones: canFade ? fadingBones : undefined,
         onDraw,
@@ -208,6 +216,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
         renderShimmer,
         boneComponent,
         sharedOpacity,
+        sharedProgress,
         waiting,
         canFade,
         fadingBones,

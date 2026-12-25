@@ -1,15 +1,16 @@
 'use client';
 
-import { useEffect, useMemo, useRef, type Ref } from 'react';
-import { useSkeleton, type SkeletonBoneRole } from '@rizrmdhn/autoskel-core';
+import { useEffect, useMemo, useRef, type ReactNode, type Ref } from 'react';
+import { useSkeleton, type SkeletonBoneRole, type SkeletonTheme } from '@rizrmdhn/autoskel-core';
 import type { MeasurableNode } from './fade.js';
 import { IdleContent } from './kept.js';
 import { createPulseHook } from './pulse.js';
 import { createReduceMotionHook } from './reduceMotion.js';
 import { useNativeRuntime } from './runtimeContext.js';
+import { createShimmer } from './shimmer.js';
 import type {
-  BoneComponent,
   RNAnimatedValue,
+  RNLayoutEvent,
   RNPrimitives,
   RNStyle,
   RNStyleProp,
@@ -34,16 +35,22 @@ interface BoneSurfaceProps {
   borderRadius: number;
   baseColor: string;
   opacity: number | RNAnimatedValue;
-  boneComponent?: BoneComponent;
+  onLayout?: (event: RNLayoutEvent) => void;
   className?: string;
   style?: RNStyleProp;
+  children?: ReactNode;
 }
+
+type AnimatedBoneProps = Omit<BoneSurfaceProps, 'baseColor' | 'opacity' | 'children'> & {
+  theme: SkeletonTheme;
+};
 
 const MARKER_STYLE: RNStyle = { position: 'absolute', width: 0, height: 0 };
 
 export function createSkeletonBone(rn: RNPrimitives) {
   const useReduceMotion = createReduceMotionHook(rn);
   const usePulse = createPulseHook(rn);
+  const { isSupported: canShimmer, useSweep, useBoneWidth, Highlight } = createShimmer(rn);
 
   function BoneSurface({
     nodeRef,
@@ -53,9 +60,10 @@ export function createSkeletonBone(rn: RNPrimitives) {
     borderRadius,
     baseColor,
     opacity,
-    boneComponent: Bone,
+    onLayout,
     className,
     style,
+    children,
   }: BoneSurfaceProps) {
     const mergedStyle = useMemo<RNStyle>(() => {
       const flat = rn.StyleSheet.flatten(style);
@@ -79,26 +87,39 @@ export function createSkeletonBone(rn: RNPrimitives) {
         aria-hidden={true}
         pointerEvents="none"
         data-skeleton-role={role}
+        onLayout={onLayout}
       >
-        {Bone && (
-          <IdleContent>
-            <Bone />
-          </IdleContent>
-        )}
+        {children}
       </rn.Animated.View>
     );
   }
 
   BoneSurface.displayName = 'BoneSurface';
 
-  function StandaloneAnimatedBone({
-    animationDurationMs,
-    ...surface
-  }: Omit<BoneSurfaceProps, 'opacity'> & { animationDurationMs: number }) {
-    return <BoneSurface {...surface} opacity={usePulse(true, animationDurationMs)} />;
+  function ShimmerBone({ progress, theme, ...surface }: AnimatedBoneProps & { progress: RNAnimatedValue }) {
+    const { width, onLayout } = useBoneWidth(surface.width);
+    return (
+      <BoneSurface {...surface} baseColor={theme.baseColor} opacity={1} onLayout={onLayout}>
+        {width > 0 && <Highlight progress={progress} width={width} theme={theme} />}
+      </BoneSurface>
+    );
   }
 
-  StandaloneAnimatedBone.displayName = 'StandaloneAnimatedBone';
+  ShimmerBone.displayName = 'ShimmerBone';
+
+  // Outside `<AutoSkeleton>` there is no shared animation.
+  function StandalonePulseBone({ theme, ...surface }: AnimatedBoneProps) {
+    const opacity = usePulse(true, theme.animationDurationMs);
+    return <BoneSurface {...surface} baseColor={theme.baseColor} opacity={opacity} />;
+  }
+
+  StandalonePulseBone.displayName = 'StandalonePulseBone';
+
+  function StandaloneShimmerBone(props: AnimatedBoneProps) {
+    return <ShimmerBone {...props} progress={useSweep(true, props.theme.animationDurationMs)} />;
+  }
+
+  StandaloneShimmerBone.displayName = 'StandaloneShimmerBone';
 
   function SkeletonBone({
     role = 'block',
@@ -126,6 +147,7 @@ export function createSkeletonBone(rn: RNPrimitives) {
 
     const effectiveRenderShimmer = renderShimmer ?? runtime.renderShimmer;
     const isWaiting = Boolean(runtime.waiting) && loading;
+    const isShimmer = canShimmer && animation === 'shimmer';
     useEffect(() => {
       const node = nodeRef.current;
       if (!fadingBones || !loading || isWaiting || !node) return;
@@ -138,12 +160,21 @@ export function createSkeletonBone(rn: RNPrimitives) {
       return () => {
         fadingBones.delete(node);
       };
-    }, [fadingBones, loading, isWaiting, role, resolvedRadius, effectiveRenderShimmer]);
+      // With `isShimmer`, because switching to or from it mounts another node.
+    }, [fadingBones, loading, isWaiting, isShimmer, role, resolvedRadius, effectiveRenderShimmer]);
 
-    const surface = { role, width, height, borderRadius: resolvedRadius, className, style };
+    const surface = {
+      nodeRef,
+      role,
+      width,
+      height,
+      borderRadius: resolvedRadius,
+      className,
+      style,
+    };
 
     if (isWaiting) {
-      return <BoneSurface {...surface} nodeRef={nodeRef} baseColor="transparent" opacity={0} />;
+      return <BoneSurface {...surface} baseColor="transparent" opacity={0} />;
     }
 
     if (effectiveRenderShimmer) {
@@ -164,32 +195,33 @@ export function createSkeletonBone(rn: RNPrimitives) {
       );
     }
 
-    if (runtime.boneComponent) {
+    const Bone = runtime.boneComponent;
+    if (Bone) {
       return (
-        <BoneSurface
-          {...surface}
-          nodeRef={nodeRef}
-          baseColor="transparent"
-          opacity={1}
-          boneComponent={runtime.boneComponent}
-        />
+        <BoneSurface {...surface} baseColor="transparent" opacity={1}>
+          <IdleContent>
+            <Bone />
+          </IdleContent>
+        </BoneSurface>
       );
     }
 
-    const opacity = animation === 'none' ? 1 : runtime.sharedOpacity;
-    if (opacity !== null) {
-      return (
-        <BoneSurface {...surface} nodeRef={nodeRef} baseColor={theme.baseColor} opacity={opacity} />
-      );
+    if (animation === 'none') {
+      return <BoneSurface {...surface} baseColor={theme.baseColor} opacity={1} />;
     }
 
-    return (
-      <StandaloneAnimatedBone
-        {...surface}
-        nodeRef={nodeRef}
-        baseColor={theme.baseColor}
-        animationDurationMs={theme.animationDurationMs}
-      />
+    const { sharedOpacity, sharedProgress } = runtime;
+    if (isShimmer) {
+      return sharedProgress ? (
+        <ShimmerBone {...surface} theme={theme} progress={sharedProgress} />
+      ) : (
+        <StandaloneShimmerBone {...surface} theme={theme} />
+      );
+    }
+    return sharedOpacity ? (
+      <BoneSurface {...surface} baseColor={theme.baseColor} opacity={sharedOpacity} />
+    ) : (
+      <StandalonePulseBone {...surface} theme={theme} />
     );
   }
 

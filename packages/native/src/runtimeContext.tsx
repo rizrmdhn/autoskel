@@ -17,6 +17,8 @@ export interface NativeRuntimeValue {
   renderShimmer?: ShimmerRenderer;
   boneComponent?: BoneComponent;
   sharedOpacity: RNAnimatedValue | null;
+  /** From 0 to 1, for the moving highlight of `shimmer`. Only set while that is used. */
+  sharedProgress?: RNAnimatedValue;
   /** `delay` has not passed yet: bones take up their space, but are invisible. */
   waiting?: boolean;
   /**

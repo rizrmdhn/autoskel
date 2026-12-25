@@ -107,7 +107,7 @@ See both running in the <PlaygroundLink tab="native">playground</PlaygroundLink>
 | `delay` | `number` | `0` | Milliseconds to wait before drawing bones, so fast loads show none |
 | `minDuration` | `number` | `0` | Milliseconds the skeleton stays once drawn, so it does not flash |
 | `fadeDuration` | `number` | `0` | Milliseconds the bones take to [fade out](#fade-out) over the content |
-| `animation` | `'shimmer' \| 'pulse' \| 'none'` | `'pulse'` | `shimmer` and `pulse` both animate opacity. Use `renderShimmer` for a gradient. Becomes `none` when Reduce Motion is on |
+| `animation` | `'shimmer' \| 'pulse' \| 'none'` | `'pulse'` | `pulse` fades the bones, [`shimmer`](#shimmer) moves a highlight over them. Becomes `none` when Reduce Motion is on |
 | `colorScheme` | `'light' \| 'dark' \| 'auto'` | `'light'` | Base theme preset. `auto` follows the system, or what you pass to `Appearance.setColorScheme` |
 | `theme` | `Partial<SkeletonTheme>` | | Overrides on top of the preset |
 | `defaultLines` | `number` | `1` | Lines to draw for empty text without `skeletonLines` |
@@ -119,7 +119,18 @@ See both running in the <PlaygroundLink tab="native">playground</PlaygroundLink>
 
 [`delay` and `minDuration`](/docs/api/auto-skeleton#timing) work as on the web.
 
-`theme` has the same [fields and defaults](/docs/api/auto-skeleton#theme) as on the web. The built-in bones only use `baseColor`, `borderRadius` and `animationDurationMs`. `renderShimmer` receives the whole theme, for example to draw a gradient with `highlightColor`. Colors have to be plain values, so `SHADCN_THEME` does not work here.
+`theme` has the same [fields and defaults](/docs/api/auto-skeleton#theme) as on the web. The built-in bones only use `baseColor`, `borderRadius` and `animationDurationMs`, and `highlightColor` with `shimmer`. `renderShimmer` receives the whole theme. Colors have to be plain values, so `SHADCN_THEME` does not work here.
+
+### Shimmer
+
+`animation="shimmer"` moves a highlight over each bone, as on the web. It needs no extra package:
+
+```tsx
+<AutoSkeleton loading={isPending} animation="shimmer" theme={{ highlightColor: '#f8fafc' }}>
+```
+
+- **React Native 0.76 or newer with the New Architecture is required.** Otherwise `shimmer` fades like `pulse`.
+- **With [`createNativeAutoSkeleton`](/docs/guides/jest)**, also pass `Platform` from `react-native`, or it fades.
 
 ### Fade out
 

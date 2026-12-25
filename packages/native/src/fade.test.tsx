@@ -23,19 +23,21 @@ const box = (className: string) => ({ children, style, ref }: Props) => {
   );
 };
 const View = box('view');
-const rn = mockRN({
+const components = {
   View,
   Text: View,
   Image: () => <b>content</b>,
   Animated: {
     View: box('bone'),
   },
-}, loop);
+};
+const rn = mockRN(components, loop);
 const { AutoSkeleton, Skel } = createNativeAutoSkeleton(rn);
 
 /** Every bone is 40x40 at (50, 70), the scroll view ends at x = 80, and the rest is at (10, 20). */
 function mockLayout() {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    if (!this.isConnected) return new DOMRect();
     if (this.matches('.bone, .custom')) return new DOMRect(50, 70, 40, 40);
     if (this.style.overflowX === 'hidden') return new DOMRect(0, 0, 80, 500);
     return new DOMRect(10, 20, 1, 1);
@@ -68,6 +70,19 @@ it('fades copies of the bones over the content', () => {
   expect(copies()).toHaveLength(1);
   advance(1);
   expect(copies()).toEqual([]);
+});
+
+it('still fades after switching to shimmer while loading', () => {
+  mockLayout();
+  const { AutoSkeleton, Skel } = createNativeAutoSkeleton(mockRN({ ...components, Platform: { OS: 'web' } }, loop));
+  const ui = (loading: boolean, animation: 'pulse' | 'shimmer') => (
+    <AutoSkeleton loading={loading} fadeDuration={200} animation={animation}><Skel.Image /></AutoSkeleton>
+  );
+  const { rerender } = render(ui(true, 'pulse'));
+  rerender(ui(true, 'shimmer'));
+  rerender(ui(false, 'shimmer'));
+  // The copy, and the highlight inside it.
+  expect(copies()).toEqual(['40,50,40,40', '0,0,40,']);
 });
 
 it('draws bones again when loading restarts during the fade', () => {

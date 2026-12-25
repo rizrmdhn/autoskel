@@ -13,6 +13,7 @@ vi.mock('react-native', async () => {
   return mockRN({
     AccessibilityInfo: undefined,
     Appearance: undefined,
+    Platform: undefined,
     View: ({ children, style, id }: Props) => <div id={id as string} style={style as object}>{children as ReactNode}</div>,
     Text: ({ children, ref }: Props) => <span ref={ref as undefined}>{children as ReactNode}</span>,
     Pressable: ({ children }: Props) => <button>{children as ReactNode}</button>,
