@@ -22,10 +22,31 @@ If `items` is `undefined` while loading, pass the children as a function: `{() =
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
 | `count` | `number` | *(required)* | How many times to repeat the template while loading |
+| `remember` | `string` | | A name for the list, to [repeat as often as last time](#remember-the-number-of-items) |
 | `template` | `ReactNode \| ((index: number) => ReactNode)` | | Placeholder item shown while loading |
 | `children` | `ReactNode \| (() => ReactNode)` | | The real content, shown once loading finishes |
 
 Every element in the skeleton is measured, so repeat about one screen of items and not the whole list.
+
+### Remember the number of items
+
+With a fixed `count`, the page jumps when the list turns out shorter. Give the list a name to repeat the template as often as the list had items the last time:
+
+```tsx
+<SkeletonRepeat count={6} remember="orders" template={<Item item={sampleItem} />}>
+  {items.map((item) => (
+    <Item key={item.id} item={item} />
+  ))}
+</SkeletonRepeat>
+```
+
+- **`count` is the maximum**, and is used the first time. After an empty list, one item is drawn.
+- **Use a different name for each list**, such as `` remember={`orders-${status}`} `` for a list with a filter.
+- **Only the elements with a `key` are counted.** A component that renders the list itself, such as `<OrderList />`, cannot be counted, so the last known number stays.
+- **Only the number is stored.** In the browser it is in `localStorage`, and in React Native it lasts until the app closes.
+- **With server rendering**, the server draws `count` items, and the remembered number is used once JavaScript runs.
+
+It needs to see the loaded list too, so it does nothing in a Next.js `loading.tsx` or a `<Suspense>` fallback, unless you use the same name where the list is shown.
 
 The earlier form without `template` still works: children are the placeholder and `fallback` is the real content.
 

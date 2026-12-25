@@ -31,6 +31,7 @@ const EXPECTED_COMPILED_FUNCTIONS: Record<string, string[]> = {
     'SkeletonOverlay',
   ],
   'packages/native/src/AutoSkeleton.tsx': ['AutoSkeleton'],
+  'packages/core/src/remember.ts': ['useRememberedCount'],
   'packages/native/src/bone.tsx': [
     'SkeletonBone',
     'BoneSurface',

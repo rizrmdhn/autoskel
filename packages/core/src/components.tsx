@@ -2,10 +2,17 @@
 
 import { cloneElement, Fragment, isValidElement, type ReactNode } from 'react';
 import { useSkeletonLoading } from './context.js';
+import { countItems, useRememberedCount } from './remember.js';
 
 export interface SkeletonRepeatProps {
   /** How many times to repeat the template while loading. */
   count: number;
+  /**
+   * A name for this list. The skeleton then repeats the template as often as the list had items
+   * the last time, at least once and at most `count` times. Browsers keep the number in
+   * `localStorage`, React Native until the app closes.
+   */
+  remember?: string;
   /** Placeholder item shown while loading. */
   template?: ReactNode | ((index: number) => ReactNode);
   /**
@@ -30,22 +37,35 @@ export interface SkeletonRepeatProps {
  * </SkeletonRepeat>
  * ```
  */
-export function SkeletonRepeat({ count, template, fallback, children }: SkeletonRepeatProps) {
+export function SkeletonRepeat({
+  count,
+  remember,
+  template,
+  fallback,
+  children,
+}: SkeletonRepeatProps) {
   const loading = useSkeletonLoading();
   const hasTemplate = template !== undefined;
 
+  let content: ReactNode = null;
   if (!loading) {
     if (hasTemplate) {
-      return <>{typeof children === 'function' ? children(0) : children}</>;
+      content = typeof children === 'function' ? children(0) : children;
+    } else if (fallback !== undefined) {
+      content = typeof fallback === 'function' ? fallback() : fallback;
+    } else if (typeof children !== 'function') {
+      content = children;
     }
-    if (fallback !== undefined) {
-      return <>{typeof fallback === 'function' ? fallback() : fallback}</>;
-    }
-    return typeof children === 'function' ? null : <>{children}</>;
   }
 
+  const isCounted = remember !== undefined && !loading;
+  const lastCount = useRememberedCount(remember, isCounted ? countItems(content) : undefined);
+  if (!loading) return <>{content}</>;
+
   const item = hasTemplate ? template : children;
-  const safeCount = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+  const maxCount = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+  // An empty list still gets one, because a skeleton without bones looks broken.
+  const safeCount = Math.min(maxCount, Math.max(1, lastCount ?? maxCount));
   const items: ReactNode[] = [];
 
   for (let i = 0; i < safeCount; i += 1) {

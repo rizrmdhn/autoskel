@@ -9,6 +9,7 @@ description: What changed in each version of autoskel.
 
 On `main`, but not on npm yet.
 
+- `SkeletonRepeat` has a new `remember` prop, to draw as many items as the list had the last time. See [SkeletonRepeat](/docs/api/empty-data#remember-the-number-of-items).
 - **Web:** `<AutoSkeleton>` now redraws its bones when text changes while loading, also when no element changes size. See [AutoSkeleton](/docs/api/auto-skeleton).
 - **Web:** `createSkeleton`, and the Vue and Svelte versions of it, now ignore `theme` fields that are `undefined`, instead of drawing bones without a color. See [createSkeleton](/docs/api/create-skeleton).
 - **React Native:** `Skel.Pressable` with `skeletonRole="keep"` no longer loses its content when `children` is a function of the press state. See [Skel](/docs/api/react-native#skel).
