@@ -466,13 +466,16 @@ export function scanDomForSkeleton(
         if (hasChrome()) return addBone('control');
       }
       if (hasChildElements && height <= 128) {
-        const cornerRadius = parsePx(style.borderTopLeftRadius);
-        // An avatar or number of a step, with an icon or text in it.
-        const isRound =
-          isSquare && cornerRadius >= (style.borderTopLeftRadius.includes('%') ? 50 : width / 2);
-        if (isRound && hasChrome()) return addBone('circle');
-        if (cornerRadius > 0 && height <= 64 && (tagName === 'DIV' || tagName === 'SPAN')) {
-          if (isTextField(el, width, hasChrome)) return addBone('control');
+        const canBeField = height <= 64 && (tagName === 'DIV' || tagName === 'SPAN');
+        if (isSquare || canBeField) {
+          const cornerRadius = parsePx(style.borderTopLeftRadius);
+          // An avatar or number of a step, with an icon or text in it.
+          const isRound =
+            isSquare && cornerRadius >= (style.borderTopLeftRadius.includes('%') ? 50 : width / 2);
+          if (isRound && hasChrome()) return addBone('circle');
+          if (canBeField && cornerRadius > 0 && isTextField(el, width, hasChrome)) {
+            return addBone('control');
+          }
         }
         // A tag with an icon, or a radio button that looks like a button.
         if (
@@ -510,7 +513,7 @@ export function scanDomForSkeleton(
     let card = parentCard;
     if (isCardSection && !isCardCandidate && parentCard && hasArea) {
       const surface = readSurface(style);
-      if (style.borderCollapse === 'collapse') dropSharedBorders(el, surface);
+      if (surface.borderWidths && style.borderCollapse === 'collapse') dropSharedBorders(el, surface);
       if (Object.keys(surface).length > 0) {
         if (!isOpen) {
           addSection((parentCard.sections ??= []), {

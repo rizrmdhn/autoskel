@@ -45,13 +45,15 @@ export function readSurface(style: CSSStyleDeclaration): SkeletonSurface {
   const gradient = readGradient(style);
   if (gradient) surface.backgroundImage = gradient;
 
+  const widths = readBorderWidths(style);
+  if (!widths.some((width) => width > 0)) return surface;
   const colors = [
     style.borderTopColor,
     style.borderRightColor,
     style.borderBottomColor,
     style.borderLeftColor,
   ];
-  const sides = readBorderWidths(style).map((width, i) =>
+  const sides = widths.map((width, i) =>
     colors[i] && isTransparentColor(colors[i]) ? 0 : width,
   );
 
