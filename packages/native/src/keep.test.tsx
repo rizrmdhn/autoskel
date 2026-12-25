@@ -20,7 +20,7 @@ const Text = ({ children, accessible }: Props) => (
 );
 const Pressable = ({ children, onPress, disabled }: Props) => (
   <button type="button" disabled={Boolean(disabled)} onClick={onPress as () => void}>
-    {children as ReactNode}
+    {typeof children === 'function' ? children({ pressed: false }) : (children as ReactNode)}
   </button>
 );
 const animation = { start: vi.fn(), stop: vi.fn() };
@@ -61,6 +61,20 @@ describe('skeletonRole="keep"', () => {
     expect(screen.getByTestId('card').dataset.pointerEvents).toBe('box-none');
     fireEvent.click(screen.getByRole('button'));
     expect(onPress).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the content of a Pressable that is a function of its press state', () => {
+    const Refresh = () => (
+      <Skel.Pressable skeletonRole="keep">
+        {(({ pressed }: { pressed: boolean }) => (
+          <Skel.Text>{pressed ? 'Refreshing' : 'Refresh'}</Skel.Text>
+        )) as unknown as ReactNode}
+      </Skel.Pressable>
+    );
+    const { rerender } = render(<AutoSkeleton loading><Refresh /></AutoSkeleton>);
+    expect(isMeasured('Refresh')).toBe(false);
+    rerender(<AutoSkeleton loading={false}><Refresh /></AutoSkeleton>);
+    expect(isMeasured('Refresh')).toBe(false);
   });
 
   it('works on plain React Native elements', () => {

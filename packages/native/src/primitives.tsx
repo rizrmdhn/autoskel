@@ -64,6 +64,13 @@ function useIsBone(skeletonRole: string | undefined): boolean {
   return loading && !isMeasuring && skeletonRole !== 'keep';
 }
 
+/** `Pressable` also accepts a function of its press state as `children`. */
+function keepChildren(children: unknown): ReactNode {
+  if (typeof children !== 'function') return <KeptContent>{children as ReactNode}</KeptContent>;
+  const renderKept = (...args: unknown[]) => <KeptContent>{children(...args)}</KeptContent>;
+  return renderKept as unknown as ReactNode;
+}
+
 /** Renders `Plain`, or `Loading` in its place inside a loading `<AutoSkeleton>`. */
 function createSkel(
   name: string,
@@ -76,11 +83,7 @@ function createSkel(
     if (!isBone) {
       const { skeletonRole, plainProps } = splitProps(props);
       if (skeletonRole !== 'keep' || !hasContent) return <Plain {...plainProps} />;
-      return (
-        <Plain {...plainProps}>
-          <KeptContent>{plainProps.children}</KeptContent>
-        </Plain>
-      );
+      return <Plain {...plainProps}>{keepChildren(plainProps.children)}</Plain>;
     }
     if (props.skeletonRole === 'ignore') return null;
     return <Loading {...props} />;
