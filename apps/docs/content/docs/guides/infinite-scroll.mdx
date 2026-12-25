@@ -1,0 +1,96 @@
+---
+title: Infinite Scroll
+description: Show a skeleton for the next page, and keep the loaded items visible.
+---
+
+Use two skeletons: one around the list for the first page, and a small one after the list for the next pages. With a single `<AutoSkeleton>` around everything, the items that are already loaded would turn into bones again.
+
+Scroll down to load more:
+
+<Example name="infinite-list" />
+
+- **Do not use a flag that is on for every request**, such as `isFetching`, for the skeleton around the list.
+- **Leave out the children of the second `SkeletonRepeat`.** It then renders nothing between pages, and the new items go in the list.
+- **Two or three sample items are enough** for the next page.
+
+## TanStack Query
+
+`useInfiniteQuery` has a flag for each of them. `isPending` is on until the first page has loaded, and `isFetchingNextPage` while a next page loads:
+
+```tsx
+import { AutoSkeleton, SkeletonRepeat } from '@rizrmdhn/autoskel-web';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
+
+export function OrderList() {
+  const { data, isPending, isFetching, isFetchingNextPage, isFetchNextPageError, hasNextPage, fetchNextPage } =
+    useInfiniteQuery({
+      queryKey: ['orders'],
+      queryFn: ({ pageParam }) => fetchOrders(pageParam),
+      initialPageParam: 0,
+      getNextPageParam: (lastPage) => lastPage.nextCursor,
+    });
+  const orders = data?.pages.flatMap((page) => page.orders) ?? [];
+  const endRef = useRef<HTMLDivElement>(null);
+  const canLoadMore = hasNextPage && !isFetching && !isFetchNextPageError;
+
+  useEffect(() => {
+    if (!canLoadMore) return;
+    const observer = new IntersectionObserver(([entry]) => entry?.isIntersecting && fetchNextPage(), {
+      rootMargin: '200px',
+    });
+    observer.observe(endRef.current!);
+    return () => observer.disconnect();
+  }, [canLoadMore, fetchNextPage]);
+
+  return (
+    <>
+      <AutoSkeleton loading={isPending}>
+        <SkeletonRepeat count={8} template={<OrderRow order={sampleOrder} />}>
+          {orders.map((order) => (
+            <OrderRow key={order.id} order={order} />
+          ))}
+        </SkeletonRepeat>
+      </AutoSkeleton>
+
+      <AutoSkeleton loading={isFetchingNextPage}>
+        <SkeletonRepeat count={3} template={<OrderRow order={sampleOrder} />} />
+      </AutoSkeleton>
+      <div ref={endRef} />
+
+      {isFetchNextPageError && <button onClick={() => fetchNextPage()}>Try again</button>}
+    </>
+  );
+}
+```
+
+`rootMargin` starts the request before the end is in view. If the list scrolls inside an element instead of the page, pass that element as `root`.
+
+For a grid, give both skeletons the same grid classes with `className`.
+
+## FlatList and FlashList
+
+In React Native, put the second skeleton in `ListFooterComponent`:
+
+```tsx
+import { AutoSkeleton, SkeletonRepeat } from '@rizrmdhn/autoskel-native/react-native';
+import { FlatList } from 'react-native';
+
+<AutoSkeleton loading={isPending}>
+  <FlatList
+    data={isPending ? sampleOrders : orders}
+    keyExtractor={(order) => order.id}
+    renderItem={({ item }) => <OrderRow order={item} />}
+    onEndReached={() => {
+      if (hasNextPage && !isFetching) fetchNextPage();
+    }}
+    ListFooterComponent={
+      <AutoSkeleton loading={isFetchingNextPage}>
+        <SkeletonRepeat count={3} template={<OrderRow order={sampleOrder} />} />
+      </AutoSkeleton>
+    }
+  />
+</AutoSkeleton>
+```
+
+`OrderRow` uses `Skel` components, as in [Long Lists](/docs/guides/long-lists#flatlist-and-flashlist).

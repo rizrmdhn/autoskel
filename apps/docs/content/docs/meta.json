@@ -13,6 +13,7 @@
     "guides/partial-skeletons",
     "guides/custom-bones",
     "guides/long-lists",
+    "guides/infinite-scroll",
     "guides/accessibility",
     "guides/react-native-reusables",
     "guides/jest",
