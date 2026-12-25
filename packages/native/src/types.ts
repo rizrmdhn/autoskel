@@ -34,6 +34,8 @@ export interface RNAccessibilityInfo {
     event: 'reduceMotionChanged',
     handler: (enabled: boolean) => void,
   ) => unknown;
+  announceForAccessibility?: (message: string) => void;
+  announceForAccessibilityWithOptions?: (message: string, options: { queue: boolean }) => void;
 }
 
 export interface RNAppearance {
@@ -51,8 +53,10 @@ export interface RNPrimitives {
   Platform?: RNPlatform;
   /** Used by `colorScheme="auto"`. */
   Appearance?: RNAppearance;
-  /** Used to stop the built-in animation when Reduce Motion is on. */
+  /** Used to stop the built-in animation when Reduce Motion is on, and for `loadedMessage`. */
   AccessibilityInfo?: RNAccessibilityInfo;
+  /** Used to move `shimmer` from right to left. */
+  I18nManager?: { isRTL?: boolean };
   View: ComponentType<Record<string, unknown>>;
   Text: ComponentType<Record<string, unknown>>;
   Image: ComponentType<Record<string, unknown>>;

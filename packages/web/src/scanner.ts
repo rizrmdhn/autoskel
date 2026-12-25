@@ -393,7 +393,11 @@ export function scanDomForSkeleton(
     };
     const addTextLines = (count: number) => {
       const id = `bone-synth-${nextBoneId++}`;
-      addBones(...synthesizeTextLines(rel, count, parsePx(style.fontSize, 14), id));
+      const lines = synthesizeTextLines(rel, count, parsePx(style.fontSize, 14), id);
+      if (style.direction === 'rtl') {
+        for (const line of lines) line.x = round2(rel.x + rel.width - line.width);
+      }
+      addBones(...lines);
     };
 
     let cachedChrome: boolean | undefined;

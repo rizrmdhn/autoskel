@@ -318,6 +318,7 @@ describe('createSkeleton', () => {
     };
     visit(path.join(packages, 'web/src/vanilla.ts'));
     expect(Array.from(seen, (file) => path.basename(file)).sort()).toEqual([
+      'announce.ts',
       'classify.ts',
       'clip.ts',
       'color.ts',
@@ -342,6 +343,6 @@ describe('createSkeleton', () => {
       frameworkType = types;
       visit(path.join(packages, `web/src/${entry}.ts`));
     }
-    expect(seen.size).toBe(22);
+    expect(seen.size).toBe(23);
   });
 });

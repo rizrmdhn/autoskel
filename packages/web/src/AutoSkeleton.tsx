@@ -15,6 +15,7 @@ import {
 import {
   areSkeletonRectsEqual,
   SkeletonProvider,
+  useLoadedEffect,
   useSkeletonTiming,
   useStableTheme,
   watchSkeleton,
@@ -25,6 +26,7 @@ import {
   type SkeletonSurface,
   type SkeletonTheme,
 } from '@rizrmdhn/autoskel-core';
+import { announce } from './announce.js';
 import { createContentCover, type ContentCover } from './cover.js';
 import { useWithDefaults } from './defaults.js';
 import { warnAboutKeptPlaceholders, warnAboutMissingStyles } from './dev.js';
@@ -217,6 +219,11 @@ export interface AutoSkeletonProps {
   style?: CSSProperties;
   /** Announced by screen readers while loading. @default 'Loading content' */
   ariaLabel?: string;
+  /**
+   * Announced by screen readers when loading ends, for example `Orders loaded`. Nothing is announced
+   * without it, or when the whole component is removed instead, such as a Suspense fallback.
+   */
+  loadedMessage?: string;
   /** Callback fired after every DOM scan whose result changed (useful for tests and layout inspectors) */
   onScan?: (rects: SkeletonRect[]) => void;
   /** The real layout. It stays mounted but hidden while loading, so it can be measured. */
@@ -247,6 +254,7 @@ export function AutoSkeleton(props: AutoSkeletonProps) {
     className,
     style,
     ariaLabel = 'Loading content',
+    loadedMessage,
     onScan,
     children,
   } = useWithDefaults(props);
@@ -393,6 +401,10 @@ export function AutoSkeleton(props: AutoSkeletonProps) {
       warnAboutKeptPlaceholders(children, rootRef.current, AutoSkeleton);
     }
   }, [loading, children]);
+
+  useLoadedEffect(loading, () => {
+    if (loadedMessage && rootRef.current) return announce(rootRef.current, loadedMessage);
+  });
 
   const themeVars = useMemo(
     () =>

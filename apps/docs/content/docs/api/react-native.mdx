@@ -116,6 +116,7 @@ See both running in the <PlaygroundLink tab="native">playground</PlaygroundLink>
 | `boneComponent` | `ComponentType` | | Fills each bone with your own color and animation |
 | `renderShimmer` | `ShimmerRenderer` | | Custom bone renderer, e.g. Reanimated with a gradient. Takes precedence over `boneComponent` |
 | `ariaLabel` | `string` | `'Loading content'` | Label for screen readers while loading |
+| `loadedMessage` | `string` | | [Announced](/docs/guides/accessibility#when-loading-ends) by screen readers when loading ends |
 
 [`delay` and `minDuration`](/docs/api/auto-skeleton#timing) work as on the web.
 
@@ -130,7 +131,8 @@ See both running in the <PlaygroundLink tab="native">playground</PlaygroundLink>
 ```
 
 - **React Native 0.76 or newer with the New Architecture is required.** Otherwise `shimmer` fades like `pulse`.
-- **With [`createNativeAutoSkeleton`](/docs/guides/jest)**, also pass `Platform` from `react-native`, or it fades.
+- **In a right-to-left app** (`I18nManager.isRTL`) it moves from right to left.
+- **With [`createNativeAutoSkeleton`](/docs/guides/jest)**, also pass `Platform` from `react-native`, or it fades, and `I18nManager` for right-to-left apps.
 
 ### Colored cards
 
@@ -166,7 +168,7 @@ import { AutoSkeletonDefaults } from '@rizrmdhn/autoskel-native/react-native';
 </AutoSkeletonDefaults>
 ```
 
-It takes every prop above, except `loading`, and [works as on the web](/docs/api/auto-skeleton#defaults-for-the-whole-app).
+It takes every prop above, except `loading` and `loadedMessage`, and [works as on the web](/docs/api/auto-skeleton#defaults-for-the-whole-app).
 
 ### Remember after closing the app
 

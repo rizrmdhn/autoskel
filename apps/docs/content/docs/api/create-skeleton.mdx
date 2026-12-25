@@ -50,6 +50,7 @@ Passed as the second argument, `createSkeleton(element, options)`:
 | `theme` | `Partial<SkeletonTheme>` | | Overrides on top of the preset |
 | `defaultLines` | `number` | `1` | Lines to draw for text elements that are empty |
 | `ariaLabel` | `string` | `'Loading content'` | Label announced while loading |
+| `loadedMessage` | `string` | | [Announced](/docs/guides/accessibility#when-loading-ends) by screen readers after `stop()` |
 | `onScan` | `(rects: SkeletonRect[]) => void` | | Called after a scan whose result changed, and with an empty list on `stop()` |
 
 With `minDuration`, `stop()` shows the content once that time has passed. During `delay` the content is hidden, but no bones are drawn. See [Timing](/docs/api/auto-skeleton#timing).

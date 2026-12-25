@@ -31,6 +31,7 @@ For React Native, see [React Native](/docs/api/react-native).
 | `className` | `string` | | Applied to the wrapper element |
 | `style` | `CSSProperties` | | Applied to the wrapper element |
 | `ariaLabel` | `string` | `'Loading content'` | Label announced while loading |
+| `loadedMessage` | `string` | | [Announced](/docs/guides/accessibility#when-loading-ends) by screen readers when loading ends |
 | `onScan` | `(rects: SkeletonRect[]) => void` | | Called after a scan whose result changed |
 
 ## Defaults for the whole app
@@ -45,7 +46,7 @@ import { AutoSkeletonDefaults } from '@rizrmdhn/autoskel-web';
 </AutoSkeletonDefaults>
 ```
 
-It takes every prop above, except `loading`, `remember`, `className`, `style` and `onScan`.
+It takes every prop above, except `loading`, `remember`, `loadedMessage`, `className`, `style` and `onScan`.
 
 - **Props on an `<AutoSkeleton>` win.** For example, `delay={0}` turns the delay off for that one.
 - **`theme` is merged**, so an `<AutoSkeleton>` can change one color and keep the rest.
@@ -103,6 +104,16 @@ By default the content replaces the skeleton at once. `fadeDuration` fades the s
 - **In a fallback**, such as `loading.tsx`, it has no effect, like `minDuration`.
 
 In React Native it [works a little differently](/docs/api/react-native#fade-out).
+
+## Right-to-left pages
+
+Bones are measured, so they are where the content is. `shimmer` moves from right to left in content with `dir="rtl"`:
+
+```html
+<html lang="ar" dir="rtl">
+```
+
+It needs the `dir` attribute, because CSS such as `direction: rtl` does not count. In [browsers without `:dir()`](https://developer.mozilla.org/en-US/docs/Web/CSS/:dir), it moves from left to right.
 
 ## Theme
 

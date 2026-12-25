@@ -9,7 +9,7 @@ import {
 import type { NativeAutoSkeletonProps } from './AutoSkeleton.js';
 import { toCountStorage, type SkeletonStorage } from './storage.js';
 
-type SkeletonDefaults = Omit<NativeAutoSkeletonProps, 'loading' | 'children'>;
+type SkeletonDefaults = Omit<NativeAutoSkeletonProps, 'loading' | 'loadedMessage' | 'children'>;
 
 export interface AutoSkeletonDefaultsProps extends SkeletonDefaults {
   /**

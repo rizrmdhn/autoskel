@@ -217,6 +217,11 @@ ${SERVER}.autoskel-content-animated:has(${KEEP}) > * {
   will-change: transform;
 }
 
+/* A rule of its own, because a browser that does not know \`:dir()\` skips all of it. */
+.autoskel-shimmer:dir(rtl)::after {
+  animation-direction: reverse;
+}
+
 .autoskel-pulse {
   animation: autoskel-pulse var(--autoskel-duration, 1400ms) ease-in-out infinite;
 }

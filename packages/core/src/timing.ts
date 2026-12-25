@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 /**
  * - `waiting`: loading, but the bones are held back by `delay`.
@@ -81,4 +81,21 @@ export function useSkeletonTiming(
 
   const fading = phase === 'fading';
   return { active: phase !== 'idle' && !fading, waiting: phase === 'waiting', fading };
+}
+
+/**
+ * Runs `onLoaded` when loading ends, and what it returned when loading starts again. Does nothing
+ * for a component that is removed while loading, because that can also mean that someone left.
+ */
+export function useLoadedEffect(loading: boolean, onLoaded: () => (() => void) | void): void {
+  const wasLoadingRef = useRef(false);
+  const onLoadedRef = useRef(onLoaded);
+  useEffect(() => {
+    onLoadedRef.current = onLoaded;
+  });
+  useEffect(() => {
+    const hasEnded = wasLoadingRef.current && !loading;
+    wasLoadingRef.current = loading;
+    if (hasEnded) return onLoadedRef.current();
+  }, [loading]);
 }

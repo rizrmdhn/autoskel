@@ -9,7 +9,8 @@ interface Binding {
   skeleton: Skeleton;
   /** Tells whether the options changed. Frameworks pass a new object on every update. */
   key: string;
-  onScan: CreateSkeletonOptions['onScan'];
+  /** Read when they are needed, so a new value does not start another skeleton. */
+  live: Pick<CreateSkeletonOptions, 'onScan' | 'loadedMessage'>;
 }
 
 const bindings = new WeakMap<HTMLElement, Binding>();
@@ -17,11 +18,11 @@ const bindings = new WeakMap<HTMLElement, Binding>();
 /** Starts, stops or updates the skeleton of an element. Call it after the content was updated. */
 export function syncSkeleton(
   element: HTMLElement,
-  { loading, onScan, ...options }: SkeletonBindingOptions,
+  { loading, onScan, loadedMessage, ...options }: SkeletonBindingOptions,
 ): void {
   let binding = bindings.get(element);
   if (!loading) {
-    if (binding) binding.onScan = onScan;
+    if (binding) Object.assign(binding.live, { onScan, loadedMessage });
     // Also removes the cloak attribute from the server.
     (binding?.skeleton ?? createSkeleton(element)).stop();
     return;
@@ -29,21 +30,29 @@ export function syncSkeleton(
 
   const key = JSON.stringify(options);
   if (binding?.key !== key) {
-    const created: Binding = {
+    const live: Binding['live'] = {};
+    binding = {
       key,
-      onScan,
+      live,
       // Takes over from the skeleton with the old options.
-      skeleton: createSkeleton(element, { ...options, onScan: (rects) => created.onScan?.(rects) }),
+      skeleton: createSkeleton(element, {
+        ...options,
+        onScan: (rects) => live.onScan?.(rects),
+        get loadedMessage() {
+          return live.loadedMessage;
+        },
+      }),
     };
-    binding = created;
-    bindings.set(element, created);
+    bindings.set(element, binding);
   }
-  binding.onScan = onScan;
+  Object.assign(binding.live, { onScan, loadedMessage });
   binding.skeleton.start();
 }
 
 /** For an element that is no longer used. */
 export function releaseSkeleton(element: HTMLElement): void {
-  bindings.get(element)?.skeleton.stop();
+  const binding = bindings.get(element);
+  if (binding) binding.live.loadedMessage = undefined;
+  binding?.skeleton.stop();
   bindings.delete(element);
 }

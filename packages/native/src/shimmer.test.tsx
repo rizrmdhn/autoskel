@@ -19,8 +19,9 @@ const Box = ({ children, style, onLayout, ...rest }: Props) => (
   </div>
 );
 
-const createRN = (Platform?: RNPrimitives['Platform']) =>
+const createRN = (Platform?: RNPrimitives['Platform'], isRTL = false) =>
   mockRN({
+    I18nManager: { isRTL },
     View: Box,
     Platform,
     Animated: {
@@ -36,8 +37,8 @@ const createRN = (Platform?: RNPrimitives['Platform']) =>
 
 const native = (minor: number) => ({ OS: 'ios', constants: { reactNativeVersion: { major: 0, minor } } });
 
-function draw(Platform?: RNPrimitives['Platform'], animation: SkeletonAnimation = 'shimmer') {
-  const { AutoSkeleton, Skel } = createNativeAutoSkeleton(createRN(Platform));
+function draw(Platform?: RNPrimitives['Platform'], animation: SkeletonAnimation = 'shimmer', isRTL = false) {
+  const { AutoSkeleton, Skel } = createNativeAutoSkeleton(createRN(Platform, isRTL));
   const ui = (loading: boolean) => (
     <AutoSkeleton loading={loading} animation={animation} theme={{ highlightColor: '#ffffff' }}>
       <Skel.Image style={{ width: '50%' }} />
@@ -87,6 +88,12 @@ describe('animation="shimmer"', () => {
     startAgain();
     expect(setValue.mock.calls).toEqual([[0]]);
     expect(setValue.mock.invocationCallOrder[0]).toBeLessThan(loops.start.mock.invocationCallOrder.at(-1)!);
+  });
+
+  it('moves from right to left in a right-to-left app', () => {
+    const { bone, highlight } = draw(native(76), 'shimmer', true);
+    fireEvent.click(bone());
+    expect(highlight().transform).toEqual([{ translateX: '90..-90' }]);
   });
 
   it('uses the standard style on the web', () => {

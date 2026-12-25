@@ -5,7 +5,7 @@ import { createNativeAutoSkeleton } from './index.js';
 import { mockRN, type Props } from '../test/mock-rn.js';
 
 /** Mocks that keep the accessibility props, so queries by role see what a screen reader would. */
-function setup(reduceMotion = false) {
+function setup(reduceMotion = false, canQueue = true) {
   const View = ({ children, role, accessible, accessibilityLabel, testID, style, ...rest }: Props) => (
     <div
       role={role as string}
@@ -24,8 +24,11 @@ function setup(reduceMotion = false) {
   const addEventListener = vi.fn((_event: string, handler: typeof change) => {
     change = handler;
   });
+  const announce = vi.fn();
   const rn = mockRN({
     AccessibilityInfo: {
+      announceForAccessibility: announce,
+      ...(canQueue && { announceForAccessibilityWithOptions: announce }),
       isReduceMotionEnabled: () => Promise.resolve(reduceMotion),
       addEventListener,
     },
@@ -36,7 +39,7 @@ function setup(reduceMotion = false) {
       timing: () => ({ start: vi.fn(), stop: vi.fn() }),
     },
   }, loop);
-  return { rn, loop, addEventListener, change: (on: boolean) => change(on), ...createNativeAutoSkeleton(rn) };
+  return { rn, loop, announce, addEventListener, change: (on: boolean) => change(on), ...createNativeAutoSkeleton(rn) };
 }
 
 const settle = () => act(async () => {});
@@ -68,6 +71,42 @@ describe('accessibility', () => {
       </AutoSkeleton>,
     );
     expect(screen.getAllByRole('status')).toHaveLength(1);
+  });
+
+  it('announces loadedMessage when loading ends, with the last value', () => {
+    const { AutoSkeleton, announce } = setup();
+    const ui = (loading: boolean, loadedMessage?: string) => (
+      <AutoSkeleton loading={loading} loadedMessage={loadedMessage}><i /></AutoSkeleton>
+    );
+    const { rerender } = render(ui(true, 'Loaded'));
+    rerender(ui(false, '2 orders loaded'));
+    rerender(ui(false, '3 orders loaded'));
+    expect(announce.mock.calls).toEqual([['2 orders loaded', { queue: true }]]);
+
+    rerender(ui(true));
+    rerender(ui(false));
+    rerender(ui(true, 'Loaded'));
+    rerender(<i />);
+    expect(announce).toHaveBeenCalledOnce();
+  });
+
+  it('announces without a queue in older versions of React Native', () => {
+    const { AutoSkeleton, announce } = setup(false, false);
+    const { rerender } = render(<AutoSkeleton loading loadedMessage="Loaded"><i /></AutoSkeleton>);
+    rerender(<AutoSkeleton loading={false} loadedMessage="Loaded"><i /></AutoSkeleton>);
+    expect(announce.mock.calls).toEqual([['Loaded']]);
+  });
+
+  it('does not announce content inside a skeleton that is still loading', () => {
+    const { AutoSkeleton, announce } = setup();
+    const ui = (loading: boolean) => (
+      <AutoSkeleton loading>
+        <AutoSkeleton loading={loading} loadedMessage="Loaded"><i /></AutoSkeleton>
+      </AutoSkeleton>
+    );
+    const { rerender } = render(ui(true));
+    rerender(ui(false));
+    expect(announce).not.toHaveBeenCalled();
   });
 
   it('keeps the content mounted when loading ends', () => {
