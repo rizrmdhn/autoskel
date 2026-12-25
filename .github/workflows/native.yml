@@ -1,7 +1,8 @@
 name: Native
 
 # Runs a release build of the native demo on an Android emulator and an iOS simulator.
-# Slow, so only when native code changes. Start it by hand before a release.
+# Slow, so only when native code changes. Start it by hand before a release:
+# that builds the iOS app from nothing, unless you turn on `reuse_ios_app`.
 on:
   pull_request:
     branches: [main]
@@ -13,11 +14,16 @@ on:
       - '!**/*.md'
       - '!**/*.test.ts'
       - '!**/*.test.tsx'
-  # Fills the Gradle cache, which pull requests can only read from `main`.
+  # Fills the caches for Gradle and the iOS app, which pull requests can only read from `main`.
   push:
     branches: [main]
     paths: *native
   workflow_dispatch:
+    inputs:
+      reuse_ios_app:
+        description: Reuse the iOS app from the cache
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -115,9 +121,10 @@ jobs:
           retention-days: 7
 
   ios:
-    if: github.event_name != 'push'
     runs-on: macos-26
     timeout-minutes: 60
+    env:
+      IOS_PRODUCTS: apps/native-demo/ios/build/Build/Products/Release-iphonesimulator
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -140,19 +147,67 @@ jobs:
       - name: Build packages
         run: pnpm build:packages
 
+      # Changes with the app config, native code, Xcode, this file and every dependency of the demo.
+      - name: Identify the native app
+        id: native
+        working-directory: apps/native-demo
+        run: |
+          fingerprint=$(node -p "require.resolve('@expo/fingerprint/bin/cli.js', { paths: [require.resolve('expo/package.json')] })")
+          node "$fingerprint" fingerprint:generate --platform ios > "$RUNNER_TEMP/fingerprint.json"
+          pnpm list --prod --depth Infinity --json > "$RUNNER_TEMP/dependencies.json"
+          xcodebuild -version > "$RUNNER_TEMP/xcode.txt"
+          hash=$(cat "$RUNNER_TEMP"/{fingerprint.json,dependencies.json,xcode.txt} "$GITHUB_WORKSPACE/.github/workflows/native.yml" | shasum -a 256 | cut -d ' ' -f 1)
+          echo "key=ios-app-$hash" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the app
+        id: app
+        if: github.event_name != 'workflow_dispatch' || inputs.reuse_ios_app
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.IOS_PRODUCTS }}/AutoskelDemo.app
+          key: ${{ steps.native.outputs.key }}
+          lookup-only: ${{ github.event_name == 'push' }}
+
       - name: Create the iOS project
+        if: steps.app.outputs.cache-hit != 'true'
         working-directory: apps/native-demo
         run: pnpm exec expo prebuild --platform ios
 
+      # Without JavaScript, so a cached app can never run old code.
       - name: Build the app
+        if: steps.app.outputs.cache-hit != 'true'
         working-directory: apps/native-demo/ios
         run: |
           workspace=$(ls -d *.xcworkspace)
           xcodebuild -workspace "$workspace" -scheme "${workspace%.xcworkspace}" \
             -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -quiet
+            -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO SKIP_BUNDLING=1 -quiet
+          test ! -e "$GITHUB_WORKSPACE/$IOS_PRODUCTS/AutoskelDemo.app/main.jsbundle"
+
+      - name: Save the app
+        if: steps.app.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.IOS_PRODUCTS }}/AutoskelDemo.app
+          key: ${{ steps.native.outputs.key }}
+
+      # Runs the script that Xcode normally runs, with the variables that Xcode and Expo set for it.
+      - name: Add the JavaScript
+        if: github.event_name != 'push'
+        working-directory: apps/native-demo
+        run: |
+          export NODE_BINARY=$(command -v node)
+          export PROJECT_ROOT=$PWD ENTRY_FILE=$PWD/index.ts BUNDLE_COMMAND=export:embed
+          export CLI_PATH=$(node -p "require.resolve('@expo/cli', { paths: [require.resolve('expo/package.json')] })")
+          export CONFIGURATION=Release PLATFORM_NAME=iphonesimulator
+          export CONFIGURATION_BUILD_DIR=$GITHUB_WORKSPACE/$IOS_PRODUCTS UNLOCALIZED_RESOURCES_FOLDER_PATH=AutoskelDemo.app
+          export PRODUCT_SETTINGS_PATH=$CONFIGURATION_BUILD_DIR/AutoskelDemo.app/Info.plist
+          test -f "$PRODUCT_SETTINGS_PATH"
+          bash "$(node -p "require('path').dirname(require.resolve('react-native/package.json'))")/scripts/react-native-xcode.sh"
+          test -f "$CONFIGURATION_BUILD_DIR/AutoskelDemo.app/main.jsbundle"
 
       - name: Install Maestro
+        if: github.event_name != 'push'
         run: |
           curl -fsSL -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/Maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
           echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | shasum -a 256 -c
@@ -161,19 +216,21 @@ jobs:
 
       # Takes minutes, but starting it during the build slows the build down just as much.
       - name: Start a simulator
+        if: github.event_name != 'push'
         run: |
           device=$(xcrun simctl list devices available --json | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcrun simctl bootstatus "$device" -b
-          xcrun simctl install "$device" apps/native-demo/ios/build/Build/Products/Release-iphonesimulator/*.app
+          xcrun simctl install "$device" "$IOS_PRODUCTS/AutoskelDemo.app"
 
       - name: Test the app
+        if: github.event_name != 'push'
         run: maestro test --test-output-dir=maestro-output apps/native-demo/e2e/device.yaml
         env:
           # The first start on a new simulator takes 3 minutes or more.
           MAESTRO_DRIVER_STARTUP_TIMEOUT: 600000
 
       - name: Upload screenshots
-        if: always()
+        if: always() && github.event_name != 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios
