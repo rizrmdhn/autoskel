@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import CustomBones from '@/examples/custom-bones';
+import InfiniteList from '@/examples/infinite-list';
 import KeepLabels from '@/examples/keep-labels';
 import OrderList from '@/examples/order-list';
 import ProductList from '@/examples/product-list';
@@ -9,6 +10,7 @@ import ProfileCard from '@/examples/profile-card';
 
 const EXAMPLES = {
   'custom-bones': CustomBones,
+  'infinite-list': InfiniteList,
   'keep-labels': KeepLabels,
   'order-list': OrderList,
   'product-list': ProductList,
