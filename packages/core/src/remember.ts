@@ -1,18 +1,32 @@
 'use client';
 
-import { Fragment, isValidElement, useEffect, useSyncExternalStore, type ReactNode } from 'react';
+import {
+  createContext,
+  Fragment,
+  isValidElement,
+  useContext,
+  useEffect,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 
 const PREFIX = 'autoskel-count:';
 
-/** Kept in memory too: React Native has no `localStorage`, and a browser can block it. */
+/** Kept in memory too: React Native may have no storage, and a browser can block it. */
 const counts = new Map<string, number>();
 
-interface CountStorage {
-  getItem: (key: string) => string | null;
+/** @internal */
+export interface CountStorage {
+  getItem: (key: string) => string | null | undefined;
   setItem: (key: string, value: string) => void;
+  /** For a storage that does not know every value at once. */
+  subscribe?: (listener: () => void) => () => void;
 }
 
-function getStorage(): CountStorage | undefined {
+/** @internal Without one, `localStorage` is used where it exists. */
+export const CountStorageContext = createContext<CountStorage | undefined>(undefined);
+
+function getLocalStorage(): CountStorage | undefined {
   try {
     return (globalThis as { localStorage?: CountStorage }).localStorage;
   } catch {
@@ -20,23 +34,23 @@ function getStorage(): CountStorage | undefined {
   }
 }
 
-function readCount(key: string): number | undefined {
+function readCount(key: string, storage = getLocalStorage()): number | undefined {
   const known = counts.get(key);
   if (known !== undefined) return known;
-  const stored = getStorage()?.getItem(PREFIX + key);
+  const stored = storage?.getItem(PREFIX + key);
   const count = stored ? Number(stored) : NaN;
   if (!Number.isInteger(count) || count < 0) return undefined;
   counts.set(key, count);
   return count;
 }
 
-function saveCount(key: string, count: number): void {
-  if (readCount(key) === count) return;
+function saveCount(key: string, count: number, storage = getLocalStorage()): void {
+  if (readCount(key, storage) === count) return;
   counts.set(key, count);
   try {
-    getStorage()?.setItem(PREFIX + key, String(count));
+    storage?.setItem(PREFIX + key, String(count));
   } catch {
-    // Full or blocked. It is still known until the page is closed.
+    // Full or blocked. It is still known until the page or app is closed.
   }
 }
 
@@ -68,14 +82,15 @@ export function useRememberedCount(
   /** `undefined` while loading. */
   current: number | undefined,
 ): number | undefined {
+  const storage = useContext(CountStorageContext);
   useEffect(() => {
-    if (key !== undefined && current !== undefined) saveCount(key, current);
-  }, [key, current]);
+    if (key !== undefined && current !== undefined) saveCount(key, current, storage);
+  }, [key, current, storage]);
 
   // The server does not know the count, so hydration starts without it too.
   return useSyncExternalStore(
-    subscribe,
-    () => (key === undefined ? undefined : readCount(key)),
+    storage?.subscribe ?? subscribe,
+    () => (key === undefined ? undefined : readCount(key, storage)),
     getServerCount,
   );
 }

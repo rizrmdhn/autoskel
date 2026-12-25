@@ -221,6 +221,38 @@ ${SERVER}.autoskel-content-animated:has(${KEEP}) > * {
   animation: autoskel-pulse var(--autoskel-duration, 1400ms) ease-in-out infinite;
 }
 
+/* High contrast replaces every background, so without this the bones look like the page. */
+@media (forced-colors: active) {
+  .autoskel-bone {
+    forced-color-adjust: none;
+    background-color: GrayText !important;
+  }
+  .autoskel-shimmer {
+    display: none;
+  }
+  /* It also replaces the transparent color of loose text, which would then show. */
+  .autoskel-host,
+  [${OPEN_ATTR}] {
+    forced-color-adjust: none;
+    background: Canvas !important;
+    border-color: CanvasText !important;
+  }
+  .autoskel-overlay,
+  :where(.autoskel-content-hidden, .autoskel-host) :where(${KEEP}) {
+    forced-color-adjust: auto;
+  }
+  ${SERVER},
+  ${SERVER} ${NOT_KEPT} {
+    forced-color-adjust: none;
+    background-color: transparent !important;
+    text-decoration-color: GrayText !important;
+  }
+  ${SERVER_MEDIA},
+  ${SERVER_BLOCK} {
+    background: GrayText !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .autoskel-fading {
     display: none;

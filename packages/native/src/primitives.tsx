@@ -13,15 +13,14 @@ import { createResolvedBones, hasCardStyle } from './resolved.js';
 import { useIsMeasuring } from './runtimeContext.js';
 import { Surface } from './surface.js';
 import type { RegisteredComponents, WithSkeletonRole } from './transform.js';
-import {
-  getComponentLabel,
-  resolveControlStyle,
-  UNLABELLED_PROPS,
-  type NativeStyleAdapter,
-  type RNPrimitives,
-  type RNStyle,
-  type ShimmerRenderer,
-  type SkeletonMetaProps,
+import { getComponentLabel, UNLABELLED_PROPS } from './elements.js';
+import { resolveControlStyle } from './style.js';
+import type {
+  NativeStyleAdapter,
+  RNPrimitives,
+  RNStyle,
+  ShimmerRenderer,
+  SkeletonMetaProps,
 } from './types.js';
 
 export interface SkelPrimitiveExtraProps extends SkeletonMetaProps {

@@ -168,6 +168,28 @@ import { AutoSkeletonDefaults } from '@rizrmdhn/autoskel-native/react-native';
 
 It takes every prop above, except `loading`, and [works as on the web](/docs/api/auto-skeleton#defaults-for-the-whole-app).
 
+### Remember after closing the app
+
+[`remember` on `SkeletonRepeat`](/docs/api/empty-data#remember-the-number-of-items) knows the number of items until the app closes. Pass a `storage` to `AutoSkeletonDefaults` to keep it longer:
+
+```tsx
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+<AutoSkeletonDefaults storage={AsyncStorage}>
+  <App />
+</AutoSkeletonDefaults>
+```
+
+`AsyncStorage` needs a moment to answer, so the first skeleton can start with `count` items. A synchronous storage, such as [MMKV](https://github.com/mrousavy/react-native-mmkv), has the number right away:
+
+```tsx
+// Outside of a component, so it stays the same object.
+const storage = {
+  getItem: (key: string) => mmkv.getString(key),
+  setItem: (key: string, value: string) => mmkv.set(key, value),
+};
+```
+
 ## Skel
 
 Each `Skel` component takes the props of the React Native component it replaces, plus:

@@ -28,6 +28,7 @@ import {
 import { createContentCover, type ContentCover } from './cover.js';
 import { useWithDefaults } from './defaults.js';
 import { warnAboutKeptPlaceholders, warnAboutMissingStyles } from './dev.js';
+import { findLayout, recordLayout, reserveSpace } from './layout.js';
 import { observeContent } from './observe.js';
 import { scanDomForSkeleton } from './scanner.js';
 import { ensureSkeletonStyles } from './styles.js';
@@ -189,6 +190,12 @@ export interface AutoSkeletonProps {
   minDuration?: number;
   /** Milliseconds the skeleton takes to fade out over the content. @default 0 */
   fadeDuration?: number;
+  /**
+   * A name for this content. The skeleton then looks like the real content did the last time, and
+   * keeps the same height. Only sizes and colors are stored, in `localStorage`. Sample data is still
+   * used when nothing is known yet, for example on the first visit.
+   */
+  remember?: string;
   /** @default 'shimmer' */
   animation?: SkeletonAnimation;
   /**
@@ -231,6 +238,7 @@ export function AutoSkeleton(props: AutoSkeletonProps) {
     delay = 0,
     minDuration = 0,
     fadeDuration = 0,
+    remember,
     animation = 'shimmer',
     boneComponent,
     colorScheme = 'light',
@@ -275,24 +283,35 @@ export function AutoSkeleton(props: AutoSkeletonProps) {
     [loading, animation, resolvedTheme, defaultLines],
   );
 
-  const runScan = useCallback(() => {
+  const scanContent = useCallback(
+    (contentEl: HTMLElement, shadowRoots?: Set<ShadowRoot>) =>
+      scanDomForSkeleton(contentEl, {
+        defaultLines,
+        defaultRadius: resolvedTheme.borderRadius,
+        boneColor: themedBackground ? undefined : window.getComputedStyle(contentEl).outlineColor,
+        keepBoneColor,
+        openElements: coverRef.current?.open,
+        shadowRoots,
+      }),
+    // `baseColor` is read through the computed style above.
+    [defaultLines, resolvedTheme.borderRadius, resolvedTheme.baseColor, themedBackground, keepBoneColor],
+  );
+
+  const runScan = useCallback((shadowRoots: Set<ShadowRoot>) => {
     const contentEl = contentRef.current;
     if (!contentEl) return;
-    const scanned = scanDomForSkeleton(contentEl, {
-      defaultLines,
-      defaultRadius: resolvedTheme.borderRadius,
-      boneColor: themedBackground ? undefined : window.getComputedStyle(contentEl).outlineColor,
-      keepBoneColor,
-      openElements: coverRef.current?.open,
-    });
+    // Kept content is somewhere else in the sample than in the real content.
+    const canRemember = remember !== undefined && !coverRef.current?.open.size;
+    const layout = canRemember ? findLayout(remember, contentEl) : undefined;
+    if (remember !== undefined) reserveSpace(contentEl, layout);
+    const scanned = layout?.rects ?? scanContent(contentEl, shadowRoots);
     if (areSkeletonRectsEqual(lastRectsRef.current, scanned)) {
       return;
     }
     lastRectsRef.current = scanned;
     setRects(scanned);
     onScanRef.current?.(scanned);
-    // `baseColor` is read through the computed style above.
-  }, [defaultLines, resolvedTheme.borderRadius, resolvedTheme.baseColor, themedBackground, keepBoneColor]);
+  }, [remember, scanContent]);
 
   // Synchronous layout scan, `inert` attribute management, style injection, and observers.
   useIsomorphicLayoutEffect(() => {
@@ -328,10 +347,14 @@ export function AutoSkeleton(props: AutoSkeletonProps) {
       }
     };
     coverContent();
-    runScan();
+    const shadowRoots = new Set<ShadowRoot>();
+    const scan = () => runScan(shadowRoots);
+    scan();
     const stopWatching = watchSkeleton({
       platform: 'react',
-      isEmpty: () => lastRectsRef.current.length === 0 && cover.open.size === 0,
+      // With `remember`, leaving out the sample data is a choice.
+      isEmpty: () =>
+        remember === undefined && lastRectsRef.current.length === 0 && cover.open.size === 0,
       element: contentEl,
     });
 
@@ -340,7 +363,8 @@ export function AutoSkeleton(props: AutoSkeletonProps) {
       container: rootRef.current,
       cover,
       coverContent,
-      scan: runScan,
+      scan,
+      shadowRoots,
     });
 
     return () => {
@@ -348,8 +372,21 @@ export function AutoSkeleton(props: AutoSkeletonProps) {
       observer.disconnect();
       cover.clear();
       coverRef.current = null;
+      if (remember !== undefined) reserveSpace(contentEl, undefined);
     };
-  }, [loading, fading, runScan]);
+  }, [loading, fading, remember, runScan]);
+
+  useEffect(() => {
+    const contentEl = contentRef.current;
+    if (loading || remember === undefined || !contentEl) return;
+    return recordLayout(remember, contentEl, () => {
+      // Resolves the bone color, as `LOADING_CONTENT_STYLE` does while loading.
+      contentEl.style.outlineColor = 'var(--autoskel-base)';
+      const scanned = scanContent(contentEl);
+      contentEl.style.outlineColor = '';
+      return scanned;
+    });
+  }, [loading, remember, scanContent]);
 
   useEffect(() => {
     if (loading && rootRef.current) {

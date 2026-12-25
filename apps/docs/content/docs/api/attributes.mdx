@@ -19,6 +19,12 @@ Cards, images, buttons, inputs, badges and text are detected on their own. Add a
 
 They also work with [createSkeleton](/docs/api/create-skeleton). React Native uses [props](/docs/api/react-native#skel) instead.
 
+## Web components
+
+The content of a web component is measured too, including what you pass to its slots. The attributes also work inside its shadow root, except `data-skeleton="keep"`, which only works on elements outside of it.
+
+A component with a closed shadow root cannot be read. Add `data-skeleton="block"` to draw it as one bone.
+
 ## Keep
 
 <Example name="keep-labels" />

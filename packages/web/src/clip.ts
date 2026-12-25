@@ -1,4 +1,4 @@
-import { round2 } from './surface.js';
+import { round2 } from '@rizrmdhn/autoskel-core/utils';
 
 /** The visible part of a scroll container, relative to the scanned element. */
 export interface Clip {

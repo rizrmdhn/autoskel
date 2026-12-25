@@ -43,7 +43,7 @@ With a fixed `count`, the page jumps when the list turns out shorter. Give the l
 - **`count` is the maximum**, and is used the first time. After an empty list, one item is drawn.
 - **Use a different name for each list**, such as `` remember={`orders-${status}`} `` for a list with a filter.
 - **Only the elements with a `key` are counted.** A component that renders the list itself, such as `<OrderList />`, cannot be counted, so the last known number stays.
-- **Only the number is stored.** In the browser it is in `localStorage`, and in React Native it lasts until the app closes.
+- **Only the number is stored.** In the browser it is in `localStorage`. In React Native it lasts until the app closes, unless you [pass a `storage`](/docs/api/react-native#remember-after-closing-the-app).
 - **With server rendering**, the server draws `count` items, and the remembered number is used once JavaScript runs.
 
 It needs to see the loaded list too, so it does nothing in a Next.js `loading.tsx` or a `<Suspense>` fallback, unless you use the same name where the list is shown.

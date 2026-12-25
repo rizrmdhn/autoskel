@@ -324,8 +324,12 @@ describe('createSkeleton', () => {
       'cover.ts',
       'defaults.ts',
       'dev.ts',
+      'draw.ts',
+      'geometry.ts',
       'observe.ts',
+      'presets.ts',
       'scanner.ts',
+      'shadow.ts',
       'styles.ts',
       'surface.ts',
       'sweep.ts',
@@ -338,6 +342,6 @@ describe('createSkeleton', () => {
       frameworkType = types;
       visit(path.join(packages, `web/src/${entry}.ts`));
     }
-    expect(seen.size).toBe(18);
+    expect(seen.size).toBe(22);
   });
 });

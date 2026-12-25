@@ -33,12 +33,10 @@ export {
   type NativeRuntimeValue,
 } from './runtimeContext.js';
 export { AutoSkeletonDefaults, type AutoSkeletonDefaultsProps } from './defaults.js';
+export type { SkeletonStorage } from './storage.js';
 export type { WithSkeletonProps } from './primitives.js';
 export type { WithSkeletonRole } from './transform.js';
 export type { NativeAutoSkeletonProps } from './AutoSkeleton.js';
-export {
-  INNER_HIDDEN_STYLE,
-  type BoneComponent,
-  type ClassNameResolverRenderProps,
-} from './types.js';
+export { INNER_HIDDEN_STYLE } from './style.js';
+export type { BoneComponent, ClassNameResolverRenderProps } from './types.js';
 export * from '@rizrmdhn/autoskel-core';
