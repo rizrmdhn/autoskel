@@ -28,6 +28,22 @@ export function BalanceCard({ balance, isPending }: Props) {
 
 ## With NativeWind
 
+### NativeWind 5
+
+NativeWind 5 is still a release candidate. autoskel is tested with `5.0.0-rc.2` on Android and the web:
+
+```tsx
+import { useCssElement } from 'nativewind';
+import { AutoSkeleton, Skel, createNativeWindAdapter } from '@rizrmdhn/autoskel-native/react-native';
+
+// Call it at module scope, not in a component.
+const nativewind = createNativeWindAdapter(useCssElement);
+```
+
+Then pass `styleAdapter={nativewind}` and write the rest as with Uniwind above. Without the adapter, sizes are guessed from the class names, which is slightly off because 1rem is 14 in NativeWind. On the web they are always guessed, so classes from your own theme, such as `rounded-card`, are not read there.
+
+### NativeWind 4
+
 NativeWind 4 only adds styles to components it knows, so register the `Skel` components once, at the top level of your entry file:
 
 ```tsx
@@ -95,7 +111,7 @@ See both running in the <PlaygroundLink tab="native">playground</PlaygroundLink>
 | `colorScheme` | `'light' \| 'dark' \| 'auto'` | `'light'` | Base theme preset. `auto` follows the system, or what you pass to `Appearance.setColorScheme` |
 | `theme` | `Partial<SkeletonTheme>` | | Overrides on top of the preset |
 | `defaultLines` | `number` | `1` | Lines to draw for empty text without `skeletonLines` |
-| `styleAdapter` | `NativeStyleAdapter` | | Uniwind adapter from `createUniwindAdapter(useResolveClassNames)` |
+| `styleAdapter` | `NativeStyleAdapter` | | Adapter for [Uniwind](#with-uniwind) or [NativeWind 5](#with-nativewind) |
 | `resolveClassName` | `(className?: string) => RNStyle` | | Plain, non-hook resolver. Prefer `styleAdapter` for Uniwind |
 | `boneComponent` | `ComponentType` | | Fills each bone with your own color and animation |
 | `renderShimmer` | `ShimmerRenderer` | | Custom bone renderer, e.g. Reanimated with a gradient. Takes precedence over `boneComponent` |
@@ -211,7 +227,7 @@ Good to know:
 - **Components from other packages** do not change, such as `expo-image` and icons, until you add them with [`withSkeleton`](#components-from-other-packages).
 - **An empty `View`** without a background or border stays empty space. Add `skeletonRole="block"` to draw a bone.
 - **Checks like `child.type === Text`** in your code no longer match.
-- **NativeWind 4** has its own JSX runtime, and a file can only use one. The plugin then stops the build with a message, so leave it out and [use `Skel`](#with-nativewind). NativeWind 5 is not tested yet. Uniwind works.
+- **NativeWind 4** has its own JSX runtime, and a file can only use one. The plugin then stops the build with a message, so leave it out and [use `Skel`](#with-nativewind). NativeWind 5 and Uniwind work.
 
 ## SkeletonBone
 
