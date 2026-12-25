@@ -1,6 +1,6 @@
 ---
 name: autoskel
-description: Add loading skeletons with @rizrmdhn/autoskel-web (React, Next.js, TanStack, shadcn/ui, vanilla JS) or @rizrmdhn/autoskel-native (React Native, Expo, Uniwind). Use when asked to add, replace or fix a loading skeleton in a project that uses or could use autoskel, or when code imports a @rizrmdhn/autoskel package.
+description: Add loading skeletons with @rizrmdhn/autoskel-web (React, Next.js, TanStack, shadcn/ui, Vue, Svelte, vanilla JS) or @rizrmdhn/autoskel-native (React Native, Expo, Uniwind). Use when asked to add, replace or fix a loading skeleton in a project that uses or could use autoskel, or when code imports a @rizrmdhn/autoskel package.
 ---
 
 # autoskel
@@ -13,10 +13,12 @@ description: Add loading skeletons with @rizrmdhn/autoskel-web (React, Next.js, 
 | --- | --- | --- |
 | React on the web | `@rizrmdhn/autoskel-web` | `AutoSkeleton` from `@rizrmdhn/autoskel-web` |
 | React with shadcn/ui | `pnpm dlx shadcn@latest add https://autoskel.rizrmdhn.com/r/auto-skeleton.json` | `AutoSkeleton` from `@/components/ui/auto-skeleton` |
-| No React (plain HTML, Laravel, Rails, Django, Vue, Svelte) | `@rizrmdhn/autoskel-web` | `createSkeleton` from `@rizrmdhn/autoskel-web/vanilla` |
+| Vue | `@rizrmdhn/autoskel-web` | `vSkeleton` from `@rizrmdhn/autoskel-web/vue` |
+| Svelte 5.29 or newer | `@rizrmdhn/autoskel-web` | `skeleton` from `@rizrmdhn/autoskel-web/svelte` |
+| No framework (plain HTML, Laravel, Rails, Django) | `@rizrmdhn/autoskel-web` | `createSkeleton` from `@rizrmdhn/autoskel-web/vanilla` |
 | React Native or Expo | `@rizrmdhn/autoskel-native` | `AutoSkeleton`, `Skel` from `@rizrmdhn/autoskel-native/react-native` |
 
-Use the project's own package manager. `@rizrmdhn/autoskel-core` is installed automatically: do not add or import it. Without React installed, import only from `/vanilla`.
+Use the project's own package manager. `@rizrmdhn/autoskel-core` is installed automatically: do not add or import it. Without React installed, never import from the main entry.
 
 ## React on the web
 
@@ -119,7 +121,21 @@ export default function Loading() {
 
 In a Server Component, `boneComponent` and function props need a `'use client'` file.
 
-## Without React
+## Vue and Svelte
+
+Put it on a plain element around the content, and pass sample data while loading:
+
+```vue
+<div v-skeleton="{ loading: isPending }"><ProfileCard :user="user ?? sampleUser" /></div>
+```
+
+```svelte
+<div {@attach skeleton({ loading: isPending })}><ProfileCard user={user ?? sampleUser} /></div>
+```
+
+For a list, loop over sample items: `products ?? sampleProducts`. There is no `SkeletonRepeat`.
+
+## Without a framework
 
 The element must already contain sample content. Always stop in `finally`:
 

@@ -6,6 +6,7 @@
     "quick-start",
     "---Guides---",
     "guides/shadcn-ui",
+    "guides/vue-and-svelte",
     "guides/ssr",
     "guides/route-loading",
     "guides/partial-skeletons",

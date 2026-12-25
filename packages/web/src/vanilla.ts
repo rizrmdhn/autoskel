@@ -115,6 +115,7 @@ export function createSkeleton(
 
   const skeleton: Skeleton = {
     start() {
+      host.removeAttribute(CLOAK_ATTR);
       if (mounted) {
         // Called again while `minDuration` delays the removal: keep the skeleton.
         if (shownAt !== null) clearTimeout(timer);
@@ -123,7 +124,6 @@ export function createSkeleton(
       running.get(host)?.remove();
       fades.get(host)?.();
       running.set(host, { remove });
-      host.removeAttribute(CLOAK_ATTR);
       shownAt = null;
       mounted = mountSkeleton(host, options, delay > 0);
       if (delay > 0) timer = setTimeout(show, delay);
@@ -190,8 +190,9 @@ function mountSkeleton(
     'aria-label': options.ariaLabel ?? 'Loading content',
   });
   const { position } = window.getComputedStyle(host);
-  host.classList.add('autoskel-host');
-  if (!position || position === 'static') host.classList.add('autoskel-host-static');
+  const isStatic = !position || position === 'static';
+  const hostClasses = isStatic ? ['autoskel-host', 'autoskel-host-static'] : ['autoskel-host'];
+  host.classList.add(...hostClasses);
 
   /** Runs again when the page replaces the content while loading. */
   function coverContent(): void {
@@ -252,6 +253,10 @@ function mountSkeleton(
   observeKept();
 
   const contentObserver = new MutationObserver((records) => {
+    // Vue and others replace the whole `class` when one of their own classes changes.
+    if (!hostClasses.every((name) => host.classList.contains(name))) {
+      host.classList.add(...hostClasses);
+    }
     const isAttached = overlay.parentNode === host;
     const relevant = records.filter(
       (record) =>
@@ -318,6 +323,7 @@ function mountSkeleton(
       if (!host.classList.length) host.removeAttribute('class');
     };
     if (fadeMs > 0 && rects.length > 0) {
+      if (isStatic) host.classList.add('autoskel-host-static');
       overlay.style.animationDuration = `${fadeMs}ms`;
       overlay.classList.add(FADING_CLASS);
       const endFade = () => {

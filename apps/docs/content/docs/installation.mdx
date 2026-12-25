@@ -42,7 +42,10 @@ In TanStack Start, use the root route: `head: () => ({ styles: [{ [STYLE_ATTR]: 
 
 ## Without React
 
-Install `@rizrmdhn/autoskel-web` as above and import from `@rizrmdhn/autoskel-web/vanilla` only. The main entry needs React. See [createSkeleton](/docs/api/create-skeleton).
+Install `@rizrmdhn/autoskel-web` as above and do not import from the main entry, because that needs React:
+
+- [Vue and Svelte](/docs/guides/vue-and-svelte): `@rizrmdhn/autoskel-web/vue` or `@rizrmdhn/autoskel-web/svelte`.
+- [Without a framework](/docs/api/create-skeleton): `@rizrmdhn/autoskel-web/vanilla`.
 
 ## React Native
 
