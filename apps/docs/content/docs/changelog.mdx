@@ -11,6 +11,9 @@ description: What changed in each version of autoskel.
 - **Web:** web components with an open shadow root, such as those of Shoelace and Ionic, now get bones for what is inside of them. See [Web components](/docs/api/attributes#web-components).
 - **Web:** fixed bones that could not be seen in high contrast mode, and sample text that showed there next to kept content. See [High contrast](/docs/guides/accessibility#high-contrast).
 - **React Native:** `AutoSkeletonDefaults` has a new `storage` prop, so `SkeletonRepeat` still remembers the number of items after the app was closed. See [Remember after closing the app](/docs/api/react-native#remember-after-closing-the-app).
+- `AutoSkeleton`, `createSkeleton`, Vue and Svelte have a new `loadedMessage`, which screen readers announce when loading ends. See [When loading ends](/docs/guides/accessibility#when-loading-ends).
+- `shimmer` now moves from right to left in right-to-left pages and apps. See [Right-to-left pages](/docs/api/auto-skeleton#right-to-left-pages) and [React Native](/docs/api/react-native#shimmer).
+- **Web:** lines drawn for empty text now start on the right in right-to-left content.
 
 ## 0.13.1 [#v0-13-1]
 

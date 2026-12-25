@@ -162,6 +162,19 @@ describe('@rizrmdhn/autoskel-web AutoSkeleton & DOM scanner', () => {
     expect(container.querySelector('[data-autoskel-loading="false"]')?.getAttribute('aria-busy')).toBeNull();
   });
 
+  it('starts the lines of empty text at the right in right-to-left content', () => {
+    const scan = (direction: 'ltr' | 'rtl') => {
+      const { container } = render(<div style={{ direction }}><p data-skeleton="text" data-skeleton-lines="2" /></div>);
+      mockElementRect(container.querySelector('p'), 10, 0, 200, 40);
+      return scanDomForSkeleton(container.firstElementChild as HTMLElement);
+    };
+    const ltr = scan('ltr');
+    const rtl = scan('rtl');
+    expect(ltr.map(({ x }) => x)).toEqual([10, 10]);
+    expect(rtl.map(({ x, width }) => x + width)).toEqual([210, 210]);
+    expect(rtl.map(({ width }) => width)).toEqual(ltr.map(({ width }) => width));
+  });
+
   it('repeats templates with SkeletonRepeat while loading and renders fallback when done', () => {
     const items = ['Alpha', 'Beta'];
 

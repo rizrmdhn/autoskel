@@ -6,6 +6,7 @@ import {
   type SkeletonRect,
   type SkeletonTheme,
 } from '@rizrmdhn/autoskel-core/utils';
+import { announce } from './announce.js';
 import { createContentCover } from './cover.js';
 import { drawRects } from './draw.js';
 import { observeContent } from './observe.js';
@@ -41,6 +42,11 @@ export interface CreateSkeletonOptions {
   defaultLines?: number;
   /** Announced by screen readers while loading. @default 'Loading content' */
   ariaLabel?: string;
+  /**
+   * Announced by screen readers after `stop()`, for example `Orders loaded`. Nothing is announced
+   * without it.
+   */
+  loadedMessage?: string;
   /** Called after every scan whose result changed, and with an empty list on `stop()`. */
   onScan?: (rects: SkeletonRect[]) => void;
 }
@@ -93,6 +99,7 @@ export function createSkeleton(
   let timer: ReturnType<typeof setTimeout> | undefined;
   /** When the bones appeared, or `null` while `delay` holds them back. */
   let shownAt: number | null = null;
+  let cancelAnnouncement: (() => void) | undefined;
 
   const show = () => {
     shownAt = performance.now();
@@ -106,6 +113,12 @@ export function createSkeleton(
     running.delete(host);
     teardown(fadeMs);
   };
+  const finish = (fadeMs: number) => {
+    remove(fadeMs);
+    // Read only now, because it can depend on the data.
+    const { loadedMessage } = options;
+    if (loadedMessage) cancelAnnouncement = announce(host, loadedMessage);
+  };
 
   const skeleton: Skeleton = {
     start() {
@@ -115,6 +128,7 @@ export function createSkeleton(
         if (shownAt !== null) clearTimeout(timer);
         return;
       }
+      cancelAnnouncement?.();
       running.get(host)?.remove();
       fades.get(host)?.();
       running.set(host, { remove });
@@ -129,9 +143,9 @@ export function createSkeleton(
       const remaining = shownAt === null ? 0 : shownAt + minDuration - performance.now();
       // Without bones on screen there is nothing to fade.
       const fadeMs = shownAt === null ? 0 : fadeDuration;
-      if (remaining <= 0) return remove(fadeMs);
+      if (remaining <= 0) return finish(fadeMs);
       clearTimeout(timer);
-      timer = setTimeout(remove, remaining, fadeMs);
+      timer = setTimeout(finish, remaining, fadeMs);
     },
   };
   return skeleton;

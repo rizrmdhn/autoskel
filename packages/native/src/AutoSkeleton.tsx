@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import {
   resolveTheme,
   SkeletonProvider,
+  useLoadedEffect,
   useSkeletonLoading,
   useSkeletonTiming,
   useStableTheme,
@@ -81,6 +82,11 @@ export interface NativeAutoSkeletonProps {
   boneComponent?: BoneComponent;
   /** Label for screen readers while loading. @default 'Loading content' */
   ariaLabel?: string;
+  /**
+   * Announced by screen readers when loading ends, for example `Orders loaded`. Nothing is announced
+   * without it, or when the whole component is removed instead, such as a Suspense fallback.
+   */
+  loadedMessage?: string;
   /** The real layout. Custom components inside it should use `Skel.*`. */
   children: ReactNode;
 }
@@ -135,6 +141,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
       renderShimmer,
       boneComponent,
       ariaLabel = 'Loading content',
+      loadedMessage,
       children,
     } = useWithDefaults(props);
     const reduceMotion = useReduceMotion();
@@ -166,6 +173,18 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
         findCause: () => findEmptyList(childrenRef.current),
       });
     }, [loading]);
+
+    useLoadedEffect(loading, () => {
+      // Inside another skeleton that is still loading, the content is not there yet.
+      if (!loadedMessage || insideLoading) return;
+      const info = rn.AccessibilityInfo;
+      // Queued, or VoiceOver drops it when something else is read at that moment.
+      if (info?.announceForAccessibilityWithOptions) {
+        info.announceForAccessibilityWithOptions(loadedMessage, { queue: true });
+      } else {
+        info?.announceForAccessibility?.(loadedMessage);
+      }
+    });
 
     const isDarkMode = useDarkMode();
     const autoColorScheme = isDarkMode ? 'dark' : 'light';

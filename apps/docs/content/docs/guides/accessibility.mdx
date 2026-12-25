@@ -15,7 +15,22 @@ Say what is loading with `ariaLabel`. The default is "Loading content":
 <AutoSkeleton loading={isPending} ariaLabel="Loading orders">
 ```
 
-These attributes are removed when loading ends. autoskel does not announce that the content is ready, so add your own live region if that matters on your page.
+These attributes are removed when loading ends.
+
+### When loading ends
+
+By default, nothing is announced when the content is ready. Pass a `loadedMessage` where that helps, for example after a search or a filter:
+
+```tsx
+<AutoSkeleton loading={isPending} loadedMessage={`${orders.length} orders loaded`}>
+```
+
+- **Say what was loaded.** "Loaded" alone does not help when several parts of a page load at the same time.
+- **Use it for the main content**, not for every skeleton. Each message is read out in full, so `AutoSkeletonDefaults` does not take it.
+- **If loading failed**, pass another message, such as `loadedMessage={isError ? 'Orders could not be loaded' : 'Orders loaded'}`.
+- **In a fallback**, such as `loading.tsx` or `<Suspense>`, it has no effect, because the framework removes the whole component.
+
+It is also an option of [`createSkeleton`](/docs/api/create-skeleton#options), Vue and Svelte.
 
 ## Keyboard
 
@@ -48,6 +63,7 @@ A `boneComponent` has its own color, which the browser removes, so add a rule fo
 `AutoSkeleton` does the same in React Native:
 
 - While loading, screen readers find one busy element with your `ariaLabel`. Bones and sample content are hidden from them.
+- With [`loadedMessage`](#when-loading-ends), they announce that the content is ready. This does nothing in a browser with React Native for Web.
 - Elements with `skeletonRole="keep"` can still be read and pressed.
 - The built-in animation stops when Reduce Motion is on.
 

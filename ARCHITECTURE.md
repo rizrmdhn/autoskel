@@ -120,7 +120,7 @@ React Native has no DOM or `getComputedStyle()`, so `@rizrmdhn/autoskel-native` 
 | --- | --- |
 | **1. Custom components as black boxes** | Automatically expanded in the DOM on Web. On React Native, handled via `Skel.*` + `SkeletonContext` (no Babel plugin required). |
 | **2. Empty data (`[]` / `undefined`) while loading** | Use `<SkeletonRepeat count={3} template={<Item />}>` for lists and `data-skeleton-lines="3"` (Web) / `skeletonLines={3}` (RN) for empty text. |
-| **3. Interaction & Accessibility** | Web: `aria-busy="true"`, `role="status"`, hidden wrapper marked `aria-hidden="true"` + `inert`, and `@media (prefers-reduced-motion: reduce)`. RN: a labelled, absolutely positioned status `View` next to the content (a wrapper would change the layout), bones and sample text `aria-hidden`, `pointerEvents="none"`, controls `disabled={true}`, and the fade stops with Reduce Motion. |
+| **3. Interaction & Accessibility** | Web: `aria-busy="true"`, `role="status"`, hidden wrapper marked `aria-hidden="true"` + `inert`, and `@media (prefers-reduced-motion: reduce)`. RN: a labelled, absolutely positioned status `View` next to the content (a wrapper would change the layout), bones and sample text `aria-hidden`, `pointerEvents="none"`, controls `disabled={true}`, and the fade stops with Reduce Motion. `loadedMessage`: Web adds a live region inside the wrapper after loading and fills it 100 ms later, RN uses `AccessibilityInfo`. |
 
 ---
 

@@ -13,7 +13,7 @@ export {
 export { mergeSkeletonDefaults } from './defaults.js';
 export { useStableDefaults, useStableTheme } from './theme.js';
 export { CountStorageContext, type CountStorage } from './remember.js';
-export { useSkeletonTiming, type SkeletonTiming } from './timing.js';
+export { useLoadedEffect, useSkeletonTiming, type SkeletonTiming } from './timing.js';
 
 export {
   SkeletonPlaceholder,

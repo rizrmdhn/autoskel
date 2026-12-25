@@ -65,7 +65,8 @@ export function createShimmer(rn: RNPrimitives) {
     const { baseColor, highlightColor } = theme;
     const style = useMemo<RNStyle>(() => {
       const edge = toInvisible(highlightColor, baseColor);
-      const translateX = progress.interpolate?.({ inputRange: [0, 1], outputRange: [-width, width] });
+      const start = rn.I18nManager?.isRTL ? width : -width;
+      const translateX = progress.interpolate?.({ inputRange: [0, 1], outputRange: [start, -start] });
       return {
         position: 'absolute',
         top: 0,

@@ -52,6 +52,7 @@ export function ProductList() {
 - **A long list**: repeat about one screen of samples, not hundreds. With TanStack Virtual, set `count: isPending ? 10 : items.length`, render `items[row.index] ?? sampleItem`, skip `SkeletonRepeat`, and put `AutoSkeleton` inside the scroll container.
 - **Loading flag**: use "no data yet" (`isPending`), not "fetching" (`isFetching`). On a refetch, keep showing the old data.
 - **Only `loading` is required.** Do not add `theme`, `animation`, `colorScheme`, `delay`, `minDuration` or `fadeDuration` unless asked. Without shadcn/ui, a page with a dark mode needs `colorScheme="auto"` and `color-scheme` in its CSS (`:root { color-scheme: light dark; }`, or per theme class). An always dark page needs `colorScheme="dark"`. To use the same props everywhere, set them once on `<AutoSkeletonDefaults>` at the root of the app instead of repeating them.
+- **Screen readers**: they hear "Loading content" on their own. Add `loadedMessage="Orders loaded"` only when asked, or for main content that is replaced on the same page, such as search results.
 - **Dialog, Sheet, Popover**: put `AutoSkeleton` inside the content element, not around the root.
 
 ## Keep static parts visible
