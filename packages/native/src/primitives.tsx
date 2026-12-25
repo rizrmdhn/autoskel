@@ -145,11 +145,20 @@ export function createSkelBindings(
     return createSkel('View', rn.View, SkelViewLoading);
   }
 
-  function SkelTextLoading(props: SkelPrimitiveExtraProps) {
-    const { skeletonLines, plainProps, boneProps } = splitProps(props);
-    return (
-      <ResolvedTextBone {...boneProps} skeletonLines={skeletonLines} originalProps={plainProps} />
-    );
+  function createSkelText(name: string, TextComponent?: AnyComponent) {
+    function SkelTextLoading(props: SkelPrimitiveExtraProps) {
+      const { skeletonLines, plainProps, boneProps } = splitProps(props);
+      return (
+        <ResolvedTextBone
+          {...boneProps}
+          TextComponent={TextComponent}
+          skeletonLines={skeletonLines}
+          originalProps={plainProps}
+        />
+      );
+    }
+
+    return createSkel(name, TextComponent ?? rn.Text, SkelTextLoading);
   }
 
   function createSkelMedia(name: string, MediaComponent: AnyComponent) {
@@ -187,7 +196,7 @@ export function createSkelBindings(
 
   const Skel = {
     View: createSkelView(true),
-    Text: createSkel('Text', rn.Text, SkelTextLoading),
+    Text: createSkelText('Text'),
     Image: createSkelMedia('Image', rn.Image),
     Pressable: createSkelControl('Pressable', rn.Pressable ?? rn.TouchableOpacity),
     TouchableOpacity: createSkelControl('TouchableOpacity', rn.TouchableOpacity ?? rn.Pressable),
@@ -243,6 +252,7 @@ export function createSkelBindings(
       const Plain = Component as AnyComponent;
       const name = getComponentLabel(Component) || 'Component';
       if (role === 'media') SkelComponent = createSkelMedia(name, Plain);
+      else if (role === 'text') SkelComponent = createSkelText(name, Plain);
       else if (role === 'card') SkelComponent = createSkelCard(name, Plain);
       else SkelComponent = createSkelBlock(name, Plain, role);
       registered.set(Component, { role, SkelComponent });

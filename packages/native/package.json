@@ -54,6 +54,18 @@
       "types": "./dist/jsx/jsx-dev-runtime.d.ts",
       "default": "./dist/jsx/jsx-dev-runtime.js"
     },
+    "./jsx/packages": {
+      "types": "./dist/jsx/packages/index.d.ts",
+      "default": "./dist/jsx/packages/index.js"
+    },
+    "./jsx/packages/jsx-runtime": {
+      "types": "./dist/jsx/packages/jsx-runtime.d.ts",
+      "default": "./dist/jsx/packages/jsx-runtime.js"
+    },
+    "./jsx/packages/jsx-dev-runtime": {
+      "types": "./dist/jsx/packages/jsx-dev-runtime.d.ts",
+      "default": "./dist/jsx/packages/jsx-dev-runtime.js"
+    },
     "./jsx/types": {
       "types": "./jsx-types.d.ts"
     },

@@ -332,7 +332,8 @@ describe('@rizrmdhn/autoskel-web AutoSkeleton & DOM scanner', () => {
     );
 
     const cards = scanned.filter((r) => r.role === 'card');
-    expect(cards.map((r) => r.borderWidth)).toEqual([1, undefined]);
+    // The second one only has a shadow, which is drawn as a thin line.
+    expect(cards.map((r) => r.borderWidth)).toEqual([1, 1]);
     expect(cards.map((r) => r.sections?.length)).toEqual([1, 1]);
     expect(cards[0]?.sections?.[0]).toMatchObject({
       x: 0,

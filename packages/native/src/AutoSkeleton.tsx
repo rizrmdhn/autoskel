@@ -99,6 +99,8 @@ export interface NativeAutoSkeletonBindings {
   transformNativeTree: ReturnType<typeof createTreeTransformer>['transformNativeTree'];
   /** @internal Used by the JSX runtime. */
   replacements: ReturnType<typeof createSkelBindings>['replacements'];
+  /** @internal Used by the JSX runtime. */
+  registered: ReturnType<typeof createSkelBindings>['registered'];
 }
 
 /** Absolute, so it takes no space and adds no `gap` in the parent. */
@@ -283,6 +285,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
     withSkeleton,
     transformNativeTree,
     replacements,
+    registered,
   };
   bindingsCache.set(rn, bindings);
   return bindings;

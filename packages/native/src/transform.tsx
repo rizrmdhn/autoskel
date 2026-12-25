@@ -28,9 +28,10 @@ export interface NativeTransformContext {
 /**
  * - `media`: one bone with the size from `style`. The component is not mounted while loading.
  * - `block`, `circle`: one bone. The component is mounted invisibly to measure it.
+ * - `text`: one bone for each line. The component is mounted invisibly to measure it.
  * - `card`: stays visible, and only what is inside turns into bones.
  */
-export type WithSkeletonRole = 'media' | 'block' | 'circle' | 'card';
+export type WithSkeletonRole = 'media' | 'block' | 'circle' | 'text' | 'card';
 
 /** Components from other packages, added with `withSkeleton`. */
 export type RegisteredComponents = Map<

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import type { Props } from '../test/mock-rn.js';
 
 
@@ -13,6 +13,18 @@ vi.mock('react-native', async () => {
     Platform: undefined,
     Pressable: undefined,
     ScrollView: undefined,
+    // A click stands for the layout of 3 lines, each 24 high.
+    View: ({ children, onLayout }: Props) => (
+      <div
+        onClick={() =>
+          (onLayout as ((e: object) => void) | undefined)?.({
+            nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 72 } },
+          })
+        }
+      >
+        {children as ReactNode}
+      </div>
+    ),
     TextInput: undefined,
     TouchableOpacity: undefined,
     Animated: {
@@ -30,10 +42,13 @@ const Icon = vi.fn((_props: Props & { name: string; size?: number }) => <b />);
 const Avatar = vi.fn((_props: Props) => <u />);
 const Gradient = vi.fn(({ children }: Props & { colors: string[] }) => <section>{children as ReactNode}</section>);
 
+const Title = vi.fn(({ children }: Props & { variant?: string }) => <h2>{children as ReactNode}</h2>);
+
 const SkelPhoto = withSkeleton(Photo, 'media');
 const SkelIcon = withSkeleton(Icon);
 const SkelAvatar = withSkeleton(Avatar, 'circle');
 const SkelGradient = withSkeleton(Gradient, 'card');
+const SkelTitle = withSkeleton(Title, 'text');
 
 const show = (children: ReactNode, loading = true) =>
   render(<AutoSkeleton loading={loading}>{children}</AutoSkeleton>).container;
@@ -58,8 +73,31 @@ describe('withSkeleton', () => {
     const container = show(<In>{() => <SkelIcon name="star" />}</In>);
     const { onLayout, style } = Icon.mock.lastCall![0] as unknown as { onLayout(e: object): void; style: Props[] };
     expect(style.at(-1)).toMatchObject({ opacity: 0 });
-    act(() => onLayout({ nativeEvent: { layout: { width: 18, height: 20 } } }));
+    act(() => onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 18, height: 20 } } }));
     expect(bones(container)).toEqual([expect.objectContaining({ width: 18, height: 20 })]);
+  });
+
+  it('keeps the own margin of a hidden component, and draws the bone inside of it', () => {
+    const container = show(<In>{() => <SkelIcon name="star" style={{ marginTop: 9 }} />}</In>);
+    const { onLayout, style } = Icon.mock.lastCall![0] as unknown as { onLayout(e: object): void; style: Props[] };
+    // The one from `style` is on the wrapper, and must not apply twice.
+    expect(Object.assign({}, ...style)).toEqual({ opacity: 0 });
+    act(() => onLayout({ nativeEvent: { layout: { x: 6, y: 6, width: 40, height: 40 } } }));
+    expect(bones(container)).toEqual([expect.objectContaining({ top: 6, left: 6, width: 40, height: 40 })]);
+  });
+
+  it('draws the lines of a text component that has its font size from a theme', () => {
+    const onTextLayout = vi.fn();
+    const container = show(
+      <In>{() => <SkelTitle variant="large" onTextLayout={onTextLayout}>Long title</SkelTitle>}</In>,
+    );
+    const props = Title.mock.lastCall![0] as unknown as { variant: string; onTextLayout(e: object): void };
+    expect(props.variant).toBe('large');
+    const event = { nativeEvent: { lines: [{}, {}, {}] } };
+    act(() => props.onTextLayout(event));
+    fireEvent.click(container.querySelector('h2')!);
+    expect(bones(container)).toHaveLength(3);
+    expect(onTextLayout).toHaveBeenCalledWith(event);
   });
 
   it('prefers a size prop, and the size in style over both', () => {

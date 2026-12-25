@@ -3,7 +3,7 @@
 import { useMemo, type ComponentType, type ReactNode } from 'react';
 import { hasCardChrome } from '@rizrmdhn/autoskel-core';
 import type { SkeletonBoneProps } from './bone.js';
-import type { MeasuredComponents, MeasuredControlProps } from './measured.js';
+import type { MeasuredComponents, MeasuredControlProps, MeasuredTextProps } from './measured.js';
 import { useNativeRuntime } from './runtimeContext.js';
 import { extractLayoutStyle, toNumber } from './style.js';
 import type {
@@ -100,15 +100,18 @@ export function createResolvedBones(
   }
 
   function ResolvedTextBone({
+    TextComponent,
     skeletonLines,
     originalProps,
     renderShimmer,
     ...source
-  }: ResolvedBoneProps & { skeletonLines?: number; originalProps: Record<string, unknown> }) {
+  }: ResolvedBoneProps &
+    Pick<MeasuredTextProps, 'TextComponent' | 'skeletonLines' | 'originalProps'>) {
     return (
       <ResolvedStyle {...source}>
         {(resolved) => (
           <MeasuredTextBone
+            TextComponent={TextComponent}
             className={source.className}
             style={source.style}
             resolvedStyle={resolved}
