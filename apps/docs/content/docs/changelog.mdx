@@ -14,6 +14,13 @@ description: What changed in each version of autoskel.
 - `AutoSkeleton`, `createSkeleton`, Vue and Svelte have a new `loadedMessage`, which screen readers announce when loading ends. See [When loading ends](/docs/guides/accessibility#when-loading-ends).
 - `shimmer` now moves from right to left in right-to-left pages and apps. See [Right-to-left pages](/docs/api/auto-skeleton#right-to-left-pages) and [React Native](/docs/api/react-native#shimmer).
 - **Web:** lines drawn for empty text now start on the right in right-to-left content.
+- **Web:** tables now keep their lines, header background and striped rows while loading. See [Data tables](/docs/guides/ui-kits#data-tables).
+- **Web:** components of MUI, Ant Design and similar libraries get better bones: text fields with icons, avatars, tags, round progress, checkboxes and cards with only a shadow. See [MUI, Ant Design and others](/docs/guides/ui-kits).
+- **Web:** tabs, accordion titles and column names without a background are now drawn as text, instead of as a button.
+- **React Native:** the Babel plugin has a new `packages` option, for text inside components from other packages. See [React Native Paper](/docs/api/react-native#react-native-paper).
+- **React Native:** `withSkeleton` has a new `'text'` role, for text components with a font from a theme. See [Components from other packages](/docs/api/react-native#components-from-other-packages).
+- **React Native:** `withSkeleton` takes a `borderRadius`, for components with rounded corners from a theme. See [Components from other packages](/docs/api/react-native#components-from-other-packages).
+- **React Native:** components added with `withSkeleton` keep the margin they have on their own, so the page no longer shifts when loading ends.
 
 ## 0.13.1 [#v0-13-1]
 

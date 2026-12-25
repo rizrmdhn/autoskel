@@ -28,14 +28,20 @@ export interface NativeTransformContext {
 /**
  * - `media`: one bone with the size from `style`. The component is not mounted while loading.
  * - `block`, `circle`: one bone. The component is mounted invisibly to measure it.
+ * - `text`: one bone for each line. The component is mounted invisibly to measure it.
  * - `card`: stays visible, and only what is inside turns into bones.
  */
-export type WithSkeletonRole = 'media' | 'block' | 'circle' | 'card';
+export type WithSkeletonRole = 'media' | 'block' | 'circle' | 'text' | 'card';
+
+export interface WithSkeletonOptions {
+  /** Corner radius of the bone, when it comes from a theme and not from `style`. Not for `card`. */
+  borderRadius?: number;
+}
 
 /** Components from other packages, added with `withSkeleton`. */
 export type RegisteredComponents = Map<
   unknown,
-  { role: WithSkeletonRole; SkelComponent: ComponentType<Record<string, unknown>> }
+  WithSkeletonOptions & { role: WithSkeletonRole; SkelComponent: ComponentType<Record<string, unknown>> }
 >;
 
 const VIEW_NAMES = new Set(['View', 'RCTView', 'SafeAreaView', 'ScrollView', 'RCTScrollView']);

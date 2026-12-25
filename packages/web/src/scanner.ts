@@ -12,6 +12,7 @@ import {
   type ParsedColor,
   type RawTextRect,
   type SkeletonBoneRole,
+  type SkeletonCardSection,
   type SkeletonRect,
   type SkeletonSurface,
 } from '@rizrmdhn/autoskel-core/utils';
@@ -21,8 +22,8 @@ import { flatChildNodes, hasFlatText } from './shadow.js';
 import {
   isVisuallyHidden,
   parseBorderRadius,
+  parseOutline,
   parsePx,
-  parseRing,
   readChrome,
   readGradient,
   readSurface,
@@ -85,7 +86,15 @@ const CONTAINER_TAGS = new Set([
   'FORM',
   'FIELDSET',
   'CARD',
+  'TABLE',
+  'LABEL',
 ]);
+/** Their lines and backgrounds belong to the table, or to the card around it. */
+const TABLE_PART_TAGS = new Set(['THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD']);
+/** Has the text of a field in it. Boxes to tick and sliders are drawn on their own. */
+const TEXT_FIELD_SELECTOR =
+  'input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, [role="combobox"]';
+const HEADING_TAG = /^H[1-6]$/;
 // Elements that draw as a single bone, or sit inside a line of text.
 const NON_SECTION_TAGS = new Set([...MEDIA_TAGS, ...CONTROL_TAGS, 'A', 'SPAN', 'LABEL']);
 const INLINE_DISPLAYS = new Set(['inline', 'inline-block', 'inline-flex', 'inline-grid']);
@@ -143,6 +152,10 @@ export function scanDomForSkeleton(
     if (style.display === 'none' || style.visibility === 'hidden') return true;
     // Native form control mirrored behind a custom one (Radix, Base UI, React Aria).
     if (CONTROL_TAGS.has(el.tagName) && el.getAttribute('aria-hidden') === 'true') return true;
+    // A see-through box to tick or file input, over the element that shows its state.
+    if (el.tagName === 'INPUT' && style.opacity === '0' && el.parentElement!.childElementCount > 1) {
+      return true;
+    }
     return isVisuallyHidden(style);
   }
 
@@ -421,6 +434,16 @@ export function scanDomForSkeleton(
       return addTextLines(requestedLines);
     }
 
+    // Text, although it is a button: an underlined tab, the title of an accordion, or a name in a
+    // table to sort by or to open. What is in it gets the bones.
+    const isPlainButton =
+      tagName === 'BUTTON' &&
+      !explicitRole &&
+      (ariaRole === 'tab' ||
+        HEADING_TAG.test(el.parentElement?.tagName ?? '') ||
+        el.closest('th, td, [role="columnheader"]') !== null) &&
+      !hasBox(readSurface(style));
+
     // 2b. First-class shadcn/ui `data-slot` heuristics (unless overridden by `data-skeleton`)
     if (!explicitRole && !isOpen) {
       if (slot === 'avatar') return addBone('media', '9999px');
@@ -429,12 +452,47 @@ export function scanDomForSkeleton(
       // A progress with a label or value wraps them around its track, which is the actual bar.
       const isProgressWrapper =
         slot === 'progress' && el.querySelector('[data-slot="progress-track"]') !== null;
-      if (slot && SHADCN_CONTROL_SLOTS.has(slot) && !isProgressWrapper) return addBone('control');
+      if (slot && SHADCN_CONTROL_SLOTS.has(slot) && !isProgressWrapper && !isPlainButton) {
+        return addBone('control');
+      }
+    }
+
+    // 2c. Shapes that UI kits put together from several elements (MUI, Ant Design and others)
+    if (!explicitRole && !isRoot && !isOpen && hasArea) {
+      const { width, height } = rel;
+      const isSquare = Math.abs(width - height) <= 1;
+      if (ariaRole === 'progressbar') {
+        if (isSquare) return addBone('circle');
+        if (hasChrome()) return addBone('control');
+      }
+      if (hasChildElements && height <= 128) {
+        const canBeField = height <= 64 && (tagName === 'DIV' || tagName === 'SPAN');
+        if (isSquare || canBeField) {
+          const cornerRadius = parsePx(style.borderTopLeftRadius);
+          // An avatar or number of a step, with an icon or text in it.
+          const isRound =
+            isSquare && cornerRadius >= (style.borderTopLeftRadius.includes('%') ? 50 : width / 2);
+          if (isRound && hasChrome()) return addBone('circle');
+          if (canBeField && cornerRadius > 0 && isTextField(el, width, hasChrome)) {
+            return addBone('control');
+          }
+        }
+        // A tag with an icon, or a radio button that looks like a button.
+        if (
+          height <= 40 &&
+          (tagName === 'SPAN' || tagName === 'LABEL') &&
+          style.display !== 'inline' &&
+          hasChrome()
+        ) {
+          return addBone('control');
+        }
+      }
     }
 
     // 3. Explicit card OR shadcn `data-slot="card"` OR auto-detected card container
     const isCardSection =
       (slot !== undefined && SHADCN_CARD_SECTION_SLOTS.has(slot)) ||
+      (!explicitRole && parentCard !== undefined && TABLE_PART_TAGS.has(tagName)) ||
       (!explicitRole &&
         slot !== 'card' &&
         parentCard !== undefined &&
@@ -455,9 +513,10 @@ export function scanDomForSkeleton(
     let card = parentCard;
     if (isCardSection && !isCardCandidate && parentCard && hasArea) {
       const surface = readSurface(style);
+      if (surface.borderWidths && style.borderCollapse === 'collapse') dropSharedBorders(el, surface);
       if (Object.keys(surface).length > 0) {
         if (!isOpen) {
-          (parentCard.sections ??= []).push({
+          addSection((parentCard.sections ??= []), {
             x: round2(rel.x - parentCard.x),
             y: round2(rel.y - parentCard.y),
             width: rel.width,
@@ -471,10 +530,10 @@ export function scanDomForSkeleton(
 
     if (isCardCandidate) {
       const surface = readSurface(style);
-      const ring = surface.borderWidths ? null : parseRing(style.boxShadow);
-      if (ring) {
-        surface.borderWidths = [ring.width, ring.width, ring.width, ring.width];
-        surface.borderColor = ring.color;
+      const outline = surface.borderWidths ? null : parseOutline(style.boxShadow);
+      if (outline) {
+        surface.borderWidths = [outline.width, outline.width, outline.width, outline.width];
+        surface.borderColor = outline.color;
       }
       // An outlined card without a background shows what is behind it. Only a card
       // with no look of its own falls back to the theme.
@@ -502,10 +561,24 @@ export function scanDomForSkeleton(
       }
     }
 
+    // Only the lines and backgrounds of its rows are drawn, and nothing if they have none.
+    if (tagName === 'TABLE' && !card && hasArea) {
+      card = {
+        id: `card-${nextCardId++}`,
+        role: 'card',
+        ...rel,
+        borderRadius: 0,
+        zIndex: 1,
+        isFrame: true,
+        backgroundColor: 'transparent',
+      };
+      cards.push({ card, clip });
+    }
+
     // 4. Media leaves
     if (
       !isOpen &&
-      (explicitRole === 'media' || MEDIA_TAGS.has(tagName) || ariaRole === 'img')
+      (explicitRole === 'media' || MEDIA_TAGS.has(tagName) || (ariaRole === 'img' && !isIcon(el)))
     ) {
       return addBone('media', 4);
     }
@@ -515,6 +588,7 @@ export function scanDomForSkeleton(
     const isButtonLikeLink = tagName === 'A' && hasSurfaceChrome() && !hasBlockChild(el, flatNodes);
     const isBadgeOrPill =
       !isRoot &&
+      !isPlainButton &&
       !hasChildElements &&
       (tagName === 'SPAN' ||
         tagName === 'LABEL' ||
@@ -525,7 +599,7 @@ export function scanDomForSkeleton(
     if (
       !isOpen &&
       (explicitRole === 'control' ||
-        CONTROL_TAGS.has(tagName) ||
+        (CONTROL_TAGS.has(tagName) && !isPlainButton) ||
         isButtonLikeLink ||
         isBadgeOrPill)
     ) {
@@ -547,6 +621,7 @@ export function scanDomForSkeleton(
     clip = clipByOverflow(clip, style, rel);
     if (position && position !== 'static') absoluteClip = clip;
     let childGroupId = groupId;
+    const drawnCount = bones.length + rawTextRects.length;
     forEachChild(el, flatNodes, (child) => {
       if (child.nodeType === TEXT_NODE) {
         pushTextNode(child as Text, el, style, childGroupId);
@@ -558,6 +633,8 @@ export function scanDomForSkeleton(
         }
       }
     });
+    // Such as an icon that comes from CSS.
+    if (isPlainButton && bones.length + rawTextRects.length === drawnCount) addBone('control');
   }
 
   // The container is not drawn, but its own background is still behind the bones.
@@ -575,6 +652,68 @@ export function scanDomForSkeleton(
 
 function isElement(node: Node): node is Element {
   return node.nodeType === ELEMENT_NODE;
+}
+
+/** A line below only, as on an open tab, is not a box. */
+function hasBox({ backgroundColor, borderWidths }: SkeletonSurface): boolean {
+  return backgroundColor !== undefined || Boolean(borderWidths?.[0]);
+}
+
+/** Cells next to each other have the same line between them, which would be drawn by both. */
+function dropSharedBorders(el: Element, surface: SkeletonSurface): void {
+  const row = el.parentElement;
+  if (!surface.borderWidths || row?.tagName !== 'TR') return;
+  const [top, right, bottom, left] = surface.borderWidths;
+  const isBelowRow = row.previousElementSibling ?? row.parentElement?.previousElementSibling;
+  surface.borderWidths = [isBelowRow ? 0 : top, right, bottom, el.previousElementSibling ? 0 : left];
+}
+
+const SECTION_LOOK = [
+  'y',
+  'height',
+  'backgroundColor',
+  'backgroundImage',
+  'borderColor',
+  'borderWidths',
+] as const;
+
+/** Cells of a row that look the same become one section, so a long table stays cheap to draw. */
+function addSection(sections: SkeletonCardSection[], section: SkeletonCardSection): void {
+  const last = sections.at(-1);
+  const [, right, , left] = section.borderWidths ?? [0, 0, 0, 0];
+  if (
+    last &&
+    !right &&
+    !left &&
+    Math.abs(last.x + last.width - section.x) < 1 &&
+    SECTION_LOOK.every((key) => String(last[key]) === String(section[key]))
+  ) {
+    last.width = round2(section.x + section.width - last.x);
+  } else {
+    sections.push(section);
+  }
+}
+
+/** An icon in a wrapper that can be much wider than it, so the icon gets the bone. */
+function isIcon(el: Element): boolean {
+  return el.childElementCount === 1 && el.firstElementChild!.tagName.toLowerCase() === 'svg';
+}
+
+/**
+ * A field whose border is around the input and its icons, instead of on the input. MUI draws that
+ * border with an extra element at the end.
+ */
+function isTextField(el: Element, width: number, hasChrome: () => boolean): boolean {
+  const last = el.lastElementChild;
+  const hasExtraBorder = last?.tagName === 'FIELDSET' && last.getAttribute('aria-hidden') === 'true';
+  if (!hasExtraBorder && !hasChrome()) return false;
+  const input = el.querySelector(TEXT_FIELD_SELECTOR);
+  // Otherwise it is a toolbar, or a row of a card with a whole field in it.
+  return (
+    input !== null &&
+    input.getBoundingClientRect().width >= width * 0.4 &&
+    !hasCardChrome(readChrome(window.getComputedStyle(input)))
+  );
 }
 
 /** A card at the edge of a scroll container, without a border where it is cut off. */

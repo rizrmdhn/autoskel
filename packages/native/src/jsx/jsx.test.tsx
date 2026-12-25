@@ -29,10 +29,15 @@ const { Image, ScrollView, Text, TextInput, TouchableOpacity, View } = (await im
   string,
   React.ComponentType<Props>
 >;
-const { AutoSkeleton, Skel } = await import('../react-native.js');
+const { AutoSkeleton, Skel, withSkeleton } = await import('../react-native.js');
 const { jsx, jsxs } = await import('./jsx-runtime.js');
 const { jsxDEV } = await import('./jsx-dev-runtime.js');
 const { createElement } = await import('./index.js');
+const packages = {
+  ...(await import('./packages/jsx-runtime.js')),
+  ...(await import('./packages/jsx-dev-runtime.js')),
+  ...(await import('./packages/index.js')),
+};
 
 afterEach(cleanup);
 
@@ -48,6 +53,16 @@ describe('JSX runtime', () => {
     expect(createElement(Image!, { key: 'a' }).type).toBe(Skel.Image);
     for (const type of ['div', Custom, ScrollView!, Skel.Text]) expect(jsx(type, {}).type).toBe(type);
     expect(jsx(Text!, { id: 'x' }, 'k')).toMatchObject({ key: 'k', props: { id: 'x' } });
+  });
+
+  it('keeps the containers inside of other packages', () => {
+    const Icon = () => null;
+    const SkelIcon = withSkeleton(Icon);
+    expect(packages.jsx(Text!, {}).type).toBe(Skel.Text);
+    expect(packages.jsxs(Image!, {}).type).toBe(Skel.Image);
+    expect(packages.jsxDEV(Icon, {}, undefined, false).type).toBe(SkelIcon);
+    expect(packages.createElement(TextInput!, { key: 'a' }).type).toBe(Skel.TextInput);
+    for (const type of ['div', View!, TouchableOpacity!]) expect(packages.jsx(type, {}).type).toBe(type);
   });
 
   it('turns plain components inside custom ones into bones, and passes refs on', () => {
@@ -115,13 +130,13 @@ describe('Babel plugin', () => {
   const jsxPlugin = createRequire(import.meta.url).resolve('@babel/plugin-transform-react-jsx', {
     paths: [createRequire(import.meta.url).resolve('babel-preset-expo/package.json', { paths: ['apps/native-demo'] })],
   });
-  const compile = (code: string, filename = '/app/src/Card.js') =>
+  const compile = (code: string, filename = '/app/src/Card.js', options: object = {}) =>
     transformSync(code, {
       filename,
       babelrc: false,
       configFile: false,
       // After the JSX plugin on purpose: the order must not matter.
-      plugins: [[jsxPlugin, { runtime: 'automatic' }], plugin],
+      plugins: [[jsxPlugin, { runtime: 'automatic' }], [plugin, options]],
     })!.code!;
 
   it('uses the runtime in the app only', () => {
@@ -130,6 +145,25 @@ describe('Babel plugin', () => {
     for (const file of ['/app/node_modules/react-native/View.js', 'C:\\app\\node_modules\\react-native\\View.js']) {
       expect(compile('export const a = <View />;', file)).toContain('from "react/jsx-runtime"');
     }
+  });
+
+  it('uses the runtime for packages in the packages from the options', () => {
+    const compilePackage = (file: string) =>
+      compile('export const a = <View />;', file, { packages: ['react-native-paper', '@scope/kit'] });
+    for (const file of [
+      '/app/node_modules/react-native-paper/src/Card.tsx',
+      '/app/node_modules/.pnpm/react-native-paper@5.15.5/node_modules/react-native-paper/src/Card.tsx',
+      'C:\\app\\node_modules\\@scope\\kit\\Card.js',
+    ]) {
+      expect(compilePackage(file)).toContain('from "@rizrmdhn/autoskel-native/jsx/packages/jsx-runtime"');
+    }
+    for (const file of [
+      '/app/node_modules/react-native-paper-dates/Card.js',
+      '/app/node_modules/react-native-paper/node_modules/other/Card.js',
+    ]) {
+      expect(compilePackage(file)).toContain('from "react/jsx-runtime"');
+    }
+    expect(compilePackage('/app/src/Card.js')).toContain('from "@rizrmdhn/autoskel-native/jsx/jsx-runtime"');
   });
 
   describe('with babel-preset-expo', () => {

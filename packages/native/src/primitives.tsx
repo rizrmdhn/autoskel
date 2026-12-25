@@ -12,7 +12,7 @@ import {
 import { createResolvedBones, hasCardStyle } from './resolved.js';
 import { useIsMeasuring } from './runtimeContext.js';
 import { Surface } from './surface.js';
-import type { RegisteredComponents, WithSkeletonRole } from './transform.js';
+import type { RegisteredComponents, WithSkeletonOptions, WithSkeletonRole } from './transform.js';
 import { getComponentLabel, UNLABELLED_PROPS } from './elements.js';
 import { resolveControlStyle } from './style.js';
 import type {
@@ -145,18 +145,32 @@ export function createSkelBindings(
     return createSkel('View', rn.View, SkelViewLoading);
   }
 
-  function SkelTextLoading(props: SkelPrimitiveExtraProps) {
-    const { skeletonLines, plainProps, boneProps } = splitProps(props);
-    return (
-      <ResolvedTextBone {...boneProps} skeletonLines={skeletonLines} originalProps={plainProps} />
-    );
+  function createSkelText(name: string, TextComponent?: AnyComponent) {
+    function SkelTextLoading(props: SkelPrimitiveExtraProps) {
+      const { skeletonLines, plainProps, boneProps } = splitProps(props);
+      return (
+        <ResolvedTextBone
+          {...boneProps}
+          TextComponent={TextComponent}
+          skeletonLines={skeletonLines}
+          originalProps={plainProps}
+        />
+      );
+    }
+
+    return createSkel(name, TextComponent ?? rn.Text, SkelTextLoading);
   }
 
-  function createSkelMedia(name: string, MediaComponent: AnyComponent) {
+  function createSkelMedia(name: string, MediaComponent: AnyComponent, defaultStyle?: RNStyle) {
     function SkelMediaLoading(props: SkelPrimitiveExtraProps) {
       const { skeletonRole, boneProps } = splitProps(props);
       return (
-        <ResolvedBone role={skeletonRole === 'circle' ? 'circle' : 'media'} isSized {...boneProps} />
+        <ResolvedBone
+          role={skeletonRole === 'circle' ? 'circle' : 'media'}
+          isSized
+          defaultStyle={defaultStyle}
+          {...boneProps}
+        />
       );
     }
 
@@ -167,12 +181,14 @@ export function createSkelBindings(
     name: string,
     ControlComponent: AnyComponent = rn.View,
     MeasuredBone?: ComponentType<MeasuredControlProps>,
+    defaultStyle?: RNStyle,
   ) {
     function SkelControlLoading(props: SkelPrimitiveExtraProps) {
       const { skeletonRole, plainProps, boneProps } = splitProps(props);
       return (
         <ResolvedControlBone
           {...boneProps}
+          defaultStyle={defaultStyle}
           ControlComponent={ControlComponent}
           MeasuredBone={MeasuredBone}
           style={resolveControlStyle(boneProps.style)}
@@ -187,7 +203,7 @@ export function createSkelBindings(
 
   const Skel = {
     View: createSkelView(true),
-    Text: createSkel('Text', rn.Text, SkelTextLoading),
+    Text: createSkelText('Text'),
     Image: createSkelMedia('Image', rn.Image),
     Pressable: createSkelControl('Pressable', rn.Pressable ?? rn.TouchableOpacity),
     TouchableOpacity: createSkelControl('TouchableOpacity', rn.TouchableOpacity ?? rn.Pressable),
@@ -236,23 +252,37 @@ export function createSkelBindings(
   function withSkeleton<T extends ElementType>(
     Component: T,
     role: WithSkeletonRole = 'block',
+    { borderRadius }: WithSkeletonOptions = {},
   ): (props: ComponentPropsWithRef<T> & WithSkeletonProps) => ReactNode {
     const known = registered.get(Component);
-    let SkelComponent = known?.role === role ? known.SkelComponent : undefined;
+    let SkelComponent =
+      known?.role === role && known.borderRadius === borderRadius ? known.SkelComponent : undefined;
     if (!SkelComponent) {
       const Plain = Component as AnyComponent;
       const name = getComponentLabel(Component) || 'Component';
-      if (role === 'media') SkelComponent = createSkelMedia(name, Plain);
+      const defaultStyle = borderRadius === undefined ? undefined : { borderRadius };
+      if (role === 'media') SkelComponent = createSkelMedia(name, Plain, defaultStyle);
+      else if (role === 'text') SkelComponent = createSkelText(name, Plain);
       else if (role === 'card') SkelComponent = createSkelCard(name, Plain);
-      else SkelComponent = createSkelBlock(name, Plain, role);
-      registered.set(Component, { role, SkelComponent });
+      else SkelComponent = createSkelBlock(name, Plain, role, defaultStyle);
+      registered.set(Component, { role, borderRadius, SkelComponent });
       replacements.set(Component, SkelComponent);
     }
     return SkelComponent as (props: ComponentPropsWithRef<T> & WithSkeletonProps) => ReactNode;
   }
 
-  function createSkelBlock(name: string, BlockComponent: AnyComponent, role: 'block' | 'circle') {
-    const SkelBlock = createSkelControl(name, BlockComponent, measured.MeasuredBlockBone);
+  function createSkelBlock(
+    name: string,
+    BlockComponent: AnyComponent,
+    role: 'block' | 'circle',
+    defaultStyle?: RNStyle,
+  ) {
+    const SkelBlock = createSkelControl(
+      name,
+      BlockComponent,
+      measured.MeasuredBlockBone,
+      defaultStyle,
+    );
     if (role === 'block') return SkelBlock;
 
     function SkelCircle({ skeletonRole = 'circle', ...props }: SkelPrimitiveExtraProps) {

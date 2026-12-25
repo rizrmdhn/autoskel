@@ -229,7 +229,14 @@ Use `SkelImage` in place of `Image`. It takes the same props, plus `skeletonRole
 | `'media'` | Images and videos | One bone with the size from `style` or `className`. The component is not mounted, so nothing is downloaded |
 | `'block'` (default) | Icons, charts and maps | One bone. The component is mounted invisibly to measure it. A `size` prop with a number is used as its size |
 | `'circle'` | Round avatars | The same as `block`, but round |
+| `'text'` | Text components with a font from a theme | One bone for each line. The component is mounted invisibly to measure it |
 | `'card'` | Gradients and other containers | It stays visible, and only its content turns into bones |
+
+When the rounded corners come from a theme instead of `style`, pass them as the third argument:
+
+```ts
+export const SkelButton = withSkeleton(Button, 'block', { borderRadius: 20 });
+```
 
 It also adds the component to the ones autoskel knows. A plain `Image` from `expo-image` then works when it is written directly inside `<AutoSkeleton>`, and everywhere with the [Babel plugin](#without-skel). For that, import the file once in the entry file of your app, before the first screen renders:
 
@@ -268,9 +275,45 @@ Good to know:
 
 - **React 19 is required**, which means React Native 0.78 or newer. In older versions, `ref` does not reach the component, and autoskel warns about it during development.
 - **Components from other packages** do not change, such as `expo-image` and icons, until you add them with [`withSkeleton`](#components-from-other-packages).
+- **Text inside components from other packages**, such as the title of a `List.Item`, stays visible until you add the package to [`packages`](#react-native-paper).
 - **An empty `View`** without a background or border stays empty space. Add `skeletonRole="block"` to draw a bone.
 - **Checks like `child.type === Text`** in your code no longer match.
 - **NativeWind 4** has its own JSX runtime, and a file can only use one. The plugin then stops the build with a message, so leave it out and [use `Skel`](#with-nativewind). NativeWind 5 and Uniwind work.
+
+## React Native Paper
+
+Many components of [React Native Paper](https://reactnativepaper.com) write text themselves, such as `Card.Title`, `List.Item` and `DataTable.Cell`. Add the package to the Babel plugin, so that text and images inside of it also become bones:
+
+```js title="babel.config.js"
+plugins: [['@rizrmdhn/autoskel-native/babel', { packages: ['react-native-paper'] }]],
+```
+
+Then say which components to draw as one bone, and import the file in the entry file of your app:
+
+```ts title="components/skeletons.ts"
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { withSkeleton } from '@rizrmdhn/autoskel-native/react-native';
+import { Avatar, Button, Card, Chip, IconButton, Surface, Switch, TextInput } from 'react-native-paper';
+
+withSkeleton(Card, 'card');
+withSkeleton(Surface, 'card');
+withSkeleton(Card.Cover, 'media', { borderRadius: 12 });
+withSkeleton(Avatar.Text, 'circle');
+withSkeleton(Avatar.Icon, 'circle');
+withSkeleton(Avatar.Image, 'circle');
+withSkeleton(Button, 'block', { borderRadius: 20 });
+withSkeleton(IconButton, 'circle');
+withSkeleton(Chip, 'block');
+withSkeleton(Switch, 'block');
+withSkeleton(TextInput, 'block', { borderRadius: 4 });
+withSkeleton(MaterialCommunityIcons, 'block');
+```
+
+Restart with `npx expo start --clear`. Your screens stay the same.
+
+- **Other packages** work the same way when they ship their source code. In compiled packages, and on the web with Paper, text inside of them stays visible. Add such a component as a `'block'` instead.
+- **Without the Babel plugin**, use `withSkeleton(Text, 'text')` for the `Text` of Paper, and `'block'` for components that write text themselves.
+- **Rounded corners**: the numbers above are those of the default theme of Paper. Change them if your theme has another `roundness`.
 
 ## SkeletonBone
 

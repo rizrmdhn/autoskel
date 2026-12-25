@@ -19,6 +19,7 @@ export { createMeasuredComponents, type MeasuredComponents } from './measured.js
 export {
   createTreeTransformer,
   type NativeTransformContext,
+  type WithSkeletonOptions,
   type WithSkeletonRole,
 } from './transform.js';
 export { createNativeWindAdapter, type NativeWindCssHook } from './nativewind.js';

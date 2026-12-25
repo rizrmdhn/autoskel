@@ -95,7 +95,7 @@ Rules for `keep`:
 | `data-skeleton="card"`, `"text"` | Treated as a card, or as text |
 | `data-skeleton-lines="3"` | Draws 3 lines in an empty element |
 
-Add these only to fix a wrong result. Cards, images, buttons, inputs, badges and text are detected.
+Add these only to fix a wrong result. Cards, tables, images, buttons, inputs, badges and text are detected, also those of MUI, Ant Design and shadcn/ui.
 
 ## Next.js, TanStack and SSR
 
@@ -180,7 +180,9 @@ function BalanceCard({ balance }: { balance: string }) {
 </AutoSkeleton>
 ```
 
-Components from other packages need `withSkeleton(Component, role)`, called once at the top level of a file: `export const SkelImage = withSkeleton(Image, 'media')`. Roles: `media` for images and videos, `block` for icons and charts, `circle` for avatars, `card` for containers such as `LinearGradient`. With the Babel plugin, import that file in the app's entry file and keep using the plain components.
+Components from other packages need `withSkeleton(Component, role)`, called once at the top level of a file: `export const SkelImage = withSkeleton(Image, 'media')`. Roles: `media` for images and videos, `block` for icons and charts, `circle` for avatars, `text` for text components with a themed font, `card` for containers such as `LinearGradient`. With the Babel plugin, import that file in the app's entry file and keep using the plain components.
+
+Text that a package writes itself, such as `List.Item` of React Native Paper, stays visible. With the Babel plugin, add the package: `['@rizrmdhn/autoskel-native/babel', { packages: ['react-native-paper'] }]`, and restart with `--clear`.
 
 For `FlatList` or `FlashList`, put `AutoSkeleton` around the list, pass `data={items ?? sampleItems}`, and use `Skel` in `renderItem`, headers and footers.
 

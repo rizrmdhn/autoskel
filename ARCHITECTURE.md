@@ -61,6 +61,8 @@ Workspace layout in this monorepo:
    - **Card Containers**: container elements (`div`, `article`, `section`, `li`, etc.) with a non-transparent background, border width > 0, or `box-shadow` are emitted as `role: 'card'` (`zIndex: 1`), and their children are still scanned.
    - **Media**: `img`, `svg`, `video`, `canvas`, `picture`, `role="img"` become `role: 'media'` matching computed `width`, `height`, and `borderRadius`.
    - **Controls & Badges**: `button`, `input`, `textarea`, `select`, button-like links, and pill/badge leaf elements become `role: 'control'`.
+   - **UI kits**: fields, avatars and tags that MUI, Ant Design and others put together from several elements are recognised by their shape, never by class names. A `button` that looks like text (tab, accordion title, column name) is scanned like text.
+   - **Tables**: the lines and backgrounds of rows and cells become `sections` of the card around the table, or of a transparent card (`isFrame`). Equal cells next to each other share one section, so long tables stay cheap to draw.
    - **Text Lines**: reuses a single `Range` (`range.getClientRects()`) to measure bounding boxes **per rendered text line**, propagates block `groupKey` top-down (no upward ancestor walks), then `mergeInlineTextRects()` merges adjacent inline spans (`<span>Hello <b>World</b></span>`) within the same block group using strict two-phase line banding.
    - **Web components** (`shadow.ts`): inside an open shadow root the scan follows the flat tree, with slotted content in the place of its `<slot>`. Outside of one it walks the plain DOM, so other pages do not pay for it.
    - **Clipping** (`clip.ts`): bones are cut off at the edges of ancestors with `overflow`, like the content. Elements completely outside of them are skipped with everything inside.
@@ -146,6 +148,6 @@ React Native has no DOM or `getComputedStyle()`, so `@rizrmdhn/autoskel-native` 
 
 ## 7. Phase 2 Roadmap
 
-1. **Optional Babel Plugin (RN Zero-Config)**: `@rizrmdhn/autoskel-native/babel` marks app files with `@jsxImportSource`, and the runtime in `packages/native/src/jsx` swaps `View`/`Text`/`Image` and controls for `Skel.*` when elements are created. `node_modules` is left alone, because React Native ships JSX itself.
+1. **Optional Babel Plugin (RN Zero-Config)**: `@rizrmdhn/autoskel-native/babel` marks app files with `@jsxImportSource`, and the runtime in `packages/native/src/jsx` swaps `View`/`Text`/`Image` and controls for `Skel.*` when elements are created. `node_modules` is left alone, because React Native ships JSX itself. Packages in the `packages` option use the runtime in `jsx/packages`, which swaps text and images but keeps containers.
 2. **Layout Snapshots**: `remember` on the web `<AutoSkeleton>` records the layout at runtime. Recording it during development, so the first visit has one too, is still open.
 3. **Auto-Skip & Heuristic Presets**: curated detection presets for popular UI kits (shadcn/ui, Radix, MUI, React Native Paper) and small decorative SVG icons.

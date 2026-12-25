@@ -29,6 +29,8 @@ export interface MeasuredComponents {
 }
 
 export interface MeasuredTextProps {
+  /** From another package. Its font size can come from a theme, so `style` does not have it. */
+  TextComponent?: ComponentType<Record<string, unknown>>;
   className?: string;
   style?: RNStyleProp;
   resolvedStyle: RNStyle;
@@ -47,6 +49,8 @@ export interface MeasuredControlProps {
   /** Only for `MeasuredBlockBone`. */
   isCircle?: boolean;
 }
+
+const HIDDEN_STYLE: RNStyle = { opacity: 0 };
 
 const FILL_STYLE: RNStyle = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };
 
@@ -72,9 +76,11 @@ function hasTextContent(children: ReactNode): boolean {
   return found;
 }
 
-/** The size reported by `onLayout`, without updates for changes below half a pixel. */
+type Layout = RNLayoutEvent['nativeEvent']['layout'];
+
+/** What `onLayout` reported, without updates for changes below half a pixel. */
 function useMeasuredLayout(onLayout: unknown) {
-  const [layout, setLayout] = useState<{ width: number; height: number } | null>(null);
+  const [layout, setLayout] = useState<Layout | null>(null);
 
   const handleLayout = useCallback(
     (event: RNLayoutEvent) => {
@@ -85,7 +91,7 @@ function useMeasuredLayout(onLayout: unknown) {
           Math.abs(prev.width - next.width) < 0.5 &&
           Math.abs(prev.height - next.height) < 0.5
             ? prev
-            : { width: next.width, height: next.height },
+            : { ...next },
         );
       }
       if (typeof onLayout === 'function') onLayout(event);
@@ -94,6 +100,23 @@ function useMeasuredLayout(onLayout: unknown) {
   );
 
   return [layout, handleLayout] as const;
+}
+
+/**
+ * Where to draw the bone of a component. Some report the layout of an element inside of them, such
+ * as `IconButton` of React Native Paper, which has a margin. The space around it then shows only in
+ * the wrapper. In one direction the wrapper can also be wider because its parent stretches it.
+ */
+function getBoneLayout(layout: Layout | null, wrapper: Layout | null, size: unknown): Layout | null {
+  if (typeof size === 'number') {
+    // Icons are text, which is as wide as its parent. Their `size` is what you see. A button around
+    // an icon has the same prop, but is larger.
+    const isButton = layout && Math.abs(layout.width - layout.height) < 1 && layout.width > size;
+    if (!isButton) return { x: 0, y: 0, width: size, height: size };
+  }
+  if (!layout || !wrapper || layout.x !== 0 || layout.y !== 0) return layout;
+  const space = Math.min(wrapper.width - layout.width, wrapper.height - layout.height) / 2;
+  return space > 0 ? { ...layout, x: space, y: space } : layout;
 }
 
 /** Bones for components that stay mounted but invisible, so their real size can be measured. */
@@ -117,6 +140,7 @@ export function createMeasuredComponents(
   }
 
   function MeasuredTextBone({
+    TextComponent,
     className,
     style,
     resolvedStyle,
@@ -128,9 +152,13 @@ export function createMeasuredComponents(
     const runtime = useNativeRuntime();
     const [layout, handleLayout] = useMeasuredLayout(originalProps.onLayout);
     const { wrapper, hidden } = useSplitStyle(className, style);
+    const [lineCount, setLineCount] = useState(0);
+    const { onTextLayout } = originalProps;
 
-    const fontSize = toNumber(resolvedStyle.fontSize, 14);
-    const lineHeight = toNumber(resolvedStyle.lineHeight, Math.round(fontSize * 1.4));
+    const measuredLineHeight = layout && lineCount > 0 ? layout.height / lineCount : 0;
+    const fontSize = toNumber(resolvedStyle.fontSize, measuredLineHeight / 1.4 || 14);
+    const lineHeight =
+      measuredLineHeight || toNumber(resolvedStyle.lineHeight, Math.round(fontSize * 1.4));
     const numberOfLines = toNumber(originalProps.numberOfLines, 0);
     const textPresent = hasTextContent(originalProps.children as ReactNode);
 
@@ -164,6 +192,14 @@ export function createMeasuredComponents(
       [boxWidth, boxHeight, computedLines, fontSize],
     );
 
+    const countLines = {
+      onTextLayout: (event: { nativeEvent: { lines: unknown[] } }) => {
+        const count = event.nativeEvent.lines.length;
+        setLineCount(numberOfLines > 0 ? Math.min(count, numberOfLines) : count);
+        if (typeof onTextLayout === 'function') onTextLayout(event);
+      },
+    };
+
     const measuringRuntime = useMemo(() => ({ ...runtime, isMeasuring: true }), [runtime]);
 
     return (
@@ -175,7 +211,11 @@ export function createMeasuredComponents(
       >
         {/* Keep original Text mounted invisibly so Yoga + Uniwind compute exact wrapping */}
         <NativeRuntimeProvider value={measuringRuntime}>
-          <rn.Text {...originalProps} {...hidden} />
+          {TextComponent ? (
+            <TextComponent {...originalProps} {...hidden} {...countLines} />
+          ) : (
+            <rn.Text {...originalProps} {...hidden} />
+          )}
         </NativeRuntimeProvider>
         <rn.View style={FILL_STYLE} pointerEvents="none">
           {lines.map((line) => (
@@ -247,22 +287,43 @@ export function createMeasuredComponents(
     const { theme } = useSkeleton();
     const { onLayout, size } = originalProps;
     const [layout, handleLayout] = useMeasuredLayout(onLayout);
+    const [wrapperLayout, handleWrapperLayout] = useMeasuredLayout(undefined);
     const { wrapper, hidden } = useSplitStyle(className, style);
 
-    // Icons are text, which is as wide as its parent. Their `size` is what you see.
-    const measured = typeof size === 'number' ? { width: size, height: size } : layout;
+    const measured = getBoneLayout(layout, wrapperLayout, size);
     const fills = hasOwnSize(resolvedStyle) || !measured || !(measured.width > 0 && measured.height > 0);
 
     return (
-      <rn.View {...wrapper} {...WRAPPER_PROPS} data-skeleton-role="block-wrapper">
+      <rn.View
+        {...wrapper}
+        {...WRAPPER_PROPS}
+        onLayout={handleWrapperLayout}
+        data-skeleton-role="block-wrapper"
+      >
         <KeptContent>
-          <BlockComponent {...originalProps} {...hidden} onLayout={handleLayout} />
+          {/* It may have a margin of its own, which is not in `style`. */}
+          <BlockComponent
+            {...originalProps}
+            {...hidden}
+            style={[hidden.style[0], HIDDEN_STYLE]}
+            onLayout={handleLayout}
+          />
         </KeptContent>
         <SkeletonBone
           role={isCircle ? 'circle' : 'block'}
           borderRadius={isCircle ? 9999 : toNumber(resolvedStyle.borderRadius, theme.borderRadius)}
           renderShimmer={renderShimmer}
-          style={fills ? FILL_STYLE : { position: 'absolute', top: 0, left: 0, ...measured }}
+          style={
+            fills
+              ? FILL_STYLE
+              : {
+                  position: 'absolute',
+                  top: measured.y,
+                  left: measured.x,
+                  width: measured.width,
+                  height: measured.height,
+                }
+          }
         />
       </rn.View>
     );

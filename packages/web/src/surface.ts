@@ -45,13 +45,15 @@ export function readSurface(style: CSSStyleDeclaration): SkeletonSurface {
   const gradient = readGradient(style);
   if (gradient) surface.backgroundImage = gradient;
 
+  const widths = readBorderWidths(style);
+  if (!widths.some((width) => width > 0)) return surface;
   const colors = [
     style.borderTopColor,
     style.borderRightColor,
     style.borderBottomColor,
     style.borderLeftColor,
   ];
-  const sides = readBorderWidths(style).map((width, i) =>
+  const sides = widths.map((width, i) =>
     colors[i] && isTransparentColor(colors[i]) ? 0 : width,
   );
 
@@ -81,21 +83,25 @@ export function readGradient(style: CSSStyleDeclaration): string | undefined {
 }
 
 /**
- * The outline drawn by a ring, i.e. a box-shadow layer with a spread but no offset
- * or blur (Tailwind `ring-1`). Returns null when there is no visible ring.
+ * The outline of a card without a border. A ring is a box-shadow layer with a spread but no offset
+ * or blur (Tailwind `ring-1`). Any other shadow gives a thin line in its color, because a shadow
+ * itself would be cut off at the edge of the skeleton. Returns null when neither can be seen.
  */
-export function parseRing(
+export function parseOutline(
   boxShadow: string | null | undefined,
 ): { width: number; color: string } | null {
   if (!boxShadow || boxShadow === 'none') return null;
+  let shadow: { width: number; color: string } | null = null;
   // Split layers on commas that are not inside a color function.
   for (const layer of boxShadow.split(/,(?![^(]*\))/)) {
-    const match = layer.match(/^(.*?)\s*\b0px 0px 0px ([\d.]+)px/);
+    const match = layer.match(/^(.*?)\s*(-?[\d.]+px.*)$/);
     const color = match?.[1]?.trim();
-    const width = parseFloat(match?.[2] ?? '');
-    if (color && width > 0 && !isTransparentColor(color)) return { width: round2(width), color };
+    if (!color || isTransparentColor(color) || layer.includes('inset')) continue;
+    const width = parseFloat(match?.[2]?.match(/^0px 0px 0px ([\d.]+)px/)?.[1] ?? '');
+    if (width > 0) return { width: round2(width), color };
+    shadow ??= { width: 1, color };
   }
-  return null;
+  return shadow;
 }
 
 /**

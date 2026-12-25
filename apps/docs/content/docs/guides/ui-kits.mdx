@@ -1,0 +1,50 @@
+---
+title: MUI, Ant Design and others
+description: Use autoskel with a component library.
+---
+
+Wrap your components as usual. The bones come from what the browser shows, not from the name of a component, so there is nothing to set up for a library:
+
+```tsx
+import { AutoSkeleton } from '@rizrmdhn/autoskel-web';
+import { Avatar, Card, CardHeader } from '@mui/material';
+
+<AutoSkeleton loading={isPending}>
+  <Card>
+    <CardHeader avatar={<Avatar>{user.name[0]}</Avatar>} title={user.name} subheader={user.email} />
+  </Card>
+</AutoSkeleton>
+```
+
+It is tested with MUI 9, Ant Design 6 and [shadcn/ui](/docs/guides/shadcn-ui). For React Native, see [React Native Paper](/docs/api/react-native#react-native-paper).
+
+## What is drawn
+
+| Component | While loading |
+| --- | --- |
+| Card, Paper, Accordion | Its background and border. One with only a shadow gets a thin border instead |
+| Table, Data table, Descriptions | The lines, header background and striped rows stay, and each cell gets bones |
+| Text field, Select, Date picker | One bone for the whole field, with its icons |
+| Avatar, number of a step, round progress | One round bone |
+| Checkbox, Radio, Switch | One bone with the size of what you see |
+| Tabs, titles of an accordion, sortable column names | Text. Tabs with a background are one bone |
+
+## Data tables
+
+A table without rows has nothing to measure. Pass sample rows while loading, with [SkeletonRepeat](/docs/api/empty-data) or the data of your table:
+
+```tsx
+<AutoSkeleton loading={isPending}>
+  <DataTable columns={columns} data={data ?? sampleRows} />
+</AutoSkeleton>
+```
+
+To keep the names of the columns readable, add [`data-skeleton="keep"`](/docs/guides/partial-skeletons) to the header.
+
+## Dark mode
+
+Pass `colorScheme` with the mode of your theme, or use [`colorScheme="auto"`](/docs/api/auto-skeleton#dark-mode) when the page sets the CSS `color-scheme`.
+
+## If a bone is wrong
+
+Add a [hint](/docs/api/attributes) to that element, such as `data-skeleton="circle"`. Most components of MUI and Ant Design pass it on to the page. For one that does not, put a `div` with the hint around it.
