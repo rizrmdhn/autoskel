@@ -25,26 +25,32 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# These jobs run at the same time and share their first steps.
 jobs:
-  verify:
+  packages:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - &checkout
+        name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup pnpm
+      - &pnpm
+        name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - name: Setup Node.js
+      - &node
+        name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
-      - name: Install dependencies
+      - &install
+        name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build packages, playground and docs
-        run: pnpm build
+      - &build-packages
+        name: Build packages
+        run: pnpm build:packages
 
       - name: Typecheck workspace
         run: pnpm typecheck
@@ -52,11 +58,36 @@ jobs:
       - name: Run tests
         run: pnpm test
 
+      - name: Verify package exports and types
+        run: pnpm run verify:pack
+
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+      - *build-packages
+
+      - name: Build the playground
+        run: pnpm --filter playground build
+
+      # Includes the playground, so build that first.
+      - name: Build the docs
+        run: pnpm --filter docs build
+
+  native-web:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+      - *build-packages
+
       - name: Build the React Native demo for the web
         run: pnpm --filter native-demo build:web
 
       - name: Test the React Native demo in Chrome
         run: pnpm test:native-web
-
-      - name: Verify package exports and types
-        run: pnpm run verify:pack
