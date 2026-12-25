@@ -5,7 +5,7 @@ name: Native
 on:
   pull_request:
     branches: [main]
-    paths:
+    paths: &native
       - 'packages/core/src/**'
       - 'packages/native/**'
       - 'apps/native-demo/**'
@@ -13,6 +13,10 @@ on:
       - '!**/*.md'
       - '!**/*.test.ts'
       - '!**/*.test.tsx'
+  # Fills the Gradle cache, which pull requests can only read from `main`.
+  push:
+    branches: [main]
+    paths: *native
   workflow_dispatch:
 
 permissions:
@@ -50,6 +54,20 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
+      # These downloads sometimes fail or stop halfway, so check them before the long build.
+      - name: Install the emulator
+        run: |
+          emulator="$ANDROID_HOME/emulator"
+          image="$ANDROID_HOME/system-images/android-34/default/x86_64"
+          for attempt in 1 2 3; do
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install emulator 'system-images;android-34;default;x86_64' > /dev/null || true
+            if [ -f "$emulator/lib/hardware-properties.ini" ] && [ -f "$image/system.img" ]; then exit 0; fi
+            echo "Attempt $attempt failed."
+            rm -rf "$emulator" "$image"
+            sleep 10
+          done
+          exit 1
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
@@ -62,7 +80,7 @@ jobs:
 
       - name: Build the app
         working-directory: apps/native-demo/android
-        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --console=plain
+        run: ./gradlew assembleRelease --build-cache -PreactNativeArchitectures=x86_64 --console=plain
 
       - name: Install Maestro
         run: |
@@ -97,6 +115,7 @@ jobs:
           retention-days: 7
 
   ios:
+    if: github.event_name != 'push'
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -110,7 +129,7 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: 'pnpm'
+          # No pnpm cache: restoring it takes longer than the download here.
 
       - name: Use the Java of the runner
         run: echo "JAVA_HOME=$JAVA_HOME_17_arm64" >> "$GITHUB_ENV"
@@ -131,7 +150,7 @@ jobs:
           workspace=$(ls -d *.xcworkspace)
           xcodebuild -workspace "$workspace" -scheme "${workspace%.xcworkspace}" \
             -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet
+            -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -quiet
 
       - name: Install Maestro
         run: |
@@ -140,6 +159,7 @@ jobs:
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
 
+      # Takes minutes, but starting it during the build slows the build down just as much.
       - name: Start a simulator
         run: |
           device=$(xcrun simctl list devices available --json | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
@@ -149,7 +169,8 @@ jobs:
       - name: Test the app
         run: maestro test --test-output-dir=maestro-output apps/native-demo/e2e/device.yaml
         env:
-          MAESTRO_DRIVER_STARTUP_TIMEOUT: 180000
+          # The first start on a new simulator takes 3 minutes or more.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 600000
 
       - name: Upload screenshots
         if: always()
