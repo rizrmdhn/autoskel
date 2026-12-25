@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, type ReactNode } from 'react';
-import { DEFAULT_LIGHT_THEME } from './classify.js';
+import { DEFAULT_LIGHT_THEME } from './presets.js';
 import type { SkeletonConfig } from './types.js';
 
 export const DEFAULT_SKELETON_CONFIG: SkeletonConfig = {

@@ -28,22 +28,22 @@ export {
   parseUniwindClassHints,
 } from './uniwind.js';
 
-export {
-  INNER_HIDDEN_STYLE,
-  type BoneComponent,
-  type ClassNameResolverRenderProps,
-  type NativeStyleAdapter,
-  type RNAccessibilityInfo,
-  type RNAnimatedComposite,
-  type RNAnimatedValue,
-  type RNLayoutEvent,
-  type RNPrimitives,
-  type RNStyle,
-  type RNStyleProp,
-  type ShimmerRenderContext,
-  type ShimmerRenderer,
-  type SkeletonMetaProps,
-  type UniwindResolveHook,
+export { INNER_HIDDEN_STYLE } from './style.js';
+export type {
+  BoneComponent,
+  ClassNameResolverRenderProps,
+  NativeStyleAdapter,
+  RNAccessibilityInfo,
+  RNAnimatedComposite,
+  RNAnimatedValue,
+  RNLayoutEvent,
+  RNPrimitives,
+  RNStyle,
+  RNStyleProp,
+  ShimmerRenderContext,
+  ShimmerRenderer,
+  SkeletonMetaProps,
+  UniwindResolveHook,
 } from './types.js';
 
 export * from '@rizrmdhn/autoskel-core';

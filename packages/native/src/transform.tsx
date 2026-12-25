@@ -15,15 +15,9 @@ import { containsKept, KeptContent } from './kept.js';
 import { createMeasuredComponents, type MeasuredComponents } from './measured.js';
 import { createResolvedBones, hasCardStyle } from './resolved.js';
 import { Surface } from './surface.js';
-import {
-  getComponentLabel,
-  resolveControlStyle,
-  UNLABELLED_PROPS,
-  type RNPrimitives,
-  type RNStyle,
-  type RNStyleProp,
-  type ShimmerRenderer,
-} from './types.js';
+import { getComponentLabel, UNLABELLED_PROPS } from './elements.js';
+import { resolveControlStyle } from './style.js';
+import type { RNPrimitives, RNStyle, RNStyleProp, ShimmerRenderer } from './types.js';
 
 export interface NativeTransformContext {
   /** Pure non-hook resolver override (optional; prefer `styleAdapter` on `<AutoSkeleton>`) */

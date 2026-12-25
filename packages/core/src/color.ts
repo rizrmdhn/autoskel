@@ -80,3 +80,23 @@ function srgbToOklab(red: number, green: number, blue: number): [number, number,
     0.0259 * l + 0.7828 * m - 0.8087 * s,
   ];
 }
+
+/** Captures the alpha after a slash, or after the third comma. */
+const FUNCTION_ALPHA = /^[a-z]+\((?:[^)]*\/|(?:[^,)]*,){3})\s*([\d.]+%?|none)\s*\)$/;
+/** Captures it from `#rgba` or `#rrggbbaa`. */
+const HEX_ALPHA = /^#(?:[\da-f]{3}([\da-f])|[\da-f]{6}([\da-f]{2}))$/;
+
+/** True for a CSS color that is missing or fully transparent. */
+export function isTransparentColor(color?: string | null): boolean {
+  // The second is what browsers report for an element without a background, so for most of them.
+  if (!color || color === 'rgba(0, 0, 0, 0)') return true;
+  const normalized = color.trim().toLowerCase();
+  if (/^(?:transparent|none|initial|inherit)?$/.test(normalized)) return true;
+
+  const alpha = FUNCTION_ALPHA.exec(normalized)?.[1];
+  // `none` is not a number, and means 0.
+  if (alpha) return !(parseFloat(alpha) / (alpha.endsWith('%') ? 100 : 1) > 0.01);
+
+  const [, short, long] = HEX_ALPHA.exec(normalized) ?? [];
+  return short === '0' || parseInt(long ?? 'ff', 16) <= 2;
+}

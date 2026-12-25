@@ -76,7 +76,7 @@ Workspace layout in this monorepo:
    - With `forced-colors` the browser replaces every background, so bones switch to a system color.
 5. SSR, Hydration, Next.js App Router & React Compiler:
    - All React component/hook/context modules carry `'use client';` at line 1 so Server Components can import `<AutoSkeleton>`, `<SkeletonRepeat>`, and `<SkeletonPlaceholder>` directly (Next.js still SSRs `'use client'` components!).
-   - Pure utility/constant modules (`classify.ts`, `styles.ts`, `types.ts`, `scanner.ts`, and barrel `index.ts`) intentionally omit `'use client'` so Server Components (e.g. `app/layout.tsx`) can import `SKELETON_CSS`, `STYLE_ATTR`, and `SHADCN_THEME` directly.
+   - Pure utility/constant modules (`presets.ts`, `styles.ts`, `types.ts`, `scanner.ts`, and barrel `index.ts`) intentionally omit `'use client'` so Server Components (e.g. `app/layout.tsx`) can import `SKELETON_CSS`, `STYLE_ATTR`, and `SHADCN_THEME` directly.
    - Zero `ref.current` reads/writes during render, primitive-field memoization for `theme` overrides, memoized `SkeletonOverlay`, and byte-identical SSR/hydration markup.
 6. Partial skeletons (`data-skeleton="keep"`, `cover.ts`):
    - `opacity` and `inert` on a parent cannot be undone by a child. So when something is kept, its ancestors stay visible and the largest parts next to that path are hidden one by one. Without `keep`, the wrapper is hidden as a whole, as described above.

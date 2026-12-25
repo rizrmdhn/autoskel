@@ -12,16 +12,13 @@ import { synthesizeTextLines, useSkeleton } from '@rizrmdhn/autoskel-core';
 import type { SkeletonBoneProps } from './bone.js';
 import { KeptContent } from './kept.js';
 import { NativeRuntimeProvider, useNativeRuntime } from './runtimeContext.js';
-import {
-  extractLayoutStyle,
-  INNER_HIDDEN_STYLE,
-  omitLayoutStyle,
-  toNumber,
-  type RNLayoutEvent,
-  type RNPrimitives,
-  type RNStyle,
-  type RNStyleProp,
-  type ShimmerRenderer,
+import { extractLayoutStyle, INNER_HIDDEN_STYLE, omitLayoutStyle, toNumber } from './style.js';
+import type {
+  RNLayoutEvent,
+  RNPrimitives,
+  RNStyle,
+  RNStyleProp,
+  ShimmerRenderer,
 } from './types.js';
 import { extractLayoutClassNames, omitLayoutClassNames } from './uniwind.js';
 

@@ -15,20 +15,26 @@ export type {
   StyleObject,
 } from './types.js';
 
+export { hasCardChrome, parseSkeletonRole } from './classify.js';
+export {
+  blend,
+  isColoredSurface,
+  isTransparentColor,
+  looksAlike,
+  parseColor,
+  type ParsedColor,
+} from './color.js';
+export {
+  areSkeletonRectsEqual,
+  mergeInlineTextRects,
+  round2,
+  synthesizeTextLines,
+} from './geometry.js';
 export {
   DEFAULT_DARK_THEME,
   DEFAULT_LIGHT_THEME,
   SHADCN_THEME,
-  areSkeletonRectsEqual,
-  hasCardChrome,
-  isTransparentColor,
-  mergeInlineTextRects,
-  parseSkeletonRole,
   resolveTheme,
-  round2,
-  synthesizeTextLines,
-} from './classify.js';
-
-export { blend, isColoredSurface, looksAlike, parseColor, type ParsedColor } from './color.js';
+} from './presets.js';
 export { mergeTheme } from './defaults.js';
 export { watchSkeleton, type SkeletonWatch } from './dev.js';
