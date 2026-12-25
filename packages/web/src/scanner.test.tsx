@@ -422,7 +422,7 @@ describe('@rizrmdhn/autoskel-web AutoSkeleton & DOM scanner', () => {
       const bones = document.querySelectorAll<HTMLElement>('.autoskel-overlay [data-slot="skeleton"]');
 
       expect(bones).toHaveLength(scanned.filter((r) => r.role !== 'card').length);
-      expect(document.querySelector('.autoskel-bone')).toBeNull();
+      expect(document.querySelector('.autoskel-bone, .autoskel-shimmer')).toBeNull();
       expect(bones[0]?.style.position).toBe('absolute');
       expect(bones[0]?.style.width).toBe('200px');
       expect(bones[0]?.dataset.skeletonRole).toBe('text');

@@ -14,6 +14,7 @@ import {
   type SkeletonRect,
   type SkeletonSurface,
 } from '@rizrmdhn/autoskel-core/utils';
+import { clipByOverflow, cutBox, isOutOfView, type Clip } from './clip.js';
 import { findOpenElements, KEEP_SELECTOR } from './cover.js';
 import {
   isVisuallyHidden,
@@ -103,7 +104,7 @@ export function scanDomForSkeleton(
   const defaultRadius = options.defaultRadius ?? 6;
   const containerRect = container.getBoundingClientRect();
 
-  const cards: SkeletonRect[] = [];
+  const cards: Array<{ card: SkeletonRect; clip: Clip | null }> = [];
   const bones: SkeletonRect[] = [];
   const rawTextRects: RawTextRect[] = [];
 
@@ -114,6 +115,10 @@ export function scanDomForSkeleton(
   const boneColor = parseColor(options.boneColor);
   let surfaceColor: ParsedColor | null = null;
   let boneTint: { backgroundColor: string; highlightColor: string } | undefined;
+  /** What cuts off the current element. */
+  let clip: Clip | null = null;
+  /** The same for `position: absolute`, which only its containing block and what is around it cut off. */
+  let absoluteClip: Clip | null = null;
 
   let nextGroupId = 0;
   let nextCardId = 0;
@@ -183,11 +188,14 @@ export function scanDomForSkeleton(
       const targetHeight = Math.min(rel.height, Math.max(fontSize * 0.82, 8));
       const offsetY = (rel.height - targetHeight) / 2;
 
+      const visible = cutBox(
+        { x: rel.x, y: rel.y + offsetY, width: rel.width, height: targetHeight },
+        clip,
+        minSize,
+      );
+      if (!visible) continue;
       rawTextRects.push({
-        x: rel.x,
-        y: rel.y + offsetY,
-        width: rel.width,
-        height: targetHeight,
+        ...visible,
         borderRadius: textRadius,
         groupKey,
         fontSize,
@@ -201,6 +209,8 @@ export function scanDomForSkeleton(
     style: CSSStyleDeclaration,
     groupKey: string,
   ): void {
+    const outerClip = clip;
+    clip = clipByOverflow(clip, style, toRelativeRect(el.getBoundingClientRect()));
     for (let child = el.firstChild; child !== null; child = child.nextSibling) {
       if (child.nodeType === TEXT_NODE) {
         pushTextNode(child as Text, el, style, groupKey);
@@ -216,11 +226,13 @@ export function scanDomForSkeleton(
         collectTextNodes(childEl, childStyle, childGroupId);
       }
     }
+    clip = outerClip;
   }
 
   function addBones(...items: SkeletonRect[]): void {
-    for (const item of items) {
-      bones.push(boneTint ? { ...item, ...boneTint } : item);
+    for (const fullItem of items) {
+      const item = cutBox(fullItem, clip, minSize);
+      if (item) bones.push(boneTint ? { ...item, ...boneTint } : item);
     }
   }
 
@@ -233,19 +245,18 @@ export function scanDomForSkeleton(
     rel: ReturnType<typeof toRelativeRect>,
     card: SkeletonRect,
   ): boolean {
-    const isRounded = [
-      style.borderTopLeftRadius,
-      style.borderTopRightRadius,
-      style.borderBottomRightRadius,
-      style.borderBottomLeftRadius,
-    ].every((radius) => parsePx(radius) > 0);
     const [, right, , left] = card.borderWidths ?? [0, 0, 0, 0];
     return (
-      !isRounded &&
       rel.x <= card.x + left + 1 &&
       rel.x + rel.width >= card.x + card.width - right - 1 &&
       rel.y >= card.y - 1 &&
-      rel.y < card.y + card.height
+      rel.y < card.y + card.height &&
+      !(
+        parsePx(style.borderTopLeftRadius) > 0 &&
+        parsePx(style.borderTopRightRadius) > 0 &&
+        parsePx(style.borderBottomRightRadius) > 0 &&
+        parsePx(style.borderBottomLeftRadius) > 0
+      )
     );
   }
 
@@ -274,7 +285,20 @@ export function scanDomForSkeleton(
     }
   }
 
-  function walkElement(
+  /** The colors and clip of an element only apply inside it. */
+  function walkElement(...args: Parameters<typeof visitElement>): void {
+    const outerSurfaceColor = surfaceColor;
+    const outerBoneTint = boneTint;
+    const outerClip = clip;
+    const outerAbsoluteClip = absoluteClip;
+    visitElement(...args);
+    surfaceColor = outerSurfaceColor;
+    boneTint = outerBoneTint;
+    clip = outerClip;
+    absoluteClip = outerAbsoluteClip;
+  }
+
+  function visitElement(
     el: Element,
     isRoot: boolean,
     inheritedGroupId: string,
@@ -311,6 +335,14 @@ export function scanDomForSkeleton(
     const rel = toRelativeRect(rect);
     const hasArea = rel.width >= minSize && rel.height >= minSize;
 
+    const { position } = style;
+    if (clip) {
+      if (position === 'fixed') clip = null;
+      else if (position === 'absolute') clip = absoluteClip;
+      // Rows further down a scrolling list. Their content is not even looked at.
+      if (clip && hasArea && isOutOfView(el, rel, clip)) return;
+    }
+
     const hasText = () => Boolean(el.textContent?.trim());
 
     /** Draws the whole element as one bone. */
@@ -330,7 +362,9 @@ export function scanDomForSkeleton(
     };
 
     let cachedChrome: boolean | undefined;
-    const hasChrome = () => (cachedChrome ??= hasCardChrome(readChrome(style)));
+    const hasChrome = () =>
+      (cachedChrome ??=
+        !isTransparentColor(style.backgroundColor) || hasCardChrome(readChrome(style)));
 
     // 1. Explicit overrides
     if (explicitRole === 'circle' || explicitRole === 'block') {
@@ -380,8 +414,6 @@ export function scanDomForSkeleton(
           (hasChrome() || readGradient(style) !== undefined)));
 
     let card = parentCard;
-    const outerSurfaceColor = surfaceColor;
-    const outerBoneTint = boneTint;
     if (isCardSection && !isCardCandidate && parentCard && hasArea) {
       const surface = readSurface(style);
       if (Object.keys(surface).length > 0) {
@@ -425,7 +457,7 @@ export function scanDomForSkeleton(
           borderColor: 'transparent',
         }),
       };
-      cards.push(card);
+      cards.push({ card, clip });
       if (surface.backgroundColor !== 'transparent' || surface.backgroundImage) {
         enterSurface(surface, style.color);
       }
@@ -440,16 +472,16 @@ export function scanDomForSkeleton(
     }
 
     // 5. Interactive controls (button, input, textarea, select, button-like links, pills/badges)
-    const hasSurfaceChrome = !isCardSection && hasChrome();
-    const isButtonLikeLink = tagName === 'A' && hasSurfaceChrome && !hasBlockChild(el);
+    const hasSurfaceChrome = () => !isCardSection && hasChrome();
+    const isButtonLikeLink = tagName === 'A' && hasSurfaceChrome() && !hasBlockChild(el);
     const isBadgeOrPill =
       !isRoot &&
       el.children.length === 0 &&
-      hasSurfaceChrome &&
-      (INLINE_DISPLAYS.has(style.display) ||
-        tagName === 'SPAN' ||
+      (tagName === 'SPAN' ||
         tagName === 'LABEL' ||
-        (tagName === 'DIV' && hasText()));
+        INLINE_DISPLAYS.has(style.display) ||
+        (tagName === 'DIV' && hasText())) &&
+      hasSurfaceChrome();
 
     if (
       !isOpen &&
@@ -467,12 +499,14 @@ export function scanDomForSkeleton(
       hasArea &&
       el.children.length === 0 &&
       !hasText() &&
-      hasSurfaceChrome
+      hasSurfaceChrome()
     ) {
       return addBone('block');
     }
 
     // 7. Recurse into child nodes
+    clip = clipByOverflow(clip, style, rel);
+    if (position && position !== 'static') absoluteClip = clip;
     let childGroupId = groupId;
     for (let child = el.firstChild; child !== null; child = child.nextSibling) {
       if (child.nodeType === TEXT_NODE) {
@@ -485,8 +519,6 @@ export function scanDomForSkeleton(
         }
       }
     }
-    surfaceColor = outerSurfaceColor;
-    boneTint = outerBoneTint;
   }
 
   // The container is not drawn, but its own background is still behind the bones.
@@ -495,6 +527,31 @@ export function scanDomForSkeleton(
   walkElement(container, true, 'g-root');
 
   const mergedTextBones = mergeInlineTextRects(rawTextRects, 'text');
-  const drawnCards = cards.filter((card) => !card.isFrame || card.sections);
+  const drawnCards = cards.flatMap(({ card, clip: cardClip }) => {
+    if (card.isFrame && !card.sections) return [];
+    return cutCard(card, cardClip, minSize) ?? [];
+  });
   return [...drawnCards, ...bones, ...mergedTextBones];
+}
+
+/** A card at the edge of a scroll container, without a border where it is cut off. */
+function cutCard(card: SkeletonRect, clip: Clip | null, minSize: number): SkeletonRect | null {
+  const cut = cutBox(card, clip, minSize);
+  if (!cut || cut === card) return cut;
+
+  if (card.borderWidths) {
+    const [top, right, bottom, left] = card.borderWidths;
+    cut.borderWidths = [
+      cut.y > card.y ? 0 : top,
+      cut.x + cut.width < card.x + card.width ? 0 : right,
+      cut.y + cut.height < card.y + card.height ? 0 : bottom,
+      cut.x > card.x ? 0 : left,
+    ];
+  }
+  cut.sections = card.sections?.map((section) => ({
+    ...section,
+    x: round2(section.x - (cut.x - card.x)),
+    y: round2(section.y - (cut.y - card.y)),
+  }));
+  return cut;
 }

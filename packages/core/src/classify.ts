@@ -77,7 +77,8 @@ const ALPHA_PATTERNS = [
 
 /** True for a CSS color that is missing or fully transparent. */
 export function isTransparentColor(color?: string | null): boolean {
-  if (!color) return true;
+  // The second is what browsers report for an element without a background, so for most of them.
+  if (!color || color === 'rgba(0, 0, 0, 0)') return true;
   const normalized = color.trim().toLowerCase();
   if (
     normalized === '' ||

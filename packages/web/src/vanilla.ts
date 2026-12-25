@@ -11,6 +11,7 @@ import { createContentCover } from './cover.js';
 import { observeContent } from './observe.js';
 import { scanDomForSkeleton } from './scanner.js';
 import { ensureSkeletonStyles } from './styles.js';
+import { createSweeps } from './sweep.js';
 import { readCustomColors, resolveWebTheme } from './theme.js';
 
 export { DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME, SHADCN_THEME } from '@rizrmdhn/autoskel-core/utils';
@@ -153,7 +154,6 @@ function mountSkeleton(
 
   const resolvedTheme = resolveWebTheme(colorScheme, theme);
   const { keepBoneColor, themedBackground, themedBorder } = readCustomColors(theme);
-  const boneClass = animation === 'none' ? 'autoskel-bone' : `autoskel-bone autoskel-${animation}`;
 
   ensureSkeletonStyles();
 
@@ -162,6 +162,9 @@ function mountSkeleton(
   overlay.classList.toggle(WAITING_CLASS, waiting);
   overlay.setAttribute('aria-hidden', 'true');
   overlay.setAttribute('data-skeleton', 'ignore');
+  const boneLayer = document.createElement('div');
+  boneLayer.className = animation === 'pulse' ? 'autoskel-bones autoskel-pulse' : 'autoskel-bones';
+  overlay.append(boneLayer);
   const vars = {
     '--autoskel-base': resolvedTheme.baseColor,
     '--autoskel-highlight': resolvedTheme.highlightColor,
@@ -212,7 +215,11 @@ function mountSkeleton(
     });
     if (areSkeletonRectsEqual(rects, scanned)) return;
     rects = scanned;
-    drawRects(overlay, scanned, { boneClass, themedBackground, themedBorder });
+    drawRects(overlay, boneLayer, scanned, {
+      isShimmer: animation === 'shimmer',
+      themedBackground,
+      themedBorder,
+    });
     onScan?.(scanned);
   };
   scan();
@@ -239,12 +246,10 @@ function mountSkeleton(
       return overlay.parentNode !== host;
     },
   });
-  host.addEventListener('scroll', observer.scheduleScan);
 
   const teardown = (fadeMs: number) => {
     stopWatching();
     observer.disconnect();
-    host.removeEventListener('scroll', observer.scheduleScan);
 
     cover.clear();
     host.classList.remove('autoskel-host');
@@ -288,58 +293,98 @@ function setAttributes(el: Element, attributes: Record<string, string>): () => v
 }
 
 interface DrawOptions {
-  boneClass: string;
+  isShimmer: boolean;
   /** Draw every card in the theme's color instead of its own. */
   themedBackground: boolean;
   themedBorder: boolean;
 }
 
+type InlineStyle = Record<string, string | number | undefined>;
+
+/** The inline style each element was drawn with. */
+const drawnStyles = new WeakMap<Element, string>();
+
 /** Updates elements in place, so a rescan does not restart the shimmer. */
-function drawRects(overlay: HTMLElement, rects: SkeletonRect[], options: DrawOptions): void {
-  const { boneClass, themedBackground, themedBorder } = options;
+function drawRects(
+  overlay: HTMLElement,
+  boneLayer: HTMLElement,
+  rects: SkeletonRect[],
+  options: DrawOptions,
+): void {
+  const { isShimmer, themedBackground, themedBorder } = options;
 
-  const drawSurface = (el: HTMLElement, surface: SkeletonSurface, isFrame = false) => {
-    if (!themedBackground || isFrame) {
-      el.style.backgroundColor = surface.backgroundColor ?? '';
-      el.style.backgroundImage = surface.backgroundImage ?? '';
-    }
-    if (!themedBorder || isFrame) el.style.borderColor = surface.borderColor ?? '';
-    el.style.borderWidth = surface.borderWidths?.map((width) => `${width}px`).join(' ') ?? '0';
-  };
+  const surfaceStyle = (surface: SkeletonSurface, isFrame = false): InlineStyle => ({
+    ...((!themedBackground || isFrame) && {
+      'background-color': surface.backgroundColor,
+      'background-image': surface.backgroundImage,
+    }),
+    ...((!themedBorder || isFrame) && { 'border-color': surface.borderColor }),
+    'border-width': surface.borderWidths?.map((width) => `${width}px`).join(' ') ?? '0',
+  });
 
-  rects.forEach((rect, index) => {
+  // The first child of the overlay is `boneLayer`, and the cards follow.
+  let cardCount = 1;
+  // The highlights come before the bones, so they stay the same elements when bones are added.
+  let boneCount = 0;
+  for (const { highlightColor, clipPath } of isShimmer ? createSweeps(rects) : []) {
+    drawChild(boneLayer, boneCount++, 'autoskel-shimmer', {
+      'clip-path': clipPath,
+      '--autoskel-highlight': highlightColor,
+    });
+  }
+  for (const rect of rects) {
     const isCard = rect.role === 'card';
-    const el = resetChild(overlay, index, isCard ? 'autoskel-card' : boneClass);
-    el.setAttribute('data-skeleton-role', rect.role);
-    place(el, rect, rect.x, rect.y);
-    el.style.borderRadius =
-      typeof rect.borderRadius === 'number' ? `${rect.borderRadius}px` : rect.borderRadius;
-    el.style.zIndex = String(rect.zIndex);
+    const parent = isCard ? overlay : boneLayer;
+    const index = isCard ? cardCount++ : boneCount++;
+    const el = drawChild(parent, index, isCard ? 'autoskel-card' : 'autoskel-bone', {
+      ...boxStyle(rect, rect.x, rect.y),
+      'border-radius':
+        typeof rect.borderRadius === 'number' ? `${rect.borderRadius}px` : rect.borderRadius,
+      'z-index': rect.zIndex,
+      ...(isCard
+        ? surfaceStyle(rect, rect.isFrame)
+        : { 'background-color': rect.backgroundColor }),
+    });
+    if (el.getAttribute('data-skeleton-role') !== rect.role) {
+      el.setAttribute('data-skeleton-role', rect.role);
+    }
 
     const sections = (isCard && rect.sections) || [];
-    if (isCard) {
-      drawSurface(el, rect, rect.isFrame);
+    if (sections.length > 0) {
       const [borderTop, , , borderLeft] = rect.borderWidths ?? [0, 0, 0, 0];
       sections.forEach((section, sectionIndex) => {
-        const sectionEl = resetChild(el, sectionIndex, 'autoskel-card-section');
-        // Absolute children start inside the card's border.
-        place(sectionEl, section, section.x - borderLeft, section.y - borderTop);
-        drawSurface(sectionEl, section);
+        drawChild(el, sectionIndex, 'autoskel-card-section', {
+          // Absolute children start inside the card's border.
+          ...boxStyle(section, section.x - borderLeft, section.y - borderTop),
+          ...surfaceStyle(section),
+        });
       });
-    } else {
-      el.style.backgroundColor = rect.backgroundColor ?? '';
-      if (rect.highlightColor) el.style.setProperty('--autoskel-highlight', rect.highlightColor);
     }
     trimChildren(el, sections.length);
-  });
-  trimChildren(overlay, rects.length);
+  }
+  trimChildren(overlay, cardCount);
+  trimChildren(boneLayer, boneCount);
 }
 
-function resetChild(parent: HTMLElement, index: number, className: string): HTMLElement {
+/** Leaves an element that would look the same alone, and writes to the others only once. */
+function drawChild(
+  parent: HTMLElement,
+  index: number,
+  className: string,
+  style: InlineStyle,
+): HTMLElement {
   const existing = parent.children[index] as HTMLElement | undefined;
   const el = existing ?? parent.appendChild(document.createElement('div'));
   if (el.className !== className) el.className = className;
-  el.style.cssText = '';
+
+  let css = '';
+  for (const [name, value] of Object.entries(style)) {
+    if (value !== undefined) css += `${name}:${value};`;
+  }
+  if (drawnStyles.get(el) !== css) {
+    el.style.cssText = css;
+    drawnStyles.set(el, css);
+  }
   return el;
 }
 
@@ -347,14 +392,11 @@ function trimChildren(parent: HTMLElement, length: number): void {
   while (parent.children.length > length) parent.lastElementChild?.remove();
 }
 
-function place(
-  el: HTMLElement,
-  size: { width: number; height: number },
-  left: number,
-  top: number,
-): void {
-  el.style.left = `${left}px`;
-  el.style.top = `${top}px`;
-  el.style.width = `${size.width}px`;
-  el.style.height = `${size.height}px`;
+function boxStyle(size: { width: number; height: number }, left: number, top: number): InlineStyle {
+  return {
+    left: `${left}px`,
+    top: `${top}px`,
+    width: `${size.width}px`,
+    height: `${size.height}px`,
+  };
 }

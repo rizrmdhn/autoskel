@@ -5,6 +5,18 @@ description: What changed in each version of autoskel.
 
 `@rizrmdhn/autoskel-core`, `-web` and `-native` always share one version. Every commit is listed on [GitHub Releases](https://github.com/rizrmdhn/autoskel/releases).
 
+## Unreleased
+
+On `main`, but not on npm yet.
+
+- **Web:** skeletons hardly slow down the rest of the page anymore, also with hundreds of bones. `shimmer` is now one highlight that moves over the whole skeleton, instead of one in each bone, and `pulse` is one animation for all bones. See [AutoSkeleton](/docs/api/auto-skeleton#props).
+- **Web:** content that changes all the time while loading, such as an animation or a counter, no longer has everything measured again in every frame.
+- **Web:** bones are now cut off where the page cuts off its content. Before, long titles with an ellipsis, carousels and rows further down a scroll container were drawn over the content next to them.
+- **Web:** `createSkeleton` no longer keeps an element in memory that was removed without `stop()`. See [createSkeleton](/docs/api/create-skeleton).
+- **React Native:** fixed `shimmer` moving over only a part of each bone from the second load on. See [Shimmer](/docs/api/react-native#shimmer).
+- **React Native:** `Skel` components no longer render again with every `<AutoSkeleton>` that has an inline `renderShimmer`, when nothing is loading.
+- `AutoSkeletonDefaults` no longer renders every skeleton again when its props stay the same, also with an inline `theme`. See [Defaults for the whole app](/docs/api/auto-skeleton#defaults-for-the-whole-app).
+
 ## 0.13.0 [#v0-13-0]
 
 December 25, 2026

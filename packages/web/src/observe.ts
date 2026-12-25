@@ -22,10 +22,18 @@ export interface ContentObserverOptions {
 }
 
 export interface ContentObserver {
-  /** Scans in the next frame, once for all calls before it. */
-  scheduleScan(): void;
   disconnect(): void;
 }
+
+/**
+ * Content that keeps changing, such as an animation, would have everything measured again in every
+ * frame. So after the first scans in a row, each one is followed by a rest this many times as long.
+ */
+const REST_FACTOR = 9;
+const MAX_REST_MS = 500;
+const SCANS_WITHOUT_REST = 5;
+/** After this long without a scan, the next one is the first in a row again. */
+const CALM_MS = 1000;
 
 /** Scans again when something changes that can move, resize or recolor bones. */
 export function observeContent({
@@ -38,11 +46,35 @@ export function observeContent({
   onMutation,
 }: ContentObserverOptions): ContentObserver {
   let frame: number | null = null;
+  let restTimer: ReturnType<typeof setTimeout> | undefined;
+  let scansInRow = 0;
+  let lastScanAt = 0;
+  let restMs = 0;
+
+  const runFrame = () => {
+    frame = null;
+    // Removed without ending the skeleton. The page would keep the element in memory through these
+    // listeners. If it comes back, the `ResizeObserver` reports its new size.
+    if (!content.isConnected) return unwatchPage();
+    watchPage();
+    const startedAt = performance.now();
+    scan();
+    scansInRow = startedAt - lastScanAt > CALM_MS ? 1 : scansInRow + 1;
+    lastScanAt = performance.now();
+    restMs =
+      scansInRow < SCANS_WITHOUT_REST
+        ? 0
+        : Math.min((lastScanAt - startedAt) * REST_FACTOR, MAX_REST_MS);
+  };
+  const requestFrame = () => {
+    restTimer = undefined;
+    frame = window.requestAnimationFrame(runFrame);
+  };
   const scheduleScan = () => {
-    frame ??= window.requestAnimationFrame(() => {
-      frame = null;
-      scan();
-    });
+    if (frame !== null || restTimer !== undefined) return;
+    const rest = lastScanAt + restMs - performance.now();
+    if (rest > 0) restTimer = setTimeout(requestFrame, rest);
+    else requestFrame();
   };
 
   const resizeObserver = createResizeObserver(
@@ -75,14 +107,27 @@ export function observeContent({
 
   // Cards keep their computed colors, so read them again when the page theme changes.
   const pageObserver = new MutationObserver(scheduleScan);
-  for (const target of [document.documentElement, document.body]) {
-    pageObserver.observe(target, {
-      attributes: true,
-      attributeFilter: ['class', 'data-theme', 'style'],
-    });
-  }
   const darkQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
-  darkQuery?.addEventListener?.('change', scheduleScan);
+  let isWatchingPage = false;
+  function watchPage() {
+    if (isWatchingPage) return;
+    isWatchingPage = true;
+    for (const target of [document.documentElement, document.body]) {
+      pageObserver.observe(target, {
+        attributes: true,
+        attributeFilter: ['class', 'data-theme', 'style'],
+      });
+    }
+    darkQuery?.addEventListener?.('change', scheduleScan);
+    window.addEventListener('resize', scheduleScan);
+  }
+  function unwatchPage() {
+    isWatchingPage = false;
+    pageObserver.disconnect();
+    darkQuery?.removeEventListener?.('change', scheduleScan);
+    window.removeEventListener('resize', scheduleScan);
+  }
+  watchPage();
 
   let isDisconnected = false;
   const fonts = document.fonts;
@@ -98,20 +143,20 @@ export function observeContent({
   };
   content.addEventListener('transitionend', onContentEvent);
   content.addEventListener('load', onContentEvent, true);
-  window.addEventListener('resize', scheduleScan);
+  // Bones do not move along with what is scrolled. Scroll events do not bubble.
+  content.addEventListener('scroll', onContentEvent, { capture: true, passive: true });
 
   return {
-    scheduleScan,
     disconnect() {
       isDisconnected = true;
       if (frame !== null) window.cancelAnimationFrame(frame);
+      clearTimeout(restTimer);
       resizeObserver?.disconnect();
       contentObserver.disconnect();
-      pageObserver.disconnect();
-      darkQuery?.removeEventListener?.('change', scheduleScan);
+      unwatchPage();
       content.removeEventListener('transitionend', onContentEvent);
       content.removeEventListener('load', onContentEvent, true);
-      window.removeEventListener('resize', scheduleScan);
+      content.removeEventListener('scroll', onContentEvent, true);
     },
   };
 }

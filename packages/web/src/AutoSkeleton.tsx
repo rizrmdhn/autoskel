@@ -31,6 +31,7 @@ import { warnAboutKeptPlaceholders, warnAboutMissingStyles } from './dev.js';
 import { observeContent } from './observe.js';
 import { scanDomForSkeleton } from './scanner.js';
 import { ensureSkeletonStyles } from './styles.js';
+import { createSweeps } from './sweep.js';
 import { readCustomColors, resolveWebTheme } from './theme.js';
 
 const useIsomorphicLayoutEffect =
@@ -57,7 +58,7 @@ interface SkeletonOverlayProps {
   /** Milliseconds, or `null` while not fading out. */
   fadeDuration: number | null;
   rects: SkeletonRect[];
-  animClass: string;
+  animation: SkeletonAnimation;
   boneComponent?: ComponentType<{ style?: CSSProperties }>;
   /** Draw every card in the theme's color instead of its own. */
   themedBackground: boolean;
@@ -68,7 +69,7 @@ const SkeletonOverlay = memo(function SkeletonOverlay({
   waiting,
   fadeDuration,
   rects,
-  animClass,
+  animation,
   boneComponent: Bone,
   themedBackground,
   themedBorder,
@@ -85,6 +86,10 @@ const SkeletonOverlay = memo(function SkeletonOverlay({
   let overlayClass = 'autoskel-overlay';
   if (waiting) overlayClass += ' autoskel-waiting';
   if (fadeDuration !== null) overlayClass += ' autoskel-fading';
+  const isPulse = animation === 'pulse' && !Bone;
+  const cards = rects.filter((rect) => rect.role === 'card');
+  const bones = rects.filter((rect) => rect.role !== 'card');
+  const sweeps = animation === 'shimmer' && !Bone ? createSweeps(bones) : [];
 
   return (
     <div
@@ -92,72 +97,85 @@ const SkeletonOverlay = memo(function SkeletonOverlay({
       style={fadeDuration === null ? undefined : { animationDuration: `${fadeDuration}ms` }}
       aria-hidden="true"
     >
-      {rects.map((rect) => {
-        if (rect.role === 'card') {
-          const [borderTop, , , borderLeft] = rect.borderWidths ?? [0, 0, 0, 0];
-          return (
-            <div
-              key={rect.id}
-              className="autoskel-card"
-              data-skeleton-role="card"
-              style={{
-                left: rect.x,
-                top: rect.y,
-                width: rect.width,
-                height: rect.height,
-                borderRadius: rect.borderRadius,
-                ...surfaceStyle(rect, rect.isFrame),
-                zIndex: rect.zIndex,
-              }}
-            >
-              {rect.sections?.map((section, index) => (
-                <div
-                  key={index}
-                  className="autoskel-card-section"
-                  style={{
-                    // Absolute children start inside the card's border.
-                    left: section.x - borderLeft,
-                    top: section.y - borderTop,
-                    width: section.width,
-                    height: section.height,
-                    ...surfaceStyle(section),
-                  }}
-                />
-              ))}
-            </div>
-          );
-        }
-
-        const boneStyle: CSSProperties = {
-          left: rect.x,
-          top: rect.y,
-          width: rect.width,
-          height: rect.height,
-          borderRadius: rect.borderRadius,
-          zIndex: rect.zIndex,
-          ...(rect.backgroundColor && { backgroundColor: rect.backgroundColor }),
-          ...(rect.highlightColor && { '--autoskel-highlight': rect.highlightColor }),
-        };
-
-        if (Bone) {
-          return (
-            <Bone
-              key={rect.id}
-              data-skeleton-role={rect.role}
-              style={{ position: 'absolute', boxSizing: 'border-box', ...boneStyle }}
-            />
-          );
-        }
-
+      {cards.map((rect) => {
+        const [borderTop, , , borderLeft] = rect.borderWidths ?? [0, 0, 0, 0];
         return (
           <div
             key={rect.id}
-            className={animClass ? `autoskel-bone ${animClass}` : 'autoskel-bone'}
-            data-skeleton-role={rect.role}
-            style={boneStyle}
-          />
+            className="autoskel-card"
+            data-skeleton-role="card"
+            style={{
+              left: rect.x,
+              top: rect.y,
+              width: rect.width,
+              height: rect.height,
+              borderRadius: rect.borderRadius,
+              ...surfaceStyle(rect, rect.isFrame),
+              zIndex: rect.zIndex,
+            }}
+          >
+            {rect.sections?.map((section, index) => (
+              <div
+                key={index}
+                className="autoskel-card-section"
+                style={{
+                  // Absolute children start inside the card's border.
+                  left: section.x - borderLeft,
+                  top: section.y - borderTop,
+                  width: section.width,
+                  height: section.height,
+                  ...surfaceStyle(section),
+                }}
+              />
+            ))}
+          </div>
         );
       })}
+      <div className={isPulse ? 'autoskel-bones autoskel-pulse' : 'autoskel-bones'}>
+        {bones.map((rect) => {
+          const boneStyle: CSSProperties = {
+            left: rect.x,
+            top: rect.y,
+            width: rect.width,
+            height: rect.height,
+            borderRadius: rect.borderRadius,
+            zIndex: rect.zIndex,
+            ...(rect.backgroundColor && { backgroundColor: rect.backgroundColor }),
+            ...(rect.highlightColor && { '--autoskel-highlight': rect.highlightColor }),
+          };
+
+          if (Bone) {
+            return (
+              <Bone
+                key={rect.id}
+                data-skeleton-role={rect.role}
+                style={{ position: 'absolute', boxSizing: 'border-box', ...boneStyle }}
+              />
+            );
+          }
+
+          return (
+            <div
+              key={rect.id}
+              className="autoskel-bone"
+              data-skeleton-role={rect.role}
+              style={boneStyle}
+            />
+          );
+        })}
+        {sweeps.map(({ highlightColor, clipPath }) => (
+          <div
+            key={highlightColor ?? ''}
+            className="autoskel-shimmer"
+            style={
+              {
+                clipPath,
+                ...(highlightColor && { '--autoskel-highlight': highlightColor }),
+              } as CSSProperties
+            }
+          />
+        ))}
+      </div>
     </div>
   );
 });
@@ -357,13 +375,6 @@ export function AutoSkeleton(props: AutoSkeletonProps) {
     [themeVars, style],
   );
 
-  const animClass =
-    animation === 'shimmer'
-      ? 'autoskel-shimmer'
-      : animation === 'pulse'
-        ? 'autoskel-pulse'
-        : '';
-
   const rootClassName = className ? `autoskel-root ${className}` : 'autoskel-root';
 
   return (
@@ -397,7 +408,7 @@ export function AutoSkeleton(props: AutoSkeletonProps) {
             waiting={waiting}
             fadeDuration={fading ? fadeDuration : null}
             rects={rects}
-            animClass={animClass}
+            animation={animation}
             boneComponent={boneComponent}
             themedBackground={themedBackground}
             themedBorder={themedBorder}

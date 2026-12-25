@@ -16,6 +16,7 @@ export interface RNLayoutEvent {
 }
 
 export interface RNAnimatedValue {
+  setValue?: (value: number) => void;
   interpolate?: (config: {
     inputRange: number[];
     outputRange: Array<number | string>;

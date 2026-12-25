@@ -41,6 +41,12 @@ export const DEFAULT_NATIVE_RUNTIME: NativeRuntimeValue = {
 export const NativeRuntimeContext =
   createContext<NativeRuntimeValue>(DEFAULT_NATIVE_RUNTIME);
 
+/**
+ * `isMeasuring` on its own. Every `Skel` component reads it, also when nothing is loading, and an
+ * inline `renderShimmer` would otherwise render all of them again with each `<AutoSkeleton>`.
+ */
+const MeasuringContext = createContext(false);
+
 export interface NativeRuntimeProviderProps {
   value: NativeRuntimeValue;
   children: ReactNode;
@@ -49,9 +55,15 @@ export interface NativeRuntimeProviderProps {
 export function NativeRuntimeProvider({ value, children }: NativeRuntimeProviderProps) {
   return (
     <NativeRuntimeContext.Provider value={value}>
-      {children}
+      <MeasuringContext.Provider value={value.isMeasuring ?? false}>
+        {children}
+      </MeasuringContext.Provider>
     </NativeRuntimeContext.Provider>
   );
+}
+
+export function useIsMeasuring(): boolean {
+  return useContext(MeasuringContext);
 }
 
 export function useNativeRuntime(): NativeRuntimeValue {

@@ -10,7 +10,7 @@ import {
   type MeasuredControlProps,
 } from './measured.js';
 import { createResolvedBones, hasCardStyle } from './resolved.js';
-import { useNativeRuntime } from './runtimeContext.js';
+import { useIsMeasuring } from './runtimeContext.js';
 import { Surface } from './surface.js';
 import type { RegisteredComponents, WithSkeletonRole } from './transform.js';
 import {
@@ -61,7 +61,7 @@ function splitProps({
 
 function useIsBone(skeletonRole: string | undefined): boolean {
   const loading = useSkeletonLoading();
-  const { isMeasuring } = useNativeRuntime();
+  const isMeasuring = useIsMeasuring();
   return loading && !isMeasuring && skeletonRole !== 'keep';
 }
 
