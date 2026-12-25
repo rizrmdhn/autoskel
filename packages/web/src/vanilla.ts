@@ -1,6 +1,5 @@
 import {
   areSkeletonRectsEqual,
-  SHADCN_THEME,
   watchForEmptySkeleton,
   type SkeletonAnimation,
   type SkeletonColorScheme,
@@ -8,16 +7,11 @@ import {
   type SkeletonSurface,
   type SkeletonTheme,
 } from '@rizrmdhn/autoskel-core/utils';
-import {
-  changesCover,
-  createContentCover,
-  createKeptObserver,
-  isInsideKept,
-  isRelevantMutation,
-} from './cover.js';
+import { createContentCover } from './cover.js';
+import { observeContent } from './observe.js';
 import { scanDomForSkeleton } from './scanner.js';
 import { ensureSkeletonStyles } from './styles.js';
-import { resolveWebTheme } from './theme.js';
+import { readCustomColors, resolveWebTheme } from './theme.js';
 
 export { DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME, SHADCN_THEME } from '@rizrmdhn/autoskel-core/utils';
 export type {
@@ -158,12 +152,7 @@ function mountSkeleton(
   const { animation = 'shimmer', colorScheme = 'light', theme, defaultLines = 1, onScan } = options;
 
   const resolvedTheme = resolveWebTheme(colorScheme, theme);
-  // SHADCN_THEME only names the defaults, so a tinted shadcn card still keeps its color.
-  const isCustom = (key: 'baseColor' | 'cardBackgroundColor' | 'cardBorderColor') =>
-    theme?.[key] !== undefined && theme[key] !== SHADCN_THEME[key];
-  const keepBoneColor = isCustom('baseColor');
-  const themedBackground = isCustom('cardBackgroundColor');
-  const themedBorder = isCustom('cardBorderColor');
+  const { keepBoneColor, themedBackground, themedBorder } = readCustomColors(theme);
   const boneClass = animation === 'none' ? 'autoskel-bone' : `autoskel-bone autoskel-${animation}`;
 
   ensureSkeletonStyles();
@@ -233,84 +222,29 @@ function mountSkeleton(
     element: host,
   });
 
-  let frame: number | null = null;
-  const scheduleScan = () => {
-    frame ??= window.requestAnimationFrame(() => {
-      frame = null;
-      scan();
-    });
-  };
-
-  const isOwnChange = ({ target, addedNodes, removedNodes }: MutationRecord) =>
-    overlay.contains(target) ||
-    (addedNodes.length + removedNodes.length > 0 &&
-      [...addedNodes, ...removedNodes].every((node) => node === overlay));
-
-  const resizeObserver =
-    typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleScan);
-  resizeObserver?.observe(host);
-  const observeKept = createKeptObserver(host, resizeObserver);
-  observeKept();
-
-  const contentObserver = new MutationObserver((records) => {
-    // Vue and others replace the whole `class` when one of their own classes changes.
-    if (!hostClasses.every((name) => host.classList.contains(name))) {
-      host.classList.add(...hostClasses);
-    }
-    const isAttached = overlay.parentNode === host;
-    const relevant = records.filter(
-      (record) =>
-        !isOwnChange(record) && (cover.open.size === 0 || isRelevantMutation(record, host)),
-    );
-    if (relevant.length === 0 && isAttached) return;
-    if (!isAttached || relevant.some(changesCover)) {
-      coverContent();
-      observeKept();
-    }
-    scheduleScan();
+  const observer = observeContent({
+    content: host,
+    cover,
+    coverContent,
+    scan,
+    isOwnChange: ({ target, addedNodes, removedNodes }) =>
+      overlay.contains(target) ||
+      (addedNodes.length + removedNodes.length > 0 &&
+        [...addedNodes, ...removedNodes].every((node) => node === overlay)),
+    onMutation() {
+      // Vue and others replace the whole `class` when one of their own classes changes.
+      if (!hostClasses.every((name) => host.classList.contains(name))) {
+        host.classList.add(...hostClasses);
+      }
+      return overlay.parentNode !== host;
+    },
   });
-  contentObserver.observe(host, {
-    childList: true,
-    subtree: true,
-    characterData: true,
-    attributes: true,
-    attributeFilter: ['class', 'style', 'data-skeleton', 'data-skeleton-lines'],
-  });
-
-  // Cards keep their computed colors, so read them again when the page theme changes.
-  const pageObserver = new MutationObserver(scheduleScan);
-  for (const target of [document.documentElement, document.body]) {
-    pageObserver.observe(target, {
-      attributes: true,
-      attributeFilter: ['class', 'data-theme', 'style'],
-    });
-  }
-  const darkQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
-  darkQuery?.addEventListener?.('change', scheduleScan);
-
-  document.fonts?.ready.then(() => {
-    if (overlay.isConnected) scheduleScan();
-  });
-  const onContentEvent = (event: Event) => {
-    if (cover.open.size > 0 && isInsideKept(event.target as Node, host, false)) return;
-    scheduleScan();
-  };
-  host.addEventListener('transitionend', onContentEvent);
-  host.addEventListener('scroll', scheduleScan);
-  host.addEventListener('load', onContentEvent, true);
-  window.addEventListener('resize', scheduleScan);
+  host.addEventListener('scroll', observer.scheduleScan);
 
   const teardown = (fadeMs: number) => {
     stopWatching();
-    if (frame !== null) window.cancelAnimationFrame(frame);
-    contentObserver.disconnect();
-    pageObserver.disconnect();
-    resizeObserver?.disconnect();
-    darkQuery?.removeEventListener?.('change', scheduleScan);
-    host.removeEventListener('transitionend', onContentEvent);
-    host.removeEventListener('scroll', scheduleScan);
-    host.removeEventListener('load', onContentEvent, true);
-    window.removeEventListener('resize', scheduleScan);
+    observer.disconnect();
+    host.removeEventListener('scroll', observer.scheduleScan);
 
     cover.clear();
     host.classList.remove('autoskel-host');

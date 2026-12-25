@@ -6,6 +6,7 @@ import {
   SkeletonProvider,
   useSkeletonLoading,
   useSkeletonTiming,
+  useStableTheme,
   watchForEmptySkeleton,
   type SkeletonAnimation,
   type SkeletonColorScheme,
@@ -120,7 +121,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
       fadeDuration: requestedFadeDuration = 0,
       animation: requestedAnimation = 'pulse',
       colorScheme: requestedColorScheme = 'light',
-      theme: themeOverrides,
+      theme,
       defaultLines = 1,
       styleAdapter,
       resolveClassName,
@@ -155,31 +156,11 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
     const autoColorScheme = isDarkMode ? 'dark' : 'light';
     const colorScheme = requestedColorScheme === 'auto' ? autoColorScheme : requestedColorScheme;
     const animation = reduceMotion ? 'none' : requestedAnimation;
-    const baseColor = themeOverrides?.baseColor;
-    const highlightColor = themeOverrides?.highlightColor;
-    const cardBackgroundColor = themeOverrides?.cardBackgroundColor;
-    const cardBorderColor = themeOverrides?.cardBorderColor;
-    const borderRadius = themeOverrides?.borderRadius;
-    const animationDurationMs = themeOverrides?.animationDurationMs;
-
-    const resolvedTheme = useMemo(() => {
-      const overrides: Partial<SkeletonTheme> = {};
-      if (baseColor !== undefined) overrides.baseColor = baseColor;
-      if (highlightColor !== undefined) overrides.highlightColor = highlightColor;
-      if (cardBackgroundColor !== undefined) overrides.cardBackgroundColor = cardBackgroundColor;
-      if (cardBorderColor !== undefined) overrides.cardBorderColor = cardBorderColor;
-      if (borderRadius !== undefined) overrides.borderRadius = borderRadius;
-      if (animationDurationMs !== undefined) overrides.animationDurationMs = animationDurationMs;
-      return resolveTheme(colorScheme, overrides);
-    }, [
-      colorScheme,
-      baseColor,
-      highlightColor,
-      cardBackgroundColor,
-      cardBorderColor,
-      borderRadius,
-      animationDurationMs,
-    ]);
+    const themeOverrides = useStableTheme(theme);
+    const resolvedTheme = useMemo(
+      () => resolveTheme(colorScheme, themeOverrides),
+      [colorScheme, themeOverrides],
+    );
 
     const config = useMemo<SkeletonConfig>(
       () => ({
