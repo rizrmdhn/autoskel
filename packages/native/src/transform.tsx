@@ -14,6 +14,7 @@ import type { SkeletonBoneProps } from './bone.js';
 import { containsKept, KeptContent } from './kept.js';
 import { createMeasuredComponents, type MeasuredComponents } from './measured.js';
 import { createResolvedBones, hasCardStyle } from './resolved.js';
+import { Surface } from './surface.js';
 import {
   getComponentLabel,
   resolveControlStyle,
@@ -78,26 +79,26 @@ export function createTreeTransformer(
     resolveClassName?: (className?: string) => RNStyle;
     children: ReactNode;
   }) {
-    const renderContainer = (drawnAsCard: boolean) =>
-      cloneElement(
-        element,
-        {
-          ...UNLABELLED_PROPS,
-          pointerEvents,
-          ...(drawnAsCard && { 'data-skeleton-role': 'card' }),
-        },
-        children,
-      );
-    if (isCard) return renderContainer(true);
-
-    const { className, style } = element.props;
+    const { className, style, colors } = element.props;
     return (
       <ResolvedStyle
         className={typeof className === 'string' ? className : undefined}
         style={style as RNStyleProp}
         resolveClassName={resolveClassName}
       >
-        {(resolved) => renderContainer(hasCardStyle(resolved))}
+        {(resolved) => (
+          <Surface style={resolved} gradient={colors}>
+            {cloneElement(
+              element,
+              {
+                ...UNLABELLED_PROPS,
+                pointerEvents,
+                ...((isCard || hasCardStyle(resolved)) && { 'data-skeleton-role': 'card' }),
+              },
+              children,
+            )}
+          </Surface>
+        )}
       </ResolvedStyle>
     );
   }

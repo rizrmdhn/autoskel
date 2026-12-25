@@ -44,6 +44,7 @@ const EXPECTED_COMPILED_FUNCTIONS: Record<string, string[]> = {
   ],
   'packages/native/src/pulse.ts': ['usePulse'],
   'packages/native/src/shimmer.tsx': ['useSweep', 'Highlight', 'useBoneWidth'],
+  'packages/native/src/surface.tsx': ['Surface', 'useBoneTheme'],
   'packages/native/src/resolved.tsx': [
     'ResolvedStyle',
     'ResolvedBone',

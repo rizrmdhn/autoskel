@@ -132,6 +132,14 @@ See both running in the <PlaygroundLink tab="native">playground</PlaygroundLink>
 - **React Native 0.76 or newer with the New Architecture is required.** Otherwise `shimmer` fades like `pulse`.
 - **With [`createNativeAutoSkeleton`](/docs/guides/jest)**, also pass `Platform` from `react-native`, or it fades.
 
+### Colored cards
+
+On a card with a colored background, bones are drawn in translucent white, or translucent dark on a light color. Set `baseColor` in `theme` to use your own color everywhere.
+
+- **The background is read from** `backgroundColor`, or from `colors` of a gradient component added with [`withSkeleton(LinearGradient, 'card')`](#components-from-other-packages).
+- **Only cards inside `<AutoSkeleton>` count.** It does not see the background of components around it.
+- **Hex and `rgb()` colors always work.** Named colors, such as `'navy'`, are not read.
+
 ### Fade out
 
 `fadeDuration` fades the bones out over the content, instead of removing them at once:

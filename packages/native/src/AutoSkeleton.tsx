@@ -198,6 +198,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
     const sharedProgress = isShimmer ? progress : undefined;
 
     const StyleResolver = styleAdapter?.StyleResolver;
+    const keepBoneColor = themeOverrides.baseColor !== undefined;
     const runtimeValue = useMemo<NativeRuntimeValue>(
       () => ({
         StyleResolver,
@@ -206,6 +207,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
         boneComponent,
         sharedOpacity,
         sharedProgress,
+        keepBoneColor,
         waiting,
         fadingBones: canFade ? fadingBones : undefined,
         onDraw,
@@ -217,6 +219,7 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
         boneComponent,
         sharedOpacity,
         sharedProgress,
+        keepBoneColor,
         waiting,
         canFade,
         fadingBones,

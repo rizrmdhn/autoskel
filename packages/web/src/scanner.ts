@@ -1,16 +1,20 @@
 import {
+  blend,
   hasCardChrome,
+  isColoredSurface,
   isTransparentColor,
+  looksAlike,
   mergeInlineTextRects,
+  parseColor,
   parseSkeletonRole,
   synthesizeTextLines,
+  type ParsedColor,
   type RawTextRect,
   type SkeletonBoneRole,
   type SkeletonRect,
   type SkeletonSurface,
 } from '@rizrmdhn/autoskel-core/utils';
 import { findOpenElements, KEEP_SELECTOR } from './cover.js';
-import { blend, isColoredSurface, looksAlike, parseColor, type ParsedColor } from './color.js';
 import {
   isVisuallyHidden,
   parseBorderRadius,

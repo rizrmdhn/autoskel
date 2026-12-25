@@ -1,8 +1,15 @@
 /** Lightness, green-red axis, blue-yellow axis (OKLab) and alpha. */
 export type ParsedColor = readonly [l: number, a: number, b: number, alpha: number];
 
-/** Reads the formats browsers use for computed colors. Unknown formats give `null`. */
+/** Reads hex, and the formats browsers use for computed colors. Unknown formats give `null`. */
 export function parseColor(color: string | null | undefined): ParsedColor | null {
+  const hex = /^\s*#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})\s*$/i.exec(color ?? '')?.[1];
+  if (hex) {
+    const digits = hex.length < 6 ? hex.replace(/./g, '$&$&') : hex;
+    const channel = (at: number) => parseInt(digits.slice(at, at + 2), 16) / 255;
+    return [...srgbToOklab(channel(0), channel(2), channel(4)), digits.length > 6 ? channel(6) : 1];
+  }
+
   const match = color?.trim().toLowerCase().match(/^(rgba?|oklab|oklch|lab|lch|color)\((.*)\)$/);
   if (!match) return null;
 

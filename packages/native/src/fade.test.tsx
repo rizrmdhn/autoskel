@@ -10,12 +10,13 @@ import { mockRN, type Props } from '../test/mock-rn.js';
 
 const loop = { start: vi.fn(), stop: vi.fn() };
 const box = (className: string) => ({ children, style, ref }: Props) => {
-  const { left, top, width, height, overflow } = (style ?? {}) as Record<string, never>;
+  const { left, top, width, height, overflow, backgroundColor } = (style ?? {}) as Record<string, never>;
   return (
     <div
       ref={ref as never}
       className={className}
       style={{ overflowX: className === 'bone' ? 'visible' : (overflow ?? 'visible') }}
+      data-color={backgroundColor}
       data-at={className === 'bone' && left !== undefined ? [left, top, width, height].join() : undefined}
     >
       {children as ReactNode}
@@ -70,6 +71,17 @@ it('fades copies of the bones over the content', () => {
   expect(copies()).toHaveLength(1);
   advance(1);
   expect(copies()).toEqual([]);
+});
+
+it('keeps the bone color of a colored card', () => {
+  mockLayout();
+  const card = <Skel.View style={{ backgroundColor: '#2563eb' }}><Skel.Image /></Skel.View>;
+  const { rerender } = render(ui(true, {}, card));
+  const colorOf = (selector: string) => document.querySelector(selector)?.getAttribute('data-color');
+  const color = colorOf('.bone');
+  expect(color).toContain('rgba');
+  rerender(ui(false, {}, card));
+  expect(colorOf('[data-at]')).toBe(color);
 });
 
 it('still fades after switching to shimmer while loading', () => {

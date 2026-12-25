@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, type ReactNode, type Ref } from 'react';
+import { useContext, useEffect, useMemo, useRef, type ReactNode, type Ref } from 'react';
 import { useSkeleton, type SkeletonBoneRole, type SkeletonTheme } from '@rizrmdhn/autoskel-core';
 import type { MeasurableNode } from './fade.js';
 import { IdleContent } from './kept.js';
@@ -8,6 +8,7 @@ import { createPulseHook } from './pulse.js';
 import { createReduceMotionHook } from './reduceMotion.js';
 import { useNativeRuntime } from './runtimeContext.js';
 import { createShimmer } from './shimmer.js';
+import { SurfaceContext, useBoneTheme } from './surface.js';
 import type {
   RNAnimatedValue,
   RNLayoutEvent,
@@ -130,7 +131,9 @@ export function createSkeletonBone(rn: RNPrimitives) {
     style,
     renderShimmer,
   }: SkeletonBoneProps) {
-    const { loading, animation: requestedAnimation, theme } = useSkeleton();
+    const { loading, animation: requestedAnimation } = useSkeleton();
+    const theme = useBoneTheme();
+    const surfaceColor = useContext(SurfaceContext);
     const reduceMotion = useReduceMotion();
     const animation = reduceMotion ? 'none' : requestedAnimation;
     const runtime = useNativeRuntime();
@@ -155,13 +158,23 @@ export function createSkeletonBone(rn: RNPrimitives) {
         role,
         borderRadius: resolvedRadius,
         renderShimmer: effectiveRenderShimmer,
+        surfaceColor,
         isMarker: effectiveRenderShimmer !== undefined,
       });
       return () => {
         fadingBones.delete(node);
       };
       // With `isShimmer`, because switching to or from it mounts another node.
-    }, [fadingBones, loading, isWaiting, isShimmer, role, resolvedRadius, effectiveRenderShimmer]);
+    }, [
+      fadingBones,
+      loading,
+      isWaiting,
+      isShimmer,
+      role,
+      resolvedRadius,
+      effectiveRenderShimmer,
+      surfaceColor,
+    ]);
 
     const surface = {
       nodeRef,
