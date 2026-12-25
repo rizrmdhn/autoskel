@@ -65,7 +65,33 @@ try {
 }
 ```
 
-React is not needed. Import from `/vanilla` only, because the main entry fails without it. See [createSkeleton](https://autoskel.rizrmdhn.com/docs/api/create-skeleton/).
+React is not needed. Do not import from the main entry, because that fails without it. See [createSkeleton](https://autoskel.rizrmdhn.com/docs/api/create-skeleton/).
+
+## Vue and Svelte
+
+```vue
+<script setup>
+import { vSkeleton } from '@rizrmdhn/autoskel-web/vue';
+</script>
+
+<template>
+  <div v-skeleton="{ loading: isPending }">
+    <ProfileCard :user="user ?? sampleUser" />
+  </div>
+</template>
+```
+
+```svelte
+<script>
+  import { skeleton } from '@rizrmdhn/autoskel-web/svelte';
+</script>
+
+<div {@attach skeleton({ loading: isPending })}>
+  <ProfileCard user={user ?? sampleUser} />
+</div>
+```
+
+Svelte 5.29 or newer is required. See [Vue and Svelte](https://autoskel.rizrmdhn.com/docs/guides/vue-and-svelte/).
 
 ## Documentation
 

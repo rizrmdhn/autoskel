@@ -231,6 +231,10 @@ describe('createSkeleton', () => {
     const skeleton = createSkeleton(host);
     skeleton.start();
     expect(host.hasAttribute('data-autoskel-cloak')).toBe(false);
+    // Svelte sets it again when the page starts loading while `minDuration` still runs.
+    host.setAttribute('data-autoskel-cloak', '');
+    skeleton.start();
+    expect(host.hasAttribute('data-autoskel-cloak')).toBe(false);
     skeleton.stop();
 
     host.setAttribute('data-autoskel-cloak', '');
@@ -247,6 +251,8 @@ describe('createSkeleton', () => {
   it('does not import React', () => {
     const packages = path.resolve(import.meta.dirname, '../..');
     const seen = new Set<string>();
+    /** The only other import allowed, and only for its types. */
+    let frameworkType = '';
     const visit = (file: string) => {
       if (seen.has(file)) return;
       seen.add(file);
@@ -255,6 +261,7 @@ describe('createSkeleton', () => {
         if (from.startsWith('.')) {
           visit(path.join(path.dirname(file), from.replace(/\.js$/, '.ts')));
         } else {
+          if (from === frameworkType) continue;
           expect(from).toBe('@rizrmdhn/autoskel-core/utils');
           visit(path.join(packages, 'core/src/utils.ts'));
         }
@@ -273,5 +280,10 @@ describe('createSkeleton', () => {
       'utils.ts',
       'vanilla.ts',
     ]);
+    for (const [entry, types] of [['vue', 'vue'], ['svelte', 'svelte/attachments']] as const) {
+      frameworkType = types;
+      visit(path.join(packages, `web/src/${entry}.ts`));
+    }
+    expect(seen.size).toBe(13);
   });
 });

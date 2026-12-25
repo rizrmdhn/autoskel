@@ -78,6 +78,7 @@ Workspace layout in this monorepo:
 7. Without React (`@rizrmdhn/autoskel-web/vanilla`):
    - `createSkeleton(element)` shares the scanner and CSS, but has its own small renderer. It never moves the page's nodes: it hides the element's children, appends one overlay, and undoes both on `stop()`.
    - It only imports `@rizrmdhn/autoskel-core/utils`, the part of core without React. A test walks its imports to keep it that way.
+   - The Vue directive (`./vue`) and Svelte attachment (`./svelte`) are thin layers on top. `binding.ts` keeps one skeleton per element between updates, and only starts a new one when an option changed.
 
 ---
 

@@ -1,0 +1,100 @@
+---
+title: Vue and Svelte
+description: Use autoskel in Vue with a directive, and in Svelte with an attachment.
+---
+
+Install the web package. React is not needed:
+
+```package-install
+@rizrmdhn/autoskel-web
+```
+
+As in React, you render your real component with sample data while loading, and autoskel draws a bone over each part.
+
+## Vue
+
+Import `vSkeleton` and use it as `v-skeleton` on an element around the content:
+
+```vue
+<script setup>
+import { vSkeleton } from '@rizrmdhn/autoskel-web/vue';
+import ProfileCard from './ProfileCard.vue';
+
+const { data: user, isPending } = useUser();
+const sampleUser = { name: 'Full name', bio: 'A short bio about this person.' };
+</script>
+
+<template>
+  <div v-skeleton="{ loading: isPending }">
+    <ProfileCard :user="user ?? sampleUser" />
+  </div>
+</template>
+```
+
+Without options, `v-skeleton="isPending"` does the same.
+
+To use it in every component without importing it, register it once:
+
+```js title="main.js"
+import { vSkeleton } from '@rizrmdhn/autoskel-web/vue';
+
+createApp(App).directive('skeleton', vSkeleton).mount('#app');
+```
+
+## Svelte
+
+Svelte 5.29 or newer is required, because `skeleton` is an [attachment](https://svelte.dev/docs/svelte/@attach):
+
+```svelte
+<script>
+  import { skeleton } from '@rizrmdhn/autoskel-web/svelte';
+  import ProfileCard from './ProfileCard.svelte';
+
+  let { user, isPending } = $props();
+  const sampleUser = { name: 'Full name', bio: 'A short bio about this person.' };
+</script>
+
+<div {@attach skeleton({ loading: isPending })}>
+  <ProfileCard user={user ?? sampleUser} />
+</div>
+```
+
+## Options
+
+Next to `loading`, both take the [options of `createSkeleton`](/docs/api/create-skeleton#options), such as `delay`, `minDuration`, `fadeDuration` and `colorScheme`:
+
+```vue
+<div v-skeleton="{ loading: isPending, colorScheme: 'auto', fadeDuration: 200 }">
+```
+
+The [data attributes](/docs/api/attributes) work too, for example `data-skeleton="keep"` for a heading that stays visible.
+
+## Lists
+
+There is no `SkeletonRepeat`. Loop over sample items while loading:
+
+```vue
+<ul v-skeleton="{ loading: isPending }">
+  <ProductRow v-for="product in products ?? sampleProducts" :key="product.id" :product="product" />
+</ul>
+```
+
+## Server rendering
+
+The skeleton is drawn once the page is hydrated. To keep the sample content hidden until then, add this rule to your CSS:
+
+```css
+[data-autoskel-cloak] { visibility: hidden; }
+```
+
+- **Vue and Nuxt**: the directive adds the attribute on the server by itself. In Nuxt, register the directive in a plugin that also runs on the server.
+- **SvelteKit**: attachments do not run on the server, so add the attribute yourself:
+
+  ```svelte
+  <div data-autoskel-cloak={isPending ? '' : undefined} {@attach skeleton({ loading: isPending })}>
+  ```
+
+## Good to know
+
+- **Use a plain element** such as a `div`, not your own component. While loading, the skeleton is added as its last child, so avoid an element whose CSS styles `:last-child`.
+- **Update the data and `loading` together**, so the skeleton never shows the sample content when it ends.

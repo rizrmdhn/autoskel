@@ -11,6 +11,7 @@ Cross-platform auto-skeleton generator that reads layout and responsive breakpoi
 - **Playground**: [try every option](https://autoskel.rizrmdhn.com/playground/)
 - **React Web (`@rizrmdhn/autoskel-web`)**: supports **Tailwind CSS**, **Vanilla CSS**, CSS Modules, inline styles, and **shadcn/ui** (`data-slot`, `SHADCN_THEME`, `oklch()`), plus **SSR / Next.js App Router** (`'use client'` on component modules, `@rizrmdhn/autoskel-web/styles` for zero-FOUC server styling) and **React Compiler** compatibility.
 - **Vanilla JS (`@rizrmdhn/autoskel-web/vanilla`)**: `createSkeleton(element)` with `start()` and `stop()`, for plain HTML and server-rendered pages. React is not needed.
+- **Vue and Svelte (`@rizrmdhn/autoskel-web/vue`, `/svelte`)**: a `v-skeleton` directive and a `skeleton` attachment.
 - **React Native (`@rizrmdhn/autoskel-native`)**: supports **Uniwind** (`className` forwarded to Yoga + hook-safe `styleAdapter` wrapping `useResolveClassNames`) as well as manual **`StyleSheet.create` / inline styles**, with a single shared `Animated.Value` driver across all bones.
 - **Core (`@rizrmdhn/autoskel-core`)**: card chrome detection, block-scoped inline text rect merging, rect equality diffing (`areSkeletonRectsEqual`), empty-text line synthesis, light/dark/shadcn theme presets, split `SkeletonLoadingContext` / `SkeletonContext`, `SkeletonRepeat` (repeats a `template` while loading), and `SkeletonPlaceholder`.
 
@@ -84,6 +85,8 @@ skeleton.stop();
 ```
 
 See [Vanilla JS](https://autoskel.rizrmdhn.com/docs/api/create-skeleton/) for the options.
+
+In Vue and Svelte, use `v-skeleton` or `{@attach skeleton()}` instead. See [Vue and Svelte](https://autoskel.rizrmdhn.com/docs/guides/vue-and-svelte/).
 
 ### React Native (Uniwind & Manual StyleSheet)
 
