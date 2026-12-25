@@ -242,6 +242,21 @@ describe('createSkeleton', () => {
     expect(host.hasAttribute('data-autoskel-cloak')).toBe(false);
   });
 
+  it('ignores theme fields that are undefined', () => {
+    const host = mount();
+    const theme = { baseColor: undefined, animationDurationMs: undefined };
+    for (const colorScheme of ['light', 'auto'] as const) {
+      const read = (options: object) => {
+        const skeleton = createSkeleton(host, { colorScheme, ...options });
+        skeleton.start();
+        const css = host.querySelector<HTMLElement>('.autoskel-overlay')!.style.cssText;
+        skeleton.stop();
+        return css;
+      };
+      expect(read({ theme })).toBe(read({}));
+    }
+  });
+
   it('explains a missing element', () => {
     expect(() => createSkeleton(document.querySelector('#missing'))).toThrow(
       'the element was not found',
@@ -272,6 +287,7 @@ describe('createSkeleton', () => {
       'classify.ts',
       'color.ts',
       'cover.ts',
+      'defaults.ts',
       'dev.ts',
       'scanner.ts',
       'styles.ts',
@@ -284,6 +300,6 @@ describe('createSkeleton', () => {
       frameworkType = types;
       visit(path.join(packages, `web/src/${entry}.ts`));
     }
-    expect(seen.size).toBe(13);
+    expect(seen.size).toBe(14);
   });
 });

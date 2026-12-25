@@ -422,6 +422,7 @@ export function AutoSkeleton(props: AutoSkeletonProps) {
     mutationObserver?.observe(contentEl, {
       childList: true,
       subtree: true,
+      characterData: true,
       attributes: true,
       attributeFilter: ['class', 'style', 'data-skeleton', 'data-skeleton-lines'],
     });

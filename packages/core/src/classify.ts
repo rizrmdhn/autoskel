@@ -8,6 +8,7 @@ import type {
   SkeletonSurface,
   SkeletonTheme,
 } from './types.js';
+import { mergeTheme } from './defaults.js';
 
 /** Used when `colorScheme` is `light`, the default. */
 export const DEFAULT_LIGHT_THEME: SkeletonTheme = {
@@ -61,8 +62,7 @@ export function resolveTheme(
   colorScheme: SkeletonColorScheme = 'light',
   overrides?: Partial<SkeletonTheme>,
 ): SkeletonTheme {
-  const base = colorScheme === 'dark' ? DEFAULT_DARK_THEME : DEFAULT_LIGHT_THEME;
-  return overrides ? { ...base, ...overrides } : base;
+  return mergeTheme(colorScheme === 'dark' ? DEFAULT_DARK_THEME : DEFAULT_LIGHT_THEME, overrides);
 }
 
 /** True for a CSS color that is missing or fully transparent. */

@@ -1,6 +1,7 @@
 import {
   DEFAULT_DARK_THEME,
   DEFAULT_LIGHT_THEME,
+  mergeTheme,
   resolveTheme,
   type SkeletonColorScheme,
   type SkeletonTheme,
@@ -30,6 +31,6 @@ export function resolveWebTheme(
   overrides?: Partial<SkeletonTheme>,
 ): SkeletonTheme {
   return colorScheme === 'auto'
-    ? { ...AUTO_THEME, ...overrides }
+    ? mergeTheme(AUTO_THEME, overrides)
     : resolveTheme(colorScheme, overrides);
 }
