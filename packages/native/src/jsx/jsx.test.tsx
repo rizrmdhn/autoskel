@@ -159,7 +159,9 @@ describe('Babel plugin', () => {
 
     it('explains that NativeWind needs its own runtime', () => {
       const nativewind = { jsxImportSource: 'nativewind' };
-      expect(() => compileWithExpo({}, nativewind)).toThrow('already compiled for "nativewind"');
+      expect(() => compileWithExpo({}, nativewind)).toThrow(
+        /already compiled for "nativewind".*#with-nativewind$/,
+      );
       expect(compileWithExpo({}, nativewind, '/** @jsxImportSource react */ ')).toContain('"react/jsx-runtime"');
     });
   });
