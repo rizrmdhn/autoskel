@@ -10,7 +10,8 @@ export interface SkeletonRepeatProps {
   /**
    * A name for this list. The skeleton then repeats the template as often as the list had items
    * the last time, at least once and at most `count` times. Browsers keep the number in
-   * `localStorage`, React Native until the app closes.
+   * `localStorage`. React Native needs `storage` on `<AutoSkeletonDefaults>`, or it only lasts
+   * until the app closes.
    */
   remember?: string;
   /** Placeholder item shown while loading. */

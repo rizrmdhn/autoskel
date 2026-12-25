@@ -1,12 +1,22 @@
 'use client';
 
 import { createContext, useContext, type ReactNode } from 'react';
-import { mergeSkeletonDefaults, useStableDefaults } from '@rizrmdhn/autoskel-core';
+import {
+  mergeSkeletonDefaults,
+  SkeletonStorageContext,
+  useStableDefaults,
+  type SkeletonStorage,
+} from '@rizrmdhn/autoskel-core';
 import type { NativeAutoSkeletonProps } from './AutoSkeleton.js';
 
 type SkeletonDefaults = Omit<NativeAutoSkeletonProps, 'loading' | 'children'>;
 
 export interface AutoSkeletonDefaultsProps extends SkeletonDefaults {
+  /**
+   * Keeps what `<SkeletonRepeat remember>` knows after the app is closed. Pass `AsyncStorage`, or
+   * an object with a synchronous `getItem` and `setItem`, for example around MMKV.
+   */
+  storage?: SkeletonStorage;
   children: ReactNode;
 }
 
@@ -24,10 +34,15 @@ function mergeDefaults<T extends SkeletonDefaults>(defaults: SkeletonDefaults, p
  * Default props for every `<AutoSkeleton>` below it, e.g. for the whole app. Props on an
  * `<AutoSkeleton>` win, and `theme` is merged field by field.
  */
-export function AutoSkeletonDefaults({ children, ...defaults }: AutoSkeletonDefaultsProps) {
+export function AutoSkeletonDefaults({ children, storage, ...defaults }: AutoSkeletonDefaultsProps) {
   const outer = useContext(DefaultsContext);
   const value = useStableDefaults(mergeDefaults(outer, defaults));
-  return <DefaultsContext.Provider value={value}>{children}</DefaultsContext.Provider>;
+  const outerStorage = useContext(SkeletonStorageContext);
+  return (
+    <SkeletonStorageContext.Provider value={storage ?? outerStorage}>
+      <DefaultsContext.Provider value={value}>{children}</DefaultsContext.Provider>
+    </SkeletonStorageContext.Provider>
+  );
 }
 
 export function useWithDefaults(props: NativeAutoSkeletonProps): NativeAutoSkeletonProps {
