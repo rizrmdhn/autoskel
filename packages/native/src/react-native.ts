@@ -21,6 +21,7 @@ export const SkeletonBone = bindings.SkeletonBone;
 export const withSkeleton = bindings.withSkeleton;
 export const transformNativeTree = bindings.transformNativeTree;
 
+export { createNativeWindAdapter, type NativeWindCssHook } from './nativewind.js';
 export {
   createUniwindAdapter,
   extractLayoutClassNames,

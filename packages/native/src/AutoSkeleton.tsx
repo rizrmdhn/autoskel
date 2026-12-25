@@ -56,6 +56,7 @@ export interface NativeAutoSkeletonProps {
   defaultLines?: number;
   /**
    * Hook-safe Uniwind adapter created at module scope via `createUniwindAdapter(useResolveClassNames)`.
+   * For NativeWind 5, use `createNativeWindAdapter(useCssElement)`.
    * Flows automatically through context to both transformed trees and `Skel.*` primitives.
    */
   styleAdapter?: NativeStyleAdapter;

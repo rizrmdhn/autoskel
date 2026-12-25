@@ -21,6 +21,7 @@ export {
   type NativeTransformContext,
   type WithSkeletonRole,
 } from './transform.js';
+export { createNativeWindAdapter, type NativeWindCssHook } from './nativewind.js';
 export {
   createUniwindAdapter,
   extractLayoutClassNames,

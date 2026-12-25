@@ -62,6 +62,7 @@ const EXPECTED_COMPILED_FUNCTIONS: Record<string, string[]> = {
     'NativeRuntimeProvider',
     'useNativeRuntime',
   ],
+  'packages/native/src/nativewind.tsx': ['StyleProbe', 'NativeWindStyleResolver'],
   'packages/native/src/uniwind.tsx': [
     'FallbackStyleResolver',
     'UniwindStyleResolver',
