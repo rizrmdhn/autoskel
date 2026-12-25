@@ -180,6 +180,8 @@ function BalanceCard({ balance }: { balance: string }) {
 
 Components from other packages need `withSkeleton(Component, role)`, called once at the top level of a file: `export const SkelImage = withSkeleton(Image, 'media')`. Roles: `media` for images and videos, `block` for icons and charts, `circle` for avatars, `card` for containers such as `LinearGradient`. With the Babel plugin, import that file in the app's entry file and keep using the plain components.
 
+With NativeWind 4, leave out `styleAdapter`, do not add the Babel plugin, and register `Skel` once in the entry file, or it has no styles: `for (const Component of Object.values(Skel)) cssInterop(Component, { className: 'style' });` with `cssInterop` from `nativewind`.
+
 To avoid repeating `styleAdapter`, set it once on `<AutoSkeletonDefaults styleAdapter={uniwind}>` at the root of the app.
 
 Use the props `skeletonRole` and `skeletonLines` instead of the `data-` attributes. The values are the same.
