@@ -119,13 +119,6 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 60
     steps:
-      # The first start takes minutes, so it happens while the app is built.
-      - name: Start a simulator
-        run: |
-          device=$(xcrun simctl list devices available --json | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
-          echo "DEVICE=$device" >> "$GITHUB_ENV"
-          xcrun simctl boot "$device"
-
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -166,10 +159,12 @@ jobs:
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
 
-      - name: Install the app
+      # Takes minutes, but starting it during the build slows the build down just as much.
+      - name: Start a simulator
         run: |
-          xcrun simctl bootstatus "$DEVICE"
-          xcrun simctl install "$DEVICE" apps/native-demo/ios/build/Build/Products/Release-iphonesimulator/*.app
+          device=$(xcrun simctl list devices available --json | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" apps/native-demo/ios/build/Build/Products/Release-iphonesimulator/*.app
 
       - name: Test the app
         run: maestro test --test-output-dir=maestro-output apps/native-demo/e2e/device.yaml
