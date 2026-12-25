@@ -1,26 +1,16 @@
-import { act, type ReactNode } from 'react';
+import { act } from 'react';
 import { afterEach, expect, it } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import { DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME } from '@rizrmdhn/autoskel-core';
 import { createNativeAutoSkeleton, type RNPrimitives, type RNStyle } from './index.js';
+import { mockRN, type Props } from '../test/mock-rn.js';
 
-type Props = Record<string, unknown>;
-
-const loop = { start() {}, stop() {} };
 let scheme: string | null = 'light';
 const listeners = new Set<() => void>();
-const createRN = (props: Partial<RNPrimitives> = {}): RNPrimitives => ({
-  View: ({ children }: Props) => <div>{children as ReactNode}</div>,
-  Text: ({ children }: Props) => <span>{children as ReactNode}</span>,
-  Image: () => <img alt="" />,
-  StyleSheet: { flatten: (style) => (Array.isArray(style) ? Object.assign({}, ...style) : style) as RNStyle },
+const createRN = (props: Partial<RNPrimitives> = {}) => mockRN({
   Animated: {
     View: ({ style }: Props) => <i data-color={(style as RNStyle).backgroundColor} />,
-    Value: class {},
-    loop: () => loop,
-    sequence: () => loop,
-    timing: () => loop,
-  } as unknown as RNPrimitives['Animated'],
+  },
   ...props,
 });
 const rn = createRN({

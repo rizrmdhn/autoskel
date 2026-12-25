@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { createNativeAutoSkeleton, type RNPrimitives, type RNStyle } from './index.js';
+import { createNativeAutoSkeleton } from './index.js';
 import { containsKept } from './kept.js';
-
-type Props = Record<string, unknown>;
+import { mockRN, type Props } from '../test/mock-rn.js';
 
 const View = ({ children, pointerEvents, testID, ...rest }: Props) => (
   <div
@@ -24,20 +23,11 @@ const Pressable = ({ children, onPress, disabled }: Props) => (
   </button>
 );
 const animation = { start: vi.fn(), stop: vi.fn() };
-const rn: RNPrimitives = {
+const rn = mockRN({
   View,
   Text,
-  Image: () => <img alt="" />,
   Pressable,
-  StyleSheet: { flatten: (style) => (Array.isArray(style) ? Object.assign({}, ...style) : style) as RNStyle },
-  Animated: {
-    View,
-    Value: class {},
-    loop: () => animation,
-    sequence: () => animation,
-    timing: () => animation,
-  } as unknown as RNPrimitives['Animated'],
-};
+}, animation);
 const { AutoSkeleton, Skel } = createNativeAutoSkeleton(rn);
 const isMeasured = (text: string) => screen.getByText(text).dataset.measured === 'true';
 

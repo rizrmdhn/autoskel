@@ -5,11 +5,8 @@ import {
   AutoSkeletonDefaults,
   createNativeAutoSkeleton,
   type NativeAutoSkeletonProps,
-  type RNPrimitives,
-  type RNStyle,
 } from './index.js';
-
-type Props = Record<string, unknown>;
+import { mockRN, type Props } from '../test/mock-rn.js';
 
 const loop = { start: vi.fn(), stop: vi.fn() };
 const box = (className: string) => ({ children, style, ref }: Props) => {
@@ -26,19 +23,14 @@ const box = (className: string) => ({ children, style, ref }: Props) => {
   );
 };
 const View = box('view');
-const rn: RNPrimitives = {
+const rn = mockRN({
   View,
   Text: View,
   Image: () => <b>content</b>,
-  StyleSheet: { flatten: (style) => (Array.isArray(style) ? Object.assign({}, ...style) : style) as RNStyle },
   Animated: {
     View: box('bone'),
-    Value: class {},
-    loop: () => loop,
-    sequence: () => loop,
-    timing: () => loop,
-  } as unknown as RNPrimitives['Animated'],
-};
+  },
+}, loop);
 const { AutoSkeleton, Skel } = createNativeAutoSkeleton(rn);
 
 /** Every bone is 40x40 at (50, 70), the scroll view ends at x = 80, and the rest is at (10, 20). */

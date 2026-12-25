@@ -4,9 +4,9 @@ import { cleanup, fireEvent, render } from '@testing-library/react';
 import {
   createNativeAutoSkeleton,
   createUniwindAdapter,
-  type RNPrimitives,
   type RNStyle,
 } from './index.js';
+import { mockRN } from '../test/mock-rn.js';
 
 const UniwindMockContext = createContext({ dark: false });
 
@@ -86,19 +86,11 @@ function createMockRN() {
     }
   }
 
-  const rn: RNPrimitives = {
+  const rn = mockRN({
     View,
     Text,
     Image,
     Pressable,
-    StyleSheet: {
-      flatten: (style) => {
-        // Like React Native: nothing to flatten gives undefined, not {}.
-        if (!style) return undefined;
-        if (!Array.isArray(style)) return style;
-        return style.reduce<RNStyle>((acc, item) => (item && typeof item === 'object' ? { ...acc, ...item } : acc), {});
-      },
-    },
     Animated: {
       View: AnimatedView,
       Value: MockValue,
@@ -106,7 +98,7 @@ function createMockRN() {
       sequence: () => ({ start: vi.fn(), stop: vi.fn() }),
       timing: timingSpy,
     },
-  };
+  });
 
   return { rn, loopSpy, loopStart, loopStop, timingSpy };
 }

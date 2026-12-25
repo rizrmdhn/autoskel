@@ -4,31 +4,19 @@ import { cleanup, render } from '@testing-library/react';
 import {
   createNativeAutoSkeleton,
   SkeletonPlaceholder,
-  type RNPrimitives,
-  type RNStyle,
 } from './index.js';
+import { mockRN, type Props } from '../test/mock-rn.js';
 
-type Props = Record<string, unknown>;
-
-const loop = { start() {}, stop() {} };
 const Input = vi.fn((_props: Props) => <input />);
 const Touchable = vi.fn(({ children }: Props) => <button>{children as ReactNode}</button>);
-const rn: RNPrimitives = {
-  View: ({ children }: Props) => <div>{children as ReactNode}</div>,
-  Text: ({ children }: Props) => <span>{children as ReactNode}</span>,
-  Image: () => <img alt="" />,
+const rn = mockRN({
   Pressable: ({ children }: Props) => <a>{children as ReactNode}</a>,
   TouchableOpacity: Touchable,
   TextInput: Input,
-  StyleSheet: { flatten: (style) => (Array.isArray(style) ? Object.assign({}, ...style) : style) as RNStyle },
   Animated: {
     View: () => <i />,
-    Value: class {},
-    loop: () => loop,
-    sequence: () => loop,
-    timing: () => loop,
-  } as unknown as RNPrimitives['Animated'],
-};
+  },
+});
 const { AutoSkeleton, Skel } = createNativeAutoSkeleton(rn);
 const show = (children: ReactNode, loading = true) =>
   render(<AutoSkeleton loading={loading}>{children}</AutoSkeleton>).container;

@@ -4,6 +4,7 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sourceAliases } from '../../source-aliases.ts';
 import { llmsText } from './llms.ts';
 import { nativeDemo } from './native-demo.ts';
 import { shadcnRegistry } from './registry.ts';
@@ -23,26 +24,7 @@ export default defineConfig(({ command }) => ({
   resolve: {
     alias: [
       { find: /^@\//, replacement: `${path.resolve(dir, 'src')}/` },
-      {
-        find: '@rizrmdhn/autoskel-core/utils',
-        replacement: path.resolve(dir, '../../packages/core/src/utils.ts'),
-      },
-      {
-        find: '@rizrmdhn/autoskel-core',
-        replacement: path.resolve(dir, '../../packages/core/src/index.ts'),
-      },
-      {
-        find: '@rizrmdhn/autoskel-web/styles',
-        replacement: path.resolve(dir, '../../packages/web/src/styles.ts'),
-      },
-      {
-        find: '@rizrmdhn/autoskel-web/vanilla',
-        replacement: path.resolve(dir, '../../packages/web/src/vanilla.ts'),
-      },
-      {
-        find: '@rizrmdhn/autoskel-web',
-        replacement: path.resolve(dir, '../../packages/web/src/index.ts'),
-      },
+      ...sourceAliases,
     ],
   },
 }));
