@@ -22,6 +22,7 @@ For React Native, see [React Native](/docs/api/react-native).
 | `delay` | `number` | `0` | Milliseconds to wait before drawing bones, so fast loads show none |
 | `minDuration` | `number` | `0` | Milliseconds the skeleton stays once drawn, so it does not flash |
 | `fadeDuration` | `number` | `0` | Milliseconds the skeleton takes to fade out over the content |
+| `remember` | `string` | | A name for the content, to [draw it as it was last time](#remember-the-layout) |
 | `animation` | `'shimmer' \| 'pulse' \| 'none'` | `'shimmer'` | Bone animation |
 | `boneComponent` | `ComponentType<{ style?: CSSProperties }>` | | Draws each bone, e.g. shadcn/ui's `Skeleton`. It has to pass `style` to its element |
 | `colorScheme` | `'light' \| 'dark' \| 'auto'` | `'light'` | Base theme preset. `auto` follows [the page](#dark-mode) |
@@ -44,7 +45,7 @@ import { AutoSkeletonDefaults } from '@rizrmdhn/autoskel-web';
 </AutoSkeletonDefaults>
 ```
 
-It takes every prop above, except `loading`, `className`, `style` and `onScan`.
+It takes every prop above, except `loading`, `remember`, `className`, `style` and `onScan`.
 
 - **Props on an `<AutoSkeleton>` win.** For example, `delay={0}` turns the delay off for that one.
 - **`theme` is merged**, so an `<AutoSkeleton>` can change one color and keep the rest.
@@ -52,6 +53,28 @@ It takes every prop above, except `loading`, `className`, `style` and `onScan`.
 - **[`createSkeleton`](/docs/api/create-skeleton)** does not use it.
 
 In a Server Component, such as a Next.js root layout, `boneComponent` needs a file with `'use client'`.
+
+## Remember the layout
+
+Sample data is a guess, so the page can still jump a little when the real content is longer. Give the content a name to draw it as it was the last time, with the same height:
+
+```tsx
+<AutoSkeleton loading={isPending} remember="profile">
+  <ProfileCard user={user ?? sampleUser} />
+</AutoSkeleton>
+```
+
+- **Keep the sample data.** It is used on the first visit, and when the width or the color scheme is not known yet. Without it, nothing is drawn then.
+- **Use a different name for each place**, such as `` remember={`orders-${status}`} `` for content with a filter.
+- **Do not remember an error message.** If it is shown inside, pass `remember={isError ? undefined : 'profile'}`.
+- **Only sizes and colors are stored**, in `localStorage`, and never any text.
+- **It is measured when the browser is idle**, about half a second after the content was loaded or changed size. More than 500 bones are not stored.
+- **With [kept content](/docs/guides/partial-skeletons)** it does nothing, and the sample data is measured as usual.
+- **On server-rendered pages** the sample data is drawn until JavaScript runs.
+
+In a `loading.tsx` or a `<Suspense>` fallback, use the same name as around the loaded content. For the number of items in a list, there is also [`remember` on `SkeletonRepeat`](/docs/api/empty-data#remember-the-number-of-items).
+
+`remember` is for React on the web. `createSkeleton`, Vue, Svelte and React Native do not have it.
 
 ## Timing
 

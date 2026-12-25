@@ -62,15 +62,18 @@ Workspace layout in this monorepo:
    - **Media**: `img`, `svg`, `video`, `canvas`, `picture`, `role="img"` become `role: 'media'` matching computed `width`, `height`, and `borderRadius`.
    - **Controls & Badges**: `button`, `input`, `textarea`, `select`, button-like links, and pill/badge leaf elements become `role: 'control'`.
    - **Text Lines**: reuses a single `Range` (`range.getClientRects()`) to measure bounding boxes **per rendered text line**, propagates block `groupKey` top-down (no upward ancestor walks), then `mergeInlineTextRects()` merges adjacent inline spans (`<span>Hello <b>World</b></span>`) within the same block group using strict two-phase line banding.
+   - **Web components** (`shadow.ts`): inside an open shadow root the scan follows the flat tree, with slotted content in the place of its `<slot>`. Outside of one it walks the plain DOM, so other pages do not pay for it.
    - **Clipping** (`clip.ts`): bones are cut off at the edges of ancestors with `overflow`, like the content. Elements completely outside of them are skipped with everything inside.
 3. Active observers during loading (`observe.ts`, shared by React and vanilla):
    - `ResizeObserver` tracks element dimensions and re-scans via frame-throttled `requestAnimationFrame` only when width/height actually changes by `>= 0.5px`.
    - After five scans in a row, each one is followed by a rest nine times as long (500ms at most), so content that changes in every frame does not have everything measured in every frame. The last change is always scanned.
    - An element that was removed without ending its skeleton is let go: the listeners on the page stop until it is back.
    - `MutationObserver`, `transitionend` (on `contentEl`), capture-phase `load`, and `document.fonts.ready` (only when `fonts.status !== 'loaded'`) keep overlay positions in sync with style changes, image loads, and webfont swaps.
+   - Open shadow roots found by the scan are observed too, because changes inside of them do not reach an observer outside.
 4. Shimmer Rendering:
    - `.autoskel-shimmer::after` animates `transform: translate3d(-100%, 0, 0)` → `translate3d(100%, 0, 0)` (compositor-only, zero CPU repaint) with `contain: layout style paint` on overlay & bones.
    - Every running animation still costs time in each frame the page itself renders. So there is one for all bones and not one for each: `pulse` fades `.autoskel-bones`, the element around them, and the shimmer is an element over them with a `clip-path` in the shape of all bones (`sweep.ts`). Bones on colored cards have their own highlight color, so each color gets one.
+   - With `forced-colors` the browser replaces every background, so bones switch to a system color.
 5. SSR, Hydration, Next.js App Router & React Compiler:
    - All React component/hook/context modules carry `'use client';` at line 1 so Server Components can import `<AutoSkeleton>`, `<SkeletonRepeat>`, and `<SkeletonPlaceholder>` directly (Next.js still SSRs `'use client'` components!).
    - Pure utility/constant modules (`classify.ts`, `styles.ts`, `types.ts`, `scanner.ts`, and barrel `index.ts`) intentionally omit `'use client'` so Server Components (e.g. `app/layout.tsx`) can import `SKELETON_CSS`, `STYLE_ATTR`, and `SHADCN_THEME` directly.
@@ -79,7 +82,10 @@ Workspace layout in this monorepo:
    - `opacity` and `inert` on a parent cannot be undone by a child. So when something is kept, its ancestors stay visible and the largest parts next to that path are hidden one by one. Without `keep`, the wrapper is hidden as a whole, as described above.
    - A card with kept content is not drawn again. Only its hidden header or footer is, inside a transparent frame that clips it to the card's corners.
    - Cost follows what is kept, not the size of the page: ancestors are visited once, hidden parts are marked at their top element only, the marks are updated only when elements or `data-skeleton` change, and mutations inside kept content are skipped. A `ResizeObserver` on kept elements catches the ones that move other content.
-7. Without React (`@rizrmdhn/autoskel-web/vanilla`):
+7. Remembered layouts (`remember`, `layout.ts`):
+   - The loaded content is scanned once it has settled, in an idle callback, and its bones are kept in `localStorage`. While loading they replace the scan, and the content gets the remembered height and margins.
+   - Bones have absolute positions and computed colors. So a layout is only used in about the same content and window width, and in the same color scheme. Otherwise the sample data is scanned.
+8. Without React (`@rizrmdhn/autoskel-web/vanilla`):
    - `createSkeleton(element)` shares the scanner and CSS, but has its own small renderer. It never moves the page's nodes: it hides the element's children, appends one overlay, and undoes both on `stop()`.
    - It only imports `@rizrmdhn/autoskel-core/utils`, the part of core without React. A test walks its imports to keep it that way.
    - The Vue directive (`./vue`) and Svelte attachment (`./svelte`) are thin layers on top. `binding.ts` keeps one skeleton per element between updates, and only starts a new one when an option changed.
@@ -141,6 +147,5 @@ React Native has no DOM or `getComputedStyle()`, so `@rizrmdhn/autoskel-native` 
 ## 7. Phase 2 Roadmap
 
 1. **Optional Babel Plugin (RN Zero-Config)**: `@rizrmdhn/autoskel-native/babel` marks app files with `@jsxImportSource`, and the runtime in `packages/native/src/jsx` swaps `View`/`Text`/`Image` and controls for `Skel.*` when elements are created. `node_modules` is left alone, because React Native ships JSX itself.
-2. **Dev-Time Layout Snapshot Generator**: record layout and breakpoint blueprints (JSON) in dev mode when data is present, then replay them in production loading states even when initial data is `null`.
-3. **GPU Shimmer Plugin for RN**: official `@rizrmdhn/autoskel-native-reanimated` adapter built on `react-native-reanimated` + `react-native-linear-gradient` for 60/120fps shimmer.
-4. **Auto-Skip & Heuristic Presets**: curated detection presets for popular UI kits (shadcn/ui, Radix, MUI, React Native Paper) and small decorative SVG icons.
+2. **Layout Snapshots**: `remember` on the web `<AutoSkeleton>` records the layout at runtime. Recording it during development, so the first visit has one too, is still open.
+3. **Auto-Skip & Heuristic Presets**: curated detection presets for popular UI kits (shadcn/ui, Radix, MUI, React Native Paper) and small decorative SVG icons.

@@ -37,6 +37,12 @@ A `boneComponent` has its own animation, so handle it there. With Tailwind CSS, 
 className={cn('motion-safe:animate-pulse rounded-md bg-muted', className)}
 ```
 
+## High contrast
+
+In [forced colors](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/forced-colors), such as a contrast theme in Windows, bones use the system color `GrayText` and `shimmer` does not move. `theme` has no effect there.
+
+A `boneComponent` has its own color, which the browser removes, so add a rule for it. With Tailwind CSS, use `forced-colors:bg-[GrayText] forced-colors:forced-color-adjust-none`.
+
 ## React Native
 
 `AutoSkeleton` does the same in React Native:

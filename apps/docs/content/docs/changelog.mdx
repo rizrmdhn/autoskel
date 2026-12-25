@@ -5,6 +5,13 @@ description: What changed in each version of autoskel.
 
 `@rizrmdhn/autoskel-core`, `-web` and `-native` always share one version. Every commit is listed on [GitHub Releases](https://github.com/rizrmdhn/autoskel/releases).
 
+## Unreleased
+
+- **Web:** `<AutoSkeleton>` has a new `remember` prop, to draw what the real content looked like the last time, also without sample data. See [Remember the layout](/docs/api/auto-skeleton#remember-the-layout).
+- **Web:** web components with an open shadow root, such as those of Shoelace and Ionic, now get bones for what is inside of them. See [Web components](/docs/api/attributes#web-components).
+- **Web:** fixed bones that could not be seen in high contrast mode, and sample text that showed there next to kept content. See [High contrast](/docs/guides/accessibility#high-contrast).
+- **React Native:** `AutoSkeletonDefaults` has a new `storage` prop, so `SkeletonRepeat` still remembers the number of items after the app was closed. See [Remember after closing the app](/docs/api/react-native#remember-after-closing-the-app).
+
 ## 0.13.1 [#v0-13-1]
 
 December 25, 2026
