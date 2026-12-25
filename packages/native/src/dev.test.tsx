@@ -43,6 +43,17 @@ it('does not warn when something is drawn or kept', () => {
   expect(warnings(<AutoSkeleton loading><Card /></AutoSkeleton>)).toBe(0);
 });
 
+it('explains that a list has no items', () => {
+  const List = ({ data = [], renderItem }: { data?: string[]; renderItem: (item: string) => ReactNode }) => (
+    <>{data.map(renderItem)}</>
+  );
+  const row = (item: string) => <Skel.Text key={item}>{item}</Skel.Text>;
+  expect(warnings(<rn.View><List data={[]} renderItem={row} /></rn.View>)).toBe(1);
+  expect(warn.mock.calls[0]![0]).toContain('The list has no `data`');
+  expect(warnings(<List renderItem={row} />)).toBe(2);
+  expect(warnings(<List data={['A']} renderItem={row} />)).toBe(2);
+});
+
 it('warns when a fast load ends without bones', () => {
   const { rerender } = render(<AutoSkeleton loading>{null}</AutoSkeleton>);
   vi.advanceTimersByTime(100);

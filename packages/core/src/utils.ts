@@ -29,4 +29,4 @@ export {
 } from './classify.js';
 
 export { mergeTheme } from './defaults.js';
-export { watchForEmptySkeleton, type EmptySkeletonCheck } from './dev.js';
+export { watchSkeleton, type SkeletonWatch } from './dev.js';

@@ -8,13 +8,15 @@ description: Common problems and how to fix them.
 During development, autoskel warns in the console when it finds one of these:
 
 - **Nothing was drawn while loading**, see [below](#nothing-is-drawn).
+- **Still loading after 30 seconds**, see [below](#the-skeleton-never-goes-away).
+- **The server sent a skeleton without its styles**, see [below](#bones-appear-late-on-the-first-page-load).
 - **`SkeletonRepeat` or `SkeletonPlaceholder` is inside `data-skeleton="keep"`** on the web, see [Partial Skeletons](/docs/guides/partial-skeletons#rules). It is not found inside your own components.
 
 Warnings need `NODE_ENV` to be `development`, which Vite, Next.js and Metro set for you. Production builds and tests have none.
 
 ## Nothing is drawn
 
-The content is empty while loading, so there is nothing to measure. Render the real component with [sample data](/docs/quick-start#give-it-sample-data), and use [SkeletonRepeat](/docs/api/empty-data#skeletonrepeat) for lists. Also check that the component does not return `null` or a spinner while loading.
+The content is empty while loading, so there is nothing to measure. Render the real component with [sample data](/docs/quick-start#give-it-sample-data), and use [SkeletonRepeat](/docs/api/empty-data#skeletonrepeat) for lists. A `FlatList` or `FlashList` needs [sample items](/docs/guides/long-lists#flatlist-and-flashlist) in `data`. Also check that the component does not return `null` or a spinner while loading.
 
 ## Bones are too narrow or too short
 
@@ -23,6 +25,10 @@ The sample data is too short. Use text about as long as the real text. For an em
 ## Sample text shows after loading
 
 `loading` became `false` before the data was set. Use a flag that means "no data yet", such as `isPending` in TanStack Query, and update the data and the flag together.
+
+## The page jumps when a list has loaded
+
+The skeleton has more or fewer items than the list. Let `SkeletonRepeat` [remember the number](/docs/api/empty-data#remember-the-number-of-items).
 
 ## The skeleton flashes when data loads fast
 

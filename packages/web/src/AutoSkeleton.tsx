@@ -17,7 +17,7 @@ import {
   SkeletonProvider,
   useSkeletonTiming,
   useStableTheme,
-  watchForEmptySkeleton,
+  watchSkeleton,
   type SkeletonAnimation,
   type SkeletonColorScheme,
   type SkeletonConfig,
@@ -27,7 +27,7 @@ import {
 } from '@rizrmdhn/autoskel-core';
 import { createContentCover, type ContentCover } from './cover.js';
 import { useWithDefaults } from './defaults.js';
-import { warnAboutKeptPlaceholders } from './dev.js';
+import { warnAboutKeptPlaceholders, warnAboutMissingStyles } from './dev.js';
 import { observeContent } from './observe.js';
 import { scanDomForSkeleton } from './scanner.js';
 import { ensureSkeletonStyles } from './styles.js';
@@ -232,6 +232,7 @@ export function AutoSkeleton(props: AutoSkeletonProps) {
   const lastRectsRef = useRef<SkeletonRect[]>(EMPTY_RECTS);
   const onScanRef = useRef(onScan);
   const [rects, setRects] = useState<SkeletonRect[]>(EMPTY_RECTS);
+  useState(warnAboutMissingStyles);
 
   // Keep latest onScan callback without mutating refs during render (React Compiler safe).
   useIsomorphicLayoutEffect(() => {
@@ -310,7 +311,7 @@ export function AutoSkeleton(props: AutoSkeletonProps) {
     };
     coverContent();
     runScan();
-    const stopWatching = watchForEmptySkeleton({
+    const stopWatching = watchSkeleton({
       platform: 'react',
       isEmpty: () => lastRectsRef.current.length === 0 && cover.open.size === 0,
       element: contentEl,

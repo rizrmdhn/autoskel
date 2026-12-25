@@ -7,7 +7,7 @@ import {
   useSkeletonLoading,
   useSkeletonTiming,
   useStableTheme,
-  watchForEmptySkeleton,
+  watchSkeleton,
   type SkeletonAnimation,
   type SkeletonColorScheme,
   type SkeletonConfig,
@@ -16,6 +16,7 @@ import {
 import { createSkeletonBone } from './bone.js';
 import { createDarkModeHook } from './colorScheme.js';
 import { useWithDefaults } from './defaults.js';
+import { findEmptyList } from './dev.js';
 import { createFadeLayer, type FadingBones } from './fade.js';
 import { createMeasuredComponents } from './measured.js';
 import { createSkelBindings } from './primitives.js';
@@ -145,6 +146,10 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
     const waiting = timing.waiting || outerWaiting;
 
     const hasDrawnRef = useRef(false);
+    const childrenRef = useRef(children);
+    useEffect(() => {
+      if (loading) childrenRef.current = children;
+    });
     const onDraw = useCallback(() => {
       hasDrawnRef.current = true;
       onOuterDraw?.();
@@ -152,7 +157,11 @@ export function createNativeAutoSkeleton(rn: RNPrimitives): NativeAutoSkeletonBi
     // Runs after the effects of the bones, so they have reported by now.
     useEffect(() => {
       if (!loading) return;
-      return watchForEmptySkeleton({ platform: 'native', isEmpty: () => !hasDrawnRef.current });
+      return watchSkeleton({
+        platform: 'native',
+        isEmpty: () => !hasDrawnRef.current,
+        findCause: () => findEmptyList(childrenRef.current),
+      });
     }, [loading]);
 
     const isDarkMode = useDarkMode();

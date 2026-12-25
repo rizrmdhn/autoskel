@@ -1,6 +1,6 @@
 import {
   areSkeletonRectsEqual,
-  watchForEmptySkeleton,
+  watchSkeleton,
   type SkeletonAnimation,
   type SkeletonColorScheme,
   type SkeletonRect,
@@ -216,7 +216,7 @@ function mountSkeleton(
     onScan?.(scanned);
   };
   scan();
-  const stopWatching = watchForEmptySkeleton({
+  const stopWatching = watchSkeleton({
     platform: 'vanilla',
     isEmpty: () => rects.length === 0 && cover.open.size === 0,
     element: host,
