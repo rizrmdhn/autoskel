@@ -1,30 +1,22 @@
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
+import type { Props } from '../test/mock-rn.js';
 
-type Props = Record<string, unknown>;
 
-vi.mock('react-native', () => {
-  const loop = { start() {}, stop() {} };
-  return {
+vi.mock('react-native', async () => {
+  const { mockRN } = await import('../test/mock-rn.js');
+  return mockRN({
     AccessibilityInfo: undefined,
     Appearance: undefined,
-    View: ({ children }: Props) => <div>{children as ReactNode}</div>,
-    Text: ({ children }: Props) => <span>{children as ReactNode}</span>,
-    Image: () => <img alt="" />,
     Pressable: undefined,
     ScrollView: undefined,
     TextInput: undefined,
     TouchableOpacity: undefined,
-    StyleSheet: { flatten: (style: unknown): unknown => (Array.isArray(style) ? Object.assign({}, ...style) : style) },
     Animated: {
       View: ({ style }: Props) => <i data-style={JSON.stringify(Object.assign({}, ...[style].flat()))} />,
-      Value: class {},
-      loop: () => loop,
-      sequence: () => loop,
-      timing: () => loop,
     },
-  };
+  });
 });
 
 const { Text } = (await import('react-native')) as unknown as Record<string, React.ComponentType<Props>>;

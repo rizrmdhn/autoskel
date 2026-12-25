@@ -6,32 +6,23 @@ import {
   createNativeAutoSkeleton,
   createUniwindAdapter,
   type NativeAutoSkeletonProps,
-  type RNPrimitives,
-  type RNStyle,
 } from './index.js';
+import { mockRN, type Props } from '../test/mock-rn.js';
 
-type Props = Record<string, unknown>;
-
-const loop = { start() {}, stop() {} };
 const View = ({ children, ...props }: Props) => (
   <div aria-label={props['aria-label'] as string}>{children as ReactNode}</div>
 );
-const rn: RNPrimitives = {
+const rn = mockRN({
   View,
   Text: View,
   Image: () => null,
-  StyleSheet: { flatten: (style) => (Array.isArray(style) ? Object.assign({}, ...style) : style) as RNStyle },
   Animated: {
     View: ({ children, style }: Props) => {
       const { width, backgroundColor } = style as { width?: number; backgroundColor?: string };
       return <div className="bone" data-look={`${width} ${backgroundColor}`}>{children as ReactNode}</div>;
     },
-    Value: class {},
-    loop: () => loop,
-    sequence: () => loop,
-    timing: () => loop,
-  } as unknown as RNPrimitives['Animated'],
-};
+  },
+});
 const { AutoSkeleton, Skel } = createNativeAutoSkeleton(rn);
 const look = () => document.querySelector<HTMLElement>('.bone')?.dataset.look;
 const Avatar = () => <Skel.Image className="avatar" />;

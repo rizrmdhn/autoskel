@@ -14,10 +14,9 @@ export {
   type NativeRuntimeProviderProps,
   type NativeRuntimeValue,
 } from './runtimeContext.js';
+export { createMeasuredComponents, type MeasuredComponents } from './measured.js';
 export {
-  createMeasuredComponents,
   createTreeTransformer,
-  type MeasuredComponents,
   type NativeTransformContext,
   type WithSkeletonRole,
 } from './transform.js';

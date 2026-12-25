@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { createNativeAutoSkeleton, type RNPrimitives, type RNStyle } from './index.js';
-
-type Props = Record<string, unknown>;
+import { createNativeAutoSkeleton } from './index.js';
+import { mockRN, type Props } from '../test/mock-rn.js';
 
 /** Mocks that keep the accessibility props, so queries by role see what a screen reader would. */
 function setup(reduceMotion = false) {
@@ -25,24 +24,18 @@ function setup(reduceMotion = false) {
   const addEventListener = vi.fn((_event: string, handler: typeof change) => {
     change = handler;
   });
-  const rn: RNPrimitives = {
+  const rn = mockRN({
     AccessibilityInfo: {
       isReduceMotionEnabled: () => Promise.resolve(reduceMotion),
       addEventListener,
     },
     View,
-    Text: ({ children }: Props) => <span>{children as ReactNode}</span>,
-    Image: () => <img alt="" />,
     Pressable: ({ children }: Props) => <button type="button">{children as ReactNode}</button>,
-    StyleSheet: { flatten: (style) => (Array.isArray(style) ? Object.assign({}, ...style) : style) as RNStyle },
     Animated: {
       View,
-      Value: class {},
-      loop: () => loop,
-      sequence: () => loop,
       timing: () => ({ start: vi.fn(), stop: vi.fn() }),
-    } as unknown as RNPrimitives['Animated'],
-  };
+    },
+  }, loop);
   return { rn, loop, addEventListener, change: (on: boolean) => change(on), ...createNativeAutoSkeleton(rn) };
 }
 

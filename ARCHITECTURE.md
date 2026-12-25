@@ -84,7 +84,7 @@ Workspace layout in this monorepo:
 
 ## 4. React Native & Uniwind Strategy (`@rizrmdhn/autoskel-native`)
 
-React Native has no DOM or `getComputedStyle()`, so `@rizrmdhn/autoskel-native` combines three mechanisms:
+React Native has no DOM or `getComputedStyle()`, so `@rizrmdhn/autoskel-native` combines these mechanisms:
 
 1. **Preserve Native Layout Containers**:
    - For `View` / `ScrollView` containers with children, `transformNativeTree` **forwards `className` (Uniwind) and `style` (`StyleSheet` / inline) untouched** while disabling interaction (`pointerEvents="none"`). Yoga and Uniwind continue handling `flex-col md:flex-row`, `gap-*`, `p-*`, and `dark:` natively.
@@ -92,10 +92,11 @@ React Native has no DOM or `getComputedStyle()`, so `@rizrmdhn/autoskel-native` 
    - Returns `{ StyleResolver }`, a React component that calls Uniwind's official `useResolveClassNames(className ?? '')` **unconditionally at top level** (100% Rules of Hooks & React Compiler compliant — never called inside loops, conditionals, or `try/catch`).
    - Pass `styleAdapter={uniwind}` to `<AutoSkeleton>` so it flows automatically through `NativeRuntimeProvider` to both transformed trees and `Skel.*` primitives.
    - When the Uniwind hook is not provided, `parseUniwindClassHints()` provides a cached (bounded Map) and frozen fallback so demos, Storybook, and unit tests run safely without crashing.
-3. **Text & Control Measurement (`MeasuredTextBone`, `MeasuredControlBone`)**:
+3. **Shared bones (`resolved.tsx`)**: the tree transform and `Skel.*` find elements in different ways, but draw them with the same components, which read the `className` and pick the bone.
+4. **Text & Control Measurement (`MeasuredTextBone`, `MeasuredControlBone`)**:
    - Outer wrappers receive only layout props (`extractLayoutStyle` + `extractLayoutClassNames`) while inner hidden elements receive `className` and `INNER_HIDDEN_STYLE` (`opacity: 0` + zeroed margins) so background/padding/margins never double up.
    - On `onLayout` (stabilized via functional `setLayout` with `< 0.5px` tolerance), line count is derived from `layout.height / lineHeight` (respecting `numberOfLines` or explicit `skeletonLines`).
-4. **Shared Animation Driver & `Skel.*` Primitives**:
+5. **Shared Animation Driver & `Skel.*` Primitives**:
    - `<AutoSkeleton>` owns a single shared `Animated.Value` + `Animated.loop` (dispatched via `NativeRuntimeProvider`) so dozens of bones animate synchronously with minimal bridge overhead, resetting cleanly to `opacity: 1` when stopped.
    - `fadeDuration`: bones are replaced by the real components, so `FadeLayer` measures them in `getSnapshotBeforeUpdate`, just before they are removed, and fades copies out in an absolute layer after the content. Needs refs with a synchronous `getBoundingClientRect` (React Native 0.82+).
    - Drop-in `Skel.View`, `Skel.Text`, `Skel.Image`, `Skel.Pressable`, `Skel.TouchableOpacity`, and `Skel.TextInput` primitives split a lightweight outer shell (`useSkeletonLoading()`) from loading-only inner components (`useNativeRuntime()`), keeping idle renders fast.

@@ -5,24 +5,22 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import type { NativeAutoSkeletonProps } from '../index.js';
+import type { Props } from '../../test/mock-rn.js';
 
-type Props = Record<string, unknown>;
 
-vi.mock('react-native', () => {
-  const loop = { start() {}, stop() {} };
-  return {
+vi.mock('react-native', async () => {
+  const { mockRN } = await import('../../test/mock-rn.js');
+  return mockRN({
     AccessibilityInfo: undefined,
     Appearance: undefined,
     View: ({ children, style, id }: Props) => <div id={id as string} style={style as object}>{children as ReactNode}</div>,
     Text: ({ children, ref }: Props) => <span ref={ref as undefined}>{children as ReactNode}</span>,
-    Image: () => <img alt="" />,
     Pressable: ({ children }: Props) => <button>{children as ReactNode}</button>,
     ScrollView: ({ children }: Props) => <section>{children as ReactNode}</section>,
     TextInput: () => <input />,
     TouchableOpacity: ({ children }: Props) => <a>{children as ReactNode}</a>,
-    StyleSheet: { flatten: (style: unknown) => (Array.isArray(style) ? Object.assign({}, ...style) : style) },
-    Animated: { View: ({ children }: Props) => <i>{children as ReactNode}</i>, Value: class {}, loop: () => loop, sequence: () => loop, timing: () => loop },
-  };
+    Animated: { View: ({ children }: Props) => <i>{children as ReactNode}</i> },
+  });
 });
 
 const { Image, ScrollView, Text, TextInput, TouchableOpacity, View } = (await import('react-native')) as unknown as Record<

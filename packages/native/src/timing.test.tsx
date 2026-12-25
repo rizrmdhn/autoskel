@@ -1,28 +1,21 @@
 import { act, type ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
-import { createNativeAutoSkeleton, type RNPrimitives, type RNStyle } from './index.js';
-
-type Props = Record<string, unknown>;
+import { createNativeAutoSkeleton } from './index.js';
+import { mockRN, type Props } from '../test/mock-rn.js';
 
 const loop = { start: vi.fn(), stop: vi.fn() };
 const View = ({ children }: Props) => <div>{children as ReactNode}</div>;
-const rn: RNPrimitives = {
+const rn = mockRN({
   View,
   Text: ({ children, accessible }: Props) => <span data-sample={accessible === false}>{children as ReactNode}</span>,
-  Image: () => <img alt="" />,
-  StyleSheet: { flatten: (style) => (Array.isArray(style) ? Object.assign({}, ...style) : style) as RNStyle },
   Animated: {
     View: ({ children, style }: Props) => {
       const { opacity, width } = style as { opacity: unknown; width?: number };
       return <div className="bone" data-hidden={opacity === 0} data-width={width}>{children as ReactNode}</div>;
     },
-    Value: class {},
-    loop: () => loop,
-    sequence: () => loop,
-    timing: () => loop,
-  } as unknown as RNPrimitives['Animated'],
-};
+  },
+}, loop);
 const { AutoSkeleton, Skel } = createNativeAutoSkeleton(rn);
 const bones = () => [...document.querySelectorAll<HTMLElement>('.bone')].map((el) => el.dataset.hidden);
 const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
