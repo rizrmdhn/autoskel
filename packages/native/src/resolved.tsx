@@ -16,6 +16,8 @@ import type {
 import { parseUniwindClassHints } from './uniwind.js';
 
 interface StyleSource {
+  /** Styles to use when `className` and `style` do not have them. */
+  defaultStyle?: RNStyle;
   className?: string;
   style?: RNStyleProp;
   /** Used instead of the one on `<AutoSkeleton>`. */
@@ -51,6 +53,7 @@ export function createResolvedBones(
 ) {
   /** Gives `children` the styles of `className`, with `style` on top. */
   function ResolvedStyle({
+    defaultStyle,
     className,
     style,
     styleAdapter,
@@ -60,7 +63,7 @@ export function createResolvedBones(
     const runtime = useNativeRuntime();
     const StyleResolver = styleAdapter?.StyleResolver ?? runtime.StyleResolver;
     const render = (classStyle: RNStyle) =>
-      children({ ...classStyle, ...rn.StyleSheet.flatten(style) });
+      children({ ...defaultStyle, ...classStyle, ...rn.StyleSheet.flatten(style) });
 
     if (StyleResolver && !resolveClassName) {
       return <StyleResolver className={className}>{render}</StyleResolver>;

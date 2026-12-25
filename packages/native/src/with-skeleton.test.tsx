@@ -86,6 +86,45 @@ describe('withSkeleton', () => {
     expect(bones(container)).toEqual([expect.objectContaining({ top: 6, left: 6, width: 40, height: 40 })]);
   });
 
+  it('finds the margin of a component that reports the layout of its inside', () => {
+    const boneFor = (layout: object, props: object = {}) => {
+      const container = show(<In>{() => <SkelIcon name="star" {...props} />}</In>);
+      const { onLayout } = Icon.mock.lastCall![0] as unknown as { onLayout(e: object): void };
+      act(() => onLayout({ nativeEvent: { layout: { x: 0, y: 0, ...layout } } }));
+      fireEvent.click(container.querySelector('b')!); // The wrapper is 200 wide and 72 high.
+      const [bone] = bones(container);
+      cleanup();
+      return bone;
+    };
+    expect(boneFor({ width: 60, height: 60 })).toMatchObject({ top: 6, left: 6, width: 60, height: 60 });
+    expect(boneFor({ width: 60, height: 60 }, { size: 44 })).toMatchObject({ top: 6, left: 6, width: 60 });
+    // No margin, but stretched by its parent.
+    expect(boneFor({ width: 60, height: 72 })).toMatchObject({ top: 0, left: 0, width: 60, height: 72 });
+    // An icon alone.
+    expect(boneFor({ width: 200, height: 72 }, { size: 24 })).toMatchObject({ top: 0, left: 0, width: 24 });
+  });
+
+  it('uses the corner radius from the options, unless style has one', () => {
+    const Button = (_props: Props) => null;
+    const Cover = (_props: Props) => null;
+    const SkelButton = withSkeleton(Button, 'block', { borderRadius: 20 });
+    const SkelCover = withSkeleton(Cover, 'media', { borderRadius: 12 });
+    const container = show(
+      <In>
+        {() => (
+          <>
+            <SkelButton />
+            <SkelButton style={{ borderRadius: 3 }} />
+            <SkelCover />
+          </>
+        )}
+      </In>,
+    );
+    expect(bones(container).map((bone) => bone.borderRadius)).toEqual([20, 3, 12]);
+    expect(withSkeleton(Button, 'block', { borderRadius: 20 })).toBe(SkelButton);
+    expect(withSkeleton(Button, 'block')).not.toBe(SkelButton);
+  });
+
   it('draws the lines of a text component that has its font size from a theme', () => {
     const onTextLayout = vi.fn();
     const container = show(

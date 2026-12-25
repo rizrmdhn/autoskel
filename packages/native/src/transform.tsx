@@ -33,10 +33,15 @@ export interface NativeTransformContext {
  */
 export type WithSkeletonRole = 'media' | 'block' | 'circle' | 'text' | 'card';
 
+export interface WithSkeletonOptions {
+  /** Corner radius of the bone, when it comes from a theme and not from `style`. Not for `card`. */
+  borderRadius?: number;
+}
+
 /** Components from other packages, added with `withSkeleton`. */
 export type RegisteredComponents = Map<
   unknown,
-  { role: WithSkeletonRole; SkelComponent: ComponentType<Record<string, unknown>> }
+  WithSkeletonOptions & { role: WithSkeletonRole; SkelComponent: ComponentType<Record<string, unknown>> }
 >;
 
 const VIEW_NAMES = new Set(['View', 'RCTView', 'SafeAreaView', 'ScrollView', 'RCTScrollView']);

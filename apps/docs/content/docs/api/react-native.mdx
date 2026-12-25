@@ -232,6 +232,12 @@ Use `SkelImage` in place of `Image`. It takes the same props, plus `skeletonRole
 | `'text'` | Text components with a font from a theme | One bone for each line. The component is mounted invisibly to measure it |
 | `'card'` | Gradients and other containers | It stays visible, and only its content turns into bones |
 
+When the rounded corners come from a theme instead of `style`, pass them as the third argument:
+
+```ts
+export const SkelButton = withSkeleton(Button, 'block', { borderRadius: 20 });
+```
+
 It also adds the component to the ones autoskel knows. A plain `Image` from `expo-image` then works when it is written directly inside `<AutoSkeleton>`, and everywhere with the [Babel plugin](#without-skel). For that, import the file once in the entry file of your app, before the first screen renders:
 
 ```ts title="index.ts"
@@ -291,15 +297,15 @@ import { Avatar, Button, Card, Chip, IconButton, Surface, Switch, TextInput } fr
 
 withSkeleton(Card, 'card');
 withSkeleton(Surface, 'card');
-withSkeleton(Card.Cover, 'media');
+withSkeleton(Card.Cover, 'media', { borderRadius: 12 });
 withSkeleton(Avatar.Text, 'circle');
 withSkeleton(Avatar.Icon, 'circle');
 withSkeleton(Avatar.Image, 'circle');
-withSkeleton(Button, 'block');
-withSkeleton(IconButton, 'block');
+withSkeleton(Button, 'block', { borderRadius: 20 });
+withSkeleton(IconButton, 'circle');
 withSkeleton(Chip, 'block');
 withSkeleton(Switch, 'block');
-withSkeleton(TextInput, 'block');
+withSkeleton(TextInput, 'block', { borderRadius: 4 });
 withSkeleton(MaterialCommunityIcons, 'block');
 ```
 
@@ -307,7 +313,7 @@ Restart with `npx expo start --clear`. Your screens stay the same.
 
 - **Other packages** work the same way when they ship their source code. In compiled packages, and on the web with Paper, text inside of them stays visible. Add such a component as a `'block'` instead.
 - **Without the Babel plugin**, use `withSkeleton(Text, 'text')` for the `Text` of Paper, and `'block'` for components that write text themselves.
-- **Rounder bones**: a bone takes `borderRadius` from the `style` of the component, because the one in the theme of Paper cannot be read.
+- **Rounded corners**: the numbers above are those of the default theme of Paper. Change them if your theme has another `roundness`.
 
 ## SkeletonBone
 
