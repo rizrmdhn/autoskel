@@ -34,6 +34,8 @@ This builds the app with `react-native-web`. The React Native tab of `apps/playg
 
 `.github/workflows/native.yml` makes a release build, runs [`e2e/device.yaml`](./e2e/device.yaml) on an Android emulator and an iOS simulator with [Maestro](https://maestro.dev), and uploads the screenshots. It runs on pull requests that change native code. Start it by hand before a release.
 
+On iOS, pull requests reuse the app from the last build with the same native code and dependencies, and only add the new JavaScript. Runs started by hand build everything, unless you turn on **Reuse the iOS app from the cache**.
+
 ## Notes
 
 The app uses the built packages. After editing `packages/core` or `packages/native`, run `pnpm build:packages`.
