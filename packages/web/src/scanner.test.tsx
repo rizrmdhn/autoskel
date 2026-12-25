@@ -743,6 +743,32 @@ describe('@rizrmdhn/autoskel-web AutoSkeleton & DOM scanner', () => {
     expect(textBones[0]).toMatchObject({ x: 10, width: 200 });
   });
 
+  it('rescans when text changes while loading, also when no element changes size', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(makeRect(0, 0, 400, 20));
+    let range: Node | null = null;
+    vi.spyOn(Range.prototype, 'selectNodeContents').mockImplementation((node) => {
+      range = node;
+    });
+    vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(
+      () => [makeRect(0, 0, (range?.textContent?.length ?? 0) * 10, 20)] as unknown as DOMRectList,
+    );
+    const onScan = vi.fn();
+    const ui = (text: string) => (
+      <AutoSkeleton loading={true} onScan={onScan}>
+        <p>{text}</p>
+      </AutoSkeleton>
+    );
+    const { rerender } = render(ui('Short'));
+    expect(onScan.mock.lastCall?.[0]).toMatchObject([{ role: 'text', width: 50 }]);
+
+    rerender(ui('Much longer'));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
+    expect(onScan.mock.lastCall?.[0]).toMatchObject([{ role: 'text', width: 110 }]);
+  });
+
   it('rescans when root theme class toggles between light, dark, and warm mid-loading', async () => {
     const observedCalls: Array<{ target: Node; options?: MutationObserverInit }> = [];
     let mutationCallback: MutationCallback | null = null;

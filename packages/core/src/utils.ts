@@ -28,4 +28,5 @@ export {
   synthesizeTextLines,
 } from './classify.js';
 
+export { mergeTheme } from './defaults.js';
 export { watchForEmptySkeleton, type EmptySkeletonCheck } from './dev.js';

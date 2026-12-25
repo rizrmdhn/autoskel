@@ -62,7 +62,7 @@ Workspace layout in this monorepo:
    - **Media**: `img`, `svg`, `video`, `canvas`, `picture`, `role="img"` become `role: 'media'` matching computed `width`, `height`, and `borderRadius`.
    - **Controls & Badges**: `button`, `input`, `textarea`, `select`, button-like links, and pill/badge leaf elements become `role: 'control'`.
    - **Text Lines**: reuses a single `Range` (`range.getClientRects()`) to measure bounding boxes **per rendered text line**, propagates block `groupKey` top-down (no upward ancestor walks), then `mergeInlineTextRects()` merges adjacent inline spans (`<span>Hello <b>World</b></span>`) within the same block group using strict two-phase line banding.
-3. Active observers during loading:
+3. Active observers during loading (`observe.ts`, shared by React and vanilla):
    - `ResizeObserver` tracks element dimensions and re-scans via frame-throttled `requestAnimationFrame` only when width/height actually changes by `>= 0.5px`.
    - `MutationObserver`, `transitionend` (on `contentEl`), capture-phase `load`, and `document.fonts.ready` (only when `fonts.status !== 'loaded'`) keep overlay positions in sync with style changes, image loads, and webfont swaps.
 4. Shimmer Rendering:

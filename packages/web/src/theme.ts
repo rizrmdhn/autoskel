@@ -1,7 +1,9 @@
 import {
   DEFAULT_DARK_THEME,
   DEFAULT_LIGHT_THEME,
+  mergeTheme,
   resolveTheme,
+  SHADCN_THEME,
   type SkeletonColorScheme,
   type SkeletonTheme,
 } from '@rizrmdhn/autoskel-core/utils';
@@ -30,6 +32,18 @@ export function resolveWebTheme(
   overrides?: Partial<SkeletonTheme>,
 ): SkeletonTheme {
   return colorScheme === 'auto'
-    ? { ...AUTO_THEME, ...overrides }
+    ? mergeTheme(AUTO_THEME, overrides)
     : resolveTheme(colorScheme, overrides);
+}
+
+/** Which colors of `theme` replace the page's own. */
+export function readCustomColors(theme: Partial<SkeletonTheme> = {}) {
+  // SHADCN_THEME only names the defaults, so a tinted shadcn card still keeps its color.
+  const isCustom = (key: (typeof KEYS)[number]) =>
+    theme[key] !== undefined && theme[key] !== SHADCN_THEME[key];
+  return {
+    keepBoneColor: isCustom('baseColor'),
+    themedBackground: isCustom('cardBackgroundColor'),
+    themedBorder: isCustom('cardBorderColor'),
+  };
 }

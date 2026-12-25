@@ -14,9 +14,9 @@ import {
 } from 'react';
 import {
   areSkeletonRectsEqual,
-  SHADCN_THEME,
   SkeletonProvider,
   useSkeletonTiming,
+  useStableTheme,
   watchForEmptySkeleton,
   type SkeletonAnimation,
   type SkeletonColorScheme,
@@ -25,19 +25,13 @@ import {
   type SkeletonSurface,
   type SkeletonTheme,
 } from '@rizrmdhn/autoskel-core';
-import {
-  changesCover,
-  createContentCover,
-  createKeptObserver,
-  isInsideKept,
-  isRelevantMutation,
-  type ContentCover,
-} from './cover.js';
+import { createContentCover, type ContentCover } from './cover.js';
 import { useWithDefaults } from './defaults.js';
 import { warnAboutKeptPlaceholders } from './dev.js';
+import { observeContent } from './observe.js';
 import { scanDomForSkeleton } from './scanner.js';
 import { ensureSkeletonStyles } from './styles.js';
-import { resolveWebTheme } from './theme.js';
+import { readCustomColors, resolveWebTheme } from './theme.js';
 
 const useIsomorphicLayoutEffect =
   typeof window !== 'undefined' ? useLayoutEffect : useEffect;
@@ -222,7 +216,7 @@ export function AutoSkeleton(props: AutoSkeletonProps) {
     animation = 'shimmer',
     boneComponent,
     colorScheme = 'light',
-    theme: themeOverrides,
+    theme,
     defaultLines = 1,
     className,
     style,
@@ -244,39 +238,12 @@ export function AutoSkeleton(props: AutoSkeletonProps) {
     onScanRef.current = onScan;
   });
 
-  const baseColor = themeOverrides?.baseColor;
-  const highlightColor = themeOverrides?.highlightColor;
-  const cardBackgroundColor = themeOverrides?.cardBackgroundColor;
-  const cardBorderColor = themeOverrides?.cardBorderColor;
-  const borderRadius = themeOverrides?.borderRadius;
-  const animationDurationMs = themeOverrides?.animationDurationMs;
-
-  // SHADCN_THEME only names the defaults, so a tinted shadcn card still keeps its color.
-  const themedBackground =
-    cardBackgroundColor !== undefined && cardBackgroundColor !== SHADCN_THEME.cardBackgroundColor;
-  const themedBorder =
-    cardBorderColor !== undefined && cardBorderColor !== SHADCN_THEME.cardBorderColor;
-
-  const themedBones = baseColor !== undefined && baseColor !== SHADCN_THEME.baseColor;
-
-  const resolvedTheme = useMemo(() => {
-    const overrides: Partial<SkeletonTheme> = {};
-    if (baseColor !== undefined) overrides.baseColor = baseColor;
-    if (highlightColor !== undefined) overrides.highlightColor = highlightColor;
-    if (cardBackgroundColor !== undefined) overrides.cardBackgroundColor = cardBackgroundColor;
-    if (cardBorderColor !== undefined) overrides.cardBorderColor = cardBorderColor;
-    if (borderRadius !== undefined) overrides.borderRadius = borderRadius;
-    if (animationDurationMs !== undefined) overrides.animationDurationMs = animationDurationMs;
-    return resolveWebTheme(colorScheme, overrides);
-  }, [
-    colorScheme,
-    baseColor,
-    highlightColor,
-    cardBackgroundColor,
-    cardBorderColor,
-    borderRadius,
-    animationDurationMs,
-  ]);
+  const themeOverrides = useStableTheme(theme);
+  const resolvedTheme = useMemo(
+    () => resolveWebTheme(colorScheme, themeOverrides),
+    [colorScheme, themeOverrides],
+  );
+  const { keepBoneColor, themedBackground, themedBorder } = readCustomColors(themeOverrides);
 
   const config = useMemo<SkeletonConfig>(
     () => ({
@@ -296,7 +263,7 @@ export function AutoSkeleton(props: AutoSkeletonProps) {
       defaultLines,
       defaultRadius: resolvedTheme.borderRadius,
       boneColor: themedBackground ? undefined : window.getComputedStyle(contentEl).outlineColor,
-      keepBoneColor: themedBones,
+      keepBoneColor,
       openElements: coverRef.current?.open,
     });
     if (areSkeletonRectsEqual(lastRectsRef.current, scanned)) {
@@ -306,7 +273,7 @@ export function AutoSkeleton(props: AutoSkeletonProps) {
     setRects(scanned);
     onScanRef.current?.(scanned);
     // `baseColor` is read through the computed style above.
-  }, [defaultLines, resolvedTheme.borderRadius, resolvedTheme.baseColor, themedBackground, themedBones]);
+  }, [defaultLines, resolvedTheme.borderRadius, resolvedTheme.baseColor, themedBackground, keepBoneColor]);
 
   // Synchronous layout scan, `inert` attribute management, style injection, and observers.
   useIsomorphicLayoutEffect(() => {
@@ -349,130 +316,19 @@ export function AutoSkeleton(props: AutoSkeletonProps) {
       element: contentEl,
     });
 
-    let rafId: number | null = null;
-    const scheduleScan = () => {
-      if (rafId !== null) return;
-      rafId = window.requestAnimationFrame(() => {
-        rafId = null;
-        runScan();
-      });
-    };
-
-    const rootEl = rootRef.current;
-    const lastObservedSizes = new WeakMap<Element, { w: number; h: number }>();
-    const contentRect = contentEl.getBoundingClientRect();
-    lastObservedSizes.set(contentEl, { w: contentRect.width, h: contentRect.height });
-    if (rootEl) {
-      const rootRect = rootEl.getBoundingClientRect();
-      lastObservedSizes.set(rootEl, { w: rootRect.width, h: rootRect.height });
-    }
-
-    const resizeObserver =
-      typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver((entries) => {
-            if (entries.length === 0) {
-              scheduleScan();
-              return;
-            }
-            let changed = false;
-            for (const entry of entries) {
-              const target = entry.target;
-              const nextW = entry.contentRect.width;
-              const nextH = entry.contentRect.height;
-              const prev = lastObservedSizes.get(target);
-              if (!prev) {
-                // First report of kept content, which was just measured.
-                lastObservedSizes.set(target, { w: nextW, h: nextH });
-              } else if (
-                Math.abs(prev.w - nextW) >= 0.5 ||
-                Math.abs(prev.h - nextH) >= 0.5
-              ) {
-                lastObservedSizes.set(target, { w: nextW, h: nextH });
-                changed = true;
-              }
-            }
-            if (changed) {
-              scheduleScan();
-            }
-          })
-        : null;
-    resizeObserver?.observe(contentEl);
-    if (rootEl) {
-      resizeObserver?.observe(rootEl);
-    }
-
-    const observeKept = createKeptObserver(contentEl, resizeObserver);
-    observeKept();
-
-    const mutationObserver =
-      typeof MutationObserver !== 'undefined'
-        ? new MutationObserver((records) => {
-            let relevant = records;
-            if (cover.open.size > 0) {
-              relevant = records.filter((record) => isRelevantMutation(record, contentEl));
-              if (relevant.length === 0) return;
-            }
-            if (relevant.some(changesCover)) {
-              coverContent();
-              observeKept();
-            }
-            scheduleScan();
-          })
-        : null;
-    mutationObserver?.observe(contentEl, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['class', 'style', 'data-skeleton', 'data-skeleton-lines'],
+    const observer = observeContent({
+      content: contentEl,
+      container: rootRef.current,
+      cover,
+      coverContent,
+      scan: runScan,
     });
-    // Watch root theme attribute changes (e.g. `.light` / `.dark` / `.warm` or `data-theme`)
-    // so mid-loading `--radius` and chrome changes trigger a diffed rescan.
-    if (document.documentElement && document.documentElement !== contentEl) {
-      mutationObserver?.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['class', 'data-theme', 'style'],
-      });
-    }
-    if (document.body) {
-      mutationObserver?.observe(document.body, {
-        attributes: true,
-        attributeFilter: ['class', 'data-theme'],
-      });
-    }
-    // Cards keep their computed colors, so read them again when the system theme changes.
-    const darkQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
-    darkQuery?.addEventListener?.('change', scheduleScan);
-
-    let disposed = false;
-    const fonts = document.fonts;
-    if (fonts?.ready && fonts.status !== 'loaded') {
-      fonts.ready.then(() => {
-        if (!disposed) scheduleScan();
-      });
-    }
-
-    const onContentEvent = (event: Event) => {
-      if (cover.open.size > 0 && isInsideKept(event.target as Node, contentEl, false)) return;
-      scheduleScan();
-    };
-    contentEl.addEventListener('transitionend', onContentEvent);
-    contentEl.addEventListener('load', onContentEvent, true);
-    window.addEventListener('resize', scheduleScan);
 
     return () => {
-      disposed = true;
       stopWatching();
+      observer.disconnect();
       cover.clear();
       coverRef.current = null;
-      if (rafId !== null) {
-        window.cancelAnimationFrame(rafId);
-      }
-      resizeObserver?.disconnect();
-      mutationObserver?.disconnect();
-      darkQuery?.removeEventListener?.('change', scheduleScan);
-      contentEl.removeEventListener('transitionend', onContentEvent);
-      contentEl.removeEventListener('load', onContentEvent, true);
-      window.removeEventListener('resize', scheduleScan);
     };
   }, [loading, fading, runScan]);
 
