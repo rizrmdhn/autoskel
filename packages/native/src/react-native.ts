@@ -33,6 +33,7 @@ export {
   type NativeRuntimeValue,
 } from './runtimeContext.js';
 export { AutoSkeletonDefaults, type AutoSkeletonDefaultsProps } from './defaults.js';
+export type { SkeletonStorage } from './storage.js';
 export type { WithSkeletonProps } from './primitives.js';
 export type { WithSkeletonRole } from './transform.js';
 export type { NativeAutoSkeletonProps } from './AutoSkeleton.js';

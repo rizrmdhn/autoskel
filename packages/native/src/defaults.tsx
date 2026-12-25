@@ -2,12 +2,12 @@
 
 import { createContext, useContext, type ReactNode } from 'react';
 import {
+  CountStorageContext,
   mergeSkeletonDefaults,
-  SkeletonStorageContext,
   useStableDefaults,
-  type SkeletonStorage,
 } from '@rizrmdhn/autoskel-core';
 import type { NativeAutoSkeletonProps } from './AutoSkeleton.js';
+import { toCountStorage, type SkeletonStorage } from './storage.js';
 
 type SkeletonDefaults = Omit<NativeAutoSkeletonProps, 'loading' | 'children'>;
 
@@ -37,11 +37,11 @@ function mergeDefaults<T extends SkeletonDefaults>(defaults: SkeletonDefaults, p
 export function AutoSkeletonDefaults({ children, storage, ...defaults }: AutoSkeletonDefaultsProps) {
   const outer = useContext(DefaultsContext);
   const value = useStableDefaults(mergeDefaults(outer, defaults));
-  const outerStorage = useContext(SkeletonStorageContext);
+  const outerStorage = useContext(CountStorageContext);
   return (
-    <SkeletonStorageContext.Provider value={storage ?? outerStorage}>
+    <CountStorageContext.Provider value={storage ? toCountStorage(storage) : outerStorage}>
       <DefaultsContext.Provider value={value}>{children}</DefaultsContext.Provider>
-    </SkeletonStorageContext.Provider>
+    </CountStorageContext.Provider>
   );
 }
 

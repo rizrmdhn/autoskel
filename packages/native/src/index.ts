@@ -4,6 +4,7 @@ export {
 } from './AutoSkeleton.js';
 
 export { AutoSkeletonDefaults, type AutoSkeletonDefaultsProps } from './defaults.js';
+export type { SkeletonStorage } from './storage.js';
 export { createSkeletonBone, type SkeletonBoneProps } from './bone.js';
 export { createSkelPrimitives, type SkelPrimitiveExtraProps, type WithSkeletonProps } from './primitives.js';
 export {
