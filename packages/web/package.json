@@ -64,7 +64,7 @@
   },
   "files": ["dist", "README.md", "LICENSE"],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node minify-styles.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
@@ -91,6 +91,7 @@
     }
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "svelte": "^5.61.1",
     "vue": "^3.5.47"
   }
