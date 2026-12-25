@@ -6,6 +6,7 @@ import { toInvisible } from './shimmer.js';
 import { mockRN, type Props } from '../test/mock-rn.js';
 
 const loops = { start: vi.fn(), stop: vi.fn() };
+const setValue = vi.fn();
 const timing = vi.fn((_value: unknown, _config: { toValue: number; useNativeDriver?: boolean }) => loops);
 
 const Box = ({ children, style, onLayout, ...rest }: Props) => (
@@ -25,6 +26,7 @@ const createRN = (Platform?: RNPrimitives['Platform']) =>
     Animated: {
       View: Box,
       Value: class {
+        setValue = setValue;
         interpolate = ({ outputRange }: { outputRange: unknown[] }) => outputRange.join('..');
       },
       loop: () => loops,
@@ -44,7 +46,12 @@ function draw(Platform?: RNPrimitives['Platform'], animation: SkeletonAnimation 
   const { container, rerender } = render(ui(true));
   const bone = () => container.querySelector('[data-role=media]')!;
   const highlight = () => JSON.parse(bone().firstElementChild?.getAttribute('data-style') ?? 'null');
-  return { bone, highlight, end: () => rerender(ui(false)) };
+  return {
+    bone,
+    highlight,
+    end: () => rerender(ui(false)),
+    startAgain: () => rerender(ui(true)),
+  };
 }
 
 beforeEach(() => vi.stubGlobal('nativeFabricUIManager', {}));
@@ -70,6 +77,16 @@ describe('animation="shimmer"', () => {
 
     end();
     expect(loops.stop).toHaveBeenCalledOnce();
+  });
+
+  it('starts from the edge again in the next load', () => {
+    const { end, startAgain } = draw(native(76));
+    end();
+    setValue.mockClear();
+    timing.mockClear();
+    startAgain();
+    expect(setValue.mock.calls).toEqual([[0]]);
+    expect(setValue.mock.invocationCallOrder[0]).toBeLessThan(loops.start.mock.invocationCallOrder.at(-1)!);
   });
 
   it('uses the standard style on the web', () => {

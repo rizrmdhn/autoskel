@@ -35,6 +35,8 @@ export function createShimmer(rn: RNPrimitives) {
 
     useEffect(() => {
       if (!isActive) return;
+      // It stopped halfway when the last load ended, and a native loop would start each round there.
+      progress.setValue?.(0);
       const loop = rn.Animated.loop(
         rn.Animated.timing(progress, {
           toValue: 1,
