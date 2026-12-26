@@ -49,3 +49,4 @@ function OrderRow({ order }) {
 - **Use `Skel` in rows, headers and footers**, or the [Babel plugin](/docs/api/react-native#without-skel). The list renders them itself, so plain components there show their real content.
 - **Give samples their own keys**, so no sample row is reused for a real one.
 - **Keep a header visible** with `skeletonRole="keep"`.
+- **Bones more than one screen away are not animated**, to save CPU. This needs React Native 0.82 or newer. With an older version, all bones are animated, so keep the number of samples small.
