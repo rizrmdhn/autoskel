@@ -9,6 +9,7 @@ vi.mock('react-native', async () => {
   return mockRN({
     AccessibilityInfo: undefined,
     Appearance: undefined,
+    Dimensions: undefined,
     I18nManager: undefined,
     Platform: undefined,
     Pressable: undefined,

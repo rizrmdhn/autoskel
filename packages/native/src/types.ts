@@ -57,6 +57,8 @@ export interface RNPrimitives {
   AccessibilityInfo?: RNAccessibilityInfo;
   /** Used to move `shimmer` from right to left. */
   I18nManager?: { isRTL?: boolean };
+  /** Used to animate only the bones on and around the screen. */
+  Dimensions?: { get: (dimension: 'window') => { width: number; height: number } };
   View: ComponentType<Record<string, unknown>>;
   Text: ComponentType<Record<string, unknown>>;
   Image: ComponentType<Record<string, unknown>>;

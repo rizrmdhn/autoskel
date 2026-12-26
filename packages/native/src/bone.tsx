@@ -4,6 +4,7 @@ import { useContext, useEffect, useMemo, useRef, type ReactNode, type Ref } from
 import { useSkeleton, type SkeletonBoneRole, type SkeletonTheme } from '@rizrmdhn/autoskel-core';
 import type { MeasurableNode } from './fade.js';
 import { IdleContent } from './kept.js';
+import { createNearScreenHook } from './nearScreen.js';
 import { createPulseHook } from './pulse.js';
 import { createReduceMotionHook } from './reduceMotion.js';
 import { useNativeRuntime } from './runtimeContext.js';
@@ -51,6 +52,7 @@ const MARKER_STYLE: RNStyle = { position: 'absolute', width: 0, height: 0 };
 export function createSkeletonBone(rn: RNPrimitives) {
   const useReduceMotion = createReduceMotionHook(rn);
   const usePulse = createPulseHook(rn);
+  const useNearScreen = createNearScreenHook(rn);
   const { isSupported: canShimmer, useSweep, useBoneWidth, Highlight } = createShimmer(rn);
 
   function BoneSurface({
@@ -97,11 +99,16 @@ export function createSkeletonBone(rn: RNPrimitives) {
 
   BoneSurface.displayName = 'BoneSurface';
 
-  function ShimmerBone({ progress, theme, ...surface }: AnimatedBoneProps & { progress: RNAnimatedValue }) {
+  function ShimmerBone({
+    progress,
+    isStill = false,
+    theme,
+    ...surface
+  }: AnimatedBoneProps & { progress: RNAnimatedValue; isStill?: boolean }) {
     const { width, onLayout } = useBoneWidth(surface.width);
     return (
       <BoneSurface {...surface} baseColor={theme.baseColor} opacity={1} onLayout={onLayout}>
-        {width > 0 && <Highlight progress={progress} width={width} theme={theme} />}
+        {width > 0 && !isStill && <Highlight progress={progress} width={width} theme={theme} />}
       </BoneSurface>
     );
   }
@@ -151,6 +158,15 @@ export function createSkeletonBone(rn: RNPrimitives) {
     const effectiveRenderShimmer = renderShimmer ?? runtime.renderShimmer;
     const isWaiting = Boolean(runtime.waiting) && loading;
     const isShimmer = canShimmer && animation === 'shimmer';
+    const { boneComponent: Bone, sharedOpacity, sharedProgress } = runtime;
+    const hasSharedAnimation =
+      loading &&
+      !isWaiting &&
+      animation !== 'none' &&
+      !effectiveRenderShimmer &&
+      !Bone &&
+      Boolean(isShimmer ? sharedProgress : sharedOpacity);
+    const isNearScreen = useNearScreen(nodeRef, hasSharedAnimation);
     useEffect(() => {
       const node = nodeRef.current;
       if (!fadingBones || !loading || isWaiting || !node) return;
@@ -208,7 +224,6 @@ export function createSkeletonBone(rn: RNPrimitives) {
       );
     }
 
-    const Bone = runtime.boneComponent;
     if (Bone) {
       return (
         <BoneSurface {...surface} baseColor="transparent" opacity={1}>
@@ -223,16 +238,15 @@ export function createSkeletonBone(rn: RNPrimitives) {
       return <BoneSurface {...surface} baseColor={theme.baseColor} opacity={1} />;
     }
 
-    const { sharedOpacity, sharedProgress } = runtime;
     if (isShimmer) {
       return sharedProgress ? (
-        <ShimmerBone {...surface} theme={theme} progress={sharedProgress} />
+        <ShimmerBone {...surface} theme={theme} progress={sharedProgress} isStill={!isNearScreen} />
       ) : (
         <StandaloneShimmerBone {...surface} theme={theme} />
       );
     }
     return sharedOpacity ? (
-      <BoneSurface {...surface} baseColor={theme.baseColor} opacity={sharedOpacity} />
+      <BoneSurface {...surface} baseColor={theme.baseColor} opacity={isNearScreen ? sharedOpacity : 1} />
     ) : (
       <StandalonePulseBone {...surface} theme={theme} />
     );
