@@ -94,3 +94,20 @@ import { FlatList } from 'react-native';
 ```
 
 `OrderRow` uses `Skel` components, as in [Long Lists](/docs/guides/long-lists#flatlist-and-flashlist).
+
+### When FlatList jumps
+
+`FlatList` removes the footer before it draws the new rows. If the end of the list is in view at that moment, the list jumps up by a few rows. This happens with any footer, also with a spinner.
+
+If all rows have the same height, `getItemLayout` prevents it:
+
+```tsx
+const ROW_HEIGHT = 72;
+
+<FlatList
+  getItemLayout={(_, index) => ({ length: ROW_HEIGHT, offset: ROW_HEIGHT * index, index })}
+  // ...
+/>
+```
+
+If the heights differ, use `FlashList`, which does not have this problem.
